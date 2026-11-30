@@ -108,6 +108,7 @@ return [
         'blank' => 'In einem neuen Tab öffnen',
         'self' => 'Im aktuellen Tab öffnen',
     ],
+    'loading' => 'Laden',
     'locales' => [
         'ar' => 'Arabisch',
         'de' => 'Deutsch',
