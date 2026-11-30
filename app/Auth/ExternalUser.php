@@ -7,6 +7,7 @@ namespace App\Auth;
 use App\Models\Role;
 use App\Models\User;
 use App\Settings\GeneralSettings;
+use Illuminate\Http\File;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
+use Spatie\Image\Enums\ImageDriver;
 use Spatie\Image\Image;
 
 /**
@@ -23,6 +25,11 @@ use Spatie\Image\Image;
  */
 abstract class ExternalUser
 {
+    /**
+     * Maximum number of pixels (width * height) of an external profile image (~100 MB of GD memory).
+     */
+    private const int MAX_PROFILE_IMAGE_PIXELS = 25_000_000;
+
     /**
      * @var array An associative array to store attribute names and their values.
      */
@@ -229,11 +236,30 @@ abstract class ExternalUser
                     }
                 }
 
-                // Save new image and crop it to 100x100
-                $filename = $uploadedImage->storePublicly('profile_images', 'public');
-                Image::load(Storage::disk('public')->path($filename))
+                // Validate image dimensions, as GD decodes the full bitmap into PHP memory
+                $imageSize = getimagesize($tempFile);
+                if ($imageSize === false) {
+                    throw new \Exception('Unable to read image dimensions.');
+                }
+                [$imageWidth, $imageHeight] = $imageSize;
+                if ($imageWidth * $imageHeight > self::MAX_PROFILE_IMAGE_PIXELS) {
+                    throw new \Exception('Image dimensions exceed maximum allowed size. Actual: '.$imageWidth.'x'.$imageHeight.' pixels, Max. allowed: '.self::MAX_PROFILE_IMAGE_PIXELS.' pixels.');
+                }
+
+                // Crop image to 100x100 and convert it to JPEG (transparent areas become white)
+                Image::useImageDriver(ImageDriver::Gd)
+                    ->loadFile($tempFile)
                     ->fit(fit: Fit::Crop, desiredWidth: 100, desiredHeight: 100)
-                    ->save();
+                    ->background('#ffffff')
+                    ->format('jpg')
+                    ->quality(95)
+                    ->save($tempFile);
+
+                // Save new image
+                $filename = Storage::disk('public')->putFileAs('profile_images', new File($tempFile), Str::random(40).'.jpg', 'public');
+                if ($filename === false) {
+                    throw new \Exception('Unable to store image.');
+                }
 
                 // Clean up old image if exists
                 if ($eloquentUser->image) {
