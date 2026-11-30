@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Replaced Imagick with GD for processing external profile images (e.g. LDAP, OIDC), which are now always stored as JPEG
+
 ## [v4.21.0] - 2026-11-30
 
 ### Added

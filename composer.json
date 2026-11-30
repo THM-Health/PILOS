@@ -10,6 +10,7 @@
   "require": {
     "php": "^8.5",
     "ext-curl": "*",
+    "ext-gd": "*",
     "ext-json": "*",
     "ext-pdo": "*",
     "ext-redis": "*",

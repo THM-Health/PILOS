@@ -958,6 +958,133 @@ class OIDCTest extends TestCase
         );
     }
 
+    public function test_profile_image_exceeds_max_dimensions()
+    {
+        Storage::fake('public');
+        Log::swap(new LogFake);
+
+        $mapping = json_decode($this->mapping);
+        $mapping->attributes->image = 'picture';
+
+        config([
+            'services.oidc.mapping' => $mapping,
+            'services.oidc.profile_image_trusted_hosts' => ['example.org'],
+        ]);
+
+        $code = Str::random();
+        $nonce = Str::random();
+        $state = Str::random();
+        $sub = $this->faker->uuid();
+        $sid = $this->faker->uuid();
+
+        $userInfoClaims = [
+            'sub' => $sub,
+            'given_name' => $this->faker->firstName(),
+            'family_name' => $this->faker->lastName(),
+            'email' => $this->faker->email(),
+            'picture' => 'https://example.org/picture.gif',
+        ];
+
+        $this->fake_oidc_server($sub, $sid, $nonce, $userInfoClaims);
+
+        // Tiny GIF whose header declares 10000x10000 pixels (decompression bomb)
+        $largeImage = 'GIF89a'.pack('vv', 10000, 10000)."\x00\x00\x00;";
+        Http::fake([
+            'https://example.org/picture.gif' => Http::response($largeImage, 200, [
+                'Content-Type' => 'image/gif',
+            ]),
+        ]);
+
+        Session::put('openid_connect_state', $state);
+        Session::put('openid_connect_nonce', $nonce);
+
+        $this->get(route('auth.oidc.callback', [
+            'code' => $code,
+            'state' => $state,
+        ]));
+        $this->assertAuthenticated();
+        $user = Auth::user();
+
+        // Check image is not set and nothing was stored
+        $this->assertNull($user->external_image_hash);
+        $this->assertNull($user->image);
+        $this->assertEmpty(Storage::disk('public')->allFiles('profile_images'));
+
+        Log::assertLogged(
+            fn (LogEntry $log) => $log->level == 'error'
+                && $log->message == 'Failed to save image for user ({user}): {error}'
+                && $log->context['error'] == 'Image dimensions exceed maximum allowed size. Actual: 10000x10000 pixels, Max. allowed: 25000000 pixels.'
+        );
+    }
+
+    public function test_profile_image_png_converted_to_jpeg()
+    {
+        Storage::fake('public');
+
+        $mapping = json_decode($this->mapping);
+        $mapping->attributes->image = 'picture';
+
+        config([
+            'services.oidc.mapping' => $mapping,
+            'services.oidc.profile_image_trusted_hosts' => ['example.org'],
+        ]);
+
+        $code = Str::random();
+        $nonce = Str::random();
+        $state = Str::random();
+        $sub = $this->faker->uuid();
+        $sid = $this->faker->uuid();
+
+        $userInfoClaims = [
+            'sub' => $sub,
+            'given_name' => $this->faker->firstName(),
+            'family_name' => $this->faker->lastName(),
+            'email' => $this->faker->email(),
+            'picture' => 'https://example.org/picture.png',
+        ];
+
+        $this->fake_oidc_server($sub, $sid, $nonce, $userInfoClaims);
+
+        // Fully transparent PNG
+        $transparentImage = imagecreatetruecolor(200, 200);
+        imagesavealpha($transparentImage, true);
+        imagefill($transparentImage, 0, 0, imagecolorallocatealpha($transparentImage, 0, 0, 0, 127));
+        ob_start();
+        imagepng($transparentImage);
+        $transparentPng = ob_get_clean();
+
+        Http::fake([
+            'https://example.org/picture.png' => Http::response($transparentPng, 200, [
+                'Content-Type' => 'image/png',
+            ]),
+        ]);
+
+        Session::put('openid_connect_state', $state);
+        Session::put('openid_connect_nonce', $nonce);
+
+        $this->get(route('auth.oidc.callback', [
+            'code' => $code,
+            'state' => $state,
+        ]));
+        $this->assertAuthenticated();
+        $user = Auth::user();
+
+        // Check image is stored as 100x100 JPEG
+        $this->assertStringEndsWith('.jpg', $user->image);
+        $path = Storage::disk('public')->path($user->image);
+        $this->assertEquals('image/jpeg', mime_content_type($path));
+        $cropped = Image::load($path);
+        $this->assertEquals(100, $cropped->getWidth());
+        $this->assertEquals(100, $cropped->getHeight());
+
+        // Check transparent areas are white
+        $storedImage = imagecreatefromjpeg($path);
+        $rgb = imagecolorsforindex($storedImage, imagecolorat($storedImage, 50, 50));
+        $this->assertGreaterThan(250, $rgb['red']);
+        $this->assertGreaterThan(250, $rgb['green']);
+        $this->assertGreaterThan(250, $rgb['blue']);
+    }
+
     public function test_callback_with_existing_user()
     {
         $user = User::factory()->create([
