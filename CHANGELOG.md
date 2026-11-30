@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [v4.21.0] - 2026-11-30
+
 ### Added
 
 - Option in room file management to set system-wide default presentation as start presentation ([#2662], [#2746])
@@ -1017,7 +1019,7 @@ You can find the changelog for older versions there [here](https://github.com/TH
 [#3633]: https://github.com/THM-Health/PILOS/issues/3633
 [#3635]: https://github.com/THM-Health/PILOS/pull/3635
 [#3656]: https://github.com/THM-Health/PILOS/pull/3656
-[unreleased]: https://github.com/THM-Health/PILOS/compare/v4.20.1...develop
+[unreleased]: https://github.com/THM-Health/PILOS/compare/v4.21.0...develop
 [v3.0.0]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.0
 [v3.0.1]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.1
 [v3.0.2]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.2
@@ -1054,3 +1056,4 @@ You can find the changelog for older versions there [here](https://github.com/TH
 [v4.19.0]: https://github.com/THM-Health/PILOS/releases/tag/v4.19.0
 [v4.20.0]: https://github.com/THM-Health/PILOS/releases/tag/v4.20.0
 [v4.20.1]: https://github.com/THM-Health/PILOS/releases/tag/v4.20.1
+[v4.21.0]: https://github.com/THM-Health/PILOS/releases/tag/v4.21.0
