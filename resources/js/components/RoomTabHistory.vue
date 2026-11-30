@@ -200,8 +200,7 @@
                 "recording.meeting_usage_retention_period",
               ),
             })
-          }}</span
-        ><br />
+          }}</span><br />
         <span
           v-if="
             settingsStore.getSetting('recording.meeting_usage_enabled') &&
@@ -209,8 +208,7 @@
               'recording.meeting_usage_retention_period',
             ) === -1
           "
-          >{{ $t("meetings.stats.retention_period_unlimited") }}</span
-        ><br />
+          >{{ $t("meetings.stats.retention_period_unlimited") }}</span><br />
 
         <span
           v-if="
@@ -224,16 +222,16 @@
                 "recording.attendance_retention_period",
               ),
             })
-          }}</span
-        ><br />
+          }}</span><br />
         <span
           v-if="
             settingsStore.getSetting(
               'recording.attendance_retention_period',
             ) === -1
           "
-          >{{ $t("meetings.attendance.retention_period_unlimited") }}</span
-        ><br />
+          >{{
+            $t("meetings.attendance.retention_period_unlimited")
+          }}</span><br />
       </div>
     </Message>
   </div>

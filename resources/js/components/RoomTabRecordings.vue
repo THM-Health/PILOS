@@ -300,15 +300,13 @@
                 "recording.recording_retention_period",
               ),
             })
-          }}</span
-        ><br />
+          }}</span><br />
         <span
           v-if="
             settingsStore.getSetting('recording.recording_retention_period') ===
             -1
           "
-          >{{ $t("rooms.recordings.retention_period.unlimited") }}</span
-        ><br />
+          >{{ $t("rooms.recordings.retention_period.unlimited") }}</span><br />
       </div>
     </Message>
   </div>
