@@ -107,7 +107,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             });
 
             // Recording operations
-            Route::middleware('can:manageRecordings,room')->group(function () {
+            Route::middleware(['enable_if_config:recording.enabled', 'can:manageRecordings,room'])->group(function () {
                 Route::put('rooms/{room}/recordings/{recording}', [RecordingController::class, 'update'])->name('rooms.recordings.update');
                 Route::delete('rooms/{room}/recordings/{recording}', [RecordingController::class, 'destroy'])->name('rooms.recordings.destroy');
             });
@@ -138,7 +138,8 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             // File operations
             Route::middleware('can:manageFiles,room')->group(function () {
                 Route::post('rooms/{room}/files', [RoomFileController::class, 'store'])->name('rooms.files.add');
-                Route::put('rooms/{room}/files/{file}', [RoomFileController::class, 'update'])->name('rooms.files.update');
+                Route::patch('rooms/{room}/files/system_default', [RoomFileController::class, 'updateSystemDefault'])->name('rooms.files.system_default.update');
+                Route::patch('rooms/{room}/files/{file}', [RoomFileController::class, 'update'])->name('rooms.files.update');
                 Route::delete('rooms/{room}/files/{file}', [RoomFileController::class, 'destroy'])->name('rooms.files.destroy');
             });
 
@@ -191,7 +192,7 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::post('rooms/{room}/start', [RoomController::class, 'start'])->name('rooms.start')->middleware('can:start,room');
             Route::post('rooms/{room}/join', [RoomController::class, 'join'])->name('rooms.join');
             Route::get('rooms/{room}/files', [RoomFileController::class, 'index'])->name('rooms.files.get');
-            Route::get('rooms/{room}/recordings', [RecordingController::class, 'index'])->name('rooms.recordings.index');
+            Route::get('rooms/{room}/recordings', [RecordingController::class, 'index'])->name('rooms.recordings.index')->middleware('enable_if_config:recording.enabled');
 
         });
 

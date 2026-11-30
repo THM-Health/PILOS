@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Backend\Feature\api\v1;
 
+use App\Enums\ColorMode;
 use App\Enums\LinkButtonStyle;
 use App\Enums\LinkTarget;
 use App\Enums\TimePeriod;
@@ -48,6 +49,7 @@ class ApplicationTest extends TestCase
         $this->themeSettings->favicon_dark = 'testfavicon-dark.ico';
         $this->themeSettings->primary_color = '#4a5c66';
         $this->themeSettings->rounded = true;
+        $this->themeSettings->enforced_color_mode = null;
         $this->themeSettings->save();
 
         $this->bannerSettings->enabled = true;
@@ -79,6 +81,7 @@ class ApplicationTest extends TestCase
         config(['app.hide_disabled_features' => true]);
         config(['ldap.enabled' => false]);
         config(['services.shibboleth.enabled' => false]);
+        config(['recording.enabled' => true]);
         config(['recording.max_retention_period' => -1]);
         config(['recording.description_limit' => 255]);
         config(['bigbluebutton.room_refresh_rate' => 20]);
@@ -114,6 +117,7 @@ class ApplicationTest extends TestCase
                         'favicon_dark' => 'testfavicon-dark.ico',
                         'primary_color' => '#4a5c66',
                         'rounded' => true,
+                        'enforced_color_mode' => null,
                     ],
                     'room' => [
                         'file_terms_of_use' => null,
@@ -134,6 +138,7 @@ class ApplicationTest extends TestCase
                         'link_target' => 'blank',
                     ],
                     'recording' => [
+                        'enabled' => true,
                         'meeting_usage_enabled' => true,
                         'meeting_usage_retention_period' => 90,
                         'attendance_retention_period' => 14,
@@ -171,6 +176,9 @@ class ApplicationTest extends TestCase
         $this->generalSettings->no_welcome_page = true;
         $this->generalSettings->save();
 
+        $this->themeSettings->enforced_color_mode = ColorMode::LIGHT;
+        $this->themeSettings->save();
+
         $this->bannerSettings->enabled = false;
         $this->bannerSettings->save();
 
@@ -187,6 +195,7 @@ class ApplicationTest extends TestCase
         config(['bigbluebutton.room_refresh_rate' => 5]);
         config(['auth.local.enabled' => false]);
         config(['ldap.enabled' => true]);
+        config(['recording.enabled' => false]);
         config(['streaming.enabled' => true]);
         config(['streaming.refresh_interval' => 10]);
         config(['streaming.show_fps' => false]);
@@ -215,6 +224,7 @@ class ApplicationTest extends TestCase
                         'favicon_dark' => 'testfavicon-dark.ico',
                         'primary_color' => '#4a5c66',
                         'rounded' => true,
+                        'enforced_color_mode' => 'light',
                     ],
                     'room' => [
                         'file_terms_of_use' => 'Test',
@@ -226,6 +236,7 @@ class ApplicationTest extends TestCase
                         'enabled' => false,
                     ],
                     'recording' => [
+                        'enabled' => false,
                         'meeting_usage_enabled' => false,
                         'meeting_usage_retention_period' => 90,
                         'attendance_retention_period' => 14,
