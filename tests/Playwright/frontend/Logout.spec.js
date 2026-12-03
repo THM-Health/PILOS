@@ -14,7 +14,7 @@ const test = mergeTests(
 test.describe("Logout", () => {
   test.use({ authenticated: true });
 
-  test("successful logout without redirect", async ({
+  test("logs out without redirect and returns home with the home button", async ({
     page,
     postLogoutApiMock,
   }) => {
@@ -37,24 +37,6 @@ test.describe("Logout", () => {
     await expect(page).toHaveURL(/\/logout/);
     await expect(page).not.toHaveURL(/\/rooms/);
     await expect(page.getByText("auth.logout_success")).toBeVisible();
-  });
-
-  test("home button after logout leaves the logout page", async ({
-    page,
-    postLogoutApiMock,
-  }) => {
-    postLogoutApiMock.respondWith({
-      status: 204,
-    });
-    await page.goto("/rooms");
-    await page.getByTestId("navbar-user").click();
-    await page
-      .getByTestId("submenu")
-      .first()
-      .getByTestId("navbar-user-logout")
-      .click();
-    await expect(page).toHaveURL(/\/logout/);
-
     const homeButton = page.getByTestId("home-button");
     await expect(homeButton).toHaveText("app.home");
     await homeButton.click();

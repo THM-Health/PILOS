@@ -24,7 +24,7 @@ test.describe("Banner", () => {
       });
     });
 
-    test("shows title, icon and message", async ({ page }) => {
+    test("shows configured content, colors and link", async ({ page }) => {
       await page.goto("/");
 
       const banner = page.getByTestId("app-banner");
@@ -37,18 +37,9 @@ test.describe("Banner", () => {
       await expect(banner.getByTestId("banner-message")).toHaveText(
         "Banner text message",
       );
-    });
 
-    test("uses the configured colors", async ({ page }) => {
-      await page.goto("/");
-
-      const banner = page.getByTestId("app-banner");
       await expect(banner).toHaveCSS("color", "rgb(255, 255, 255)");
       await expect(banner).toHaveCSS("background-color", "rgb(0, 0, 0)");
-    });
-
-    test("shows the link", async ({ page }) => {
-      await page.goto("/");
 
       const link = page
         .getByTestId("app-banner")

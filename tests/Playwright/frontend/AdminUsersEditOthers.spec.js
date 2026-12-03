@@ -57,9 +57,10 @@ test.describe("Admin users edit others", () => {
       await page.locator("#bbb_skip_check_audio").click();
     });
 
-    test("loading state disables tabs, header buttons and form", async ({
+    test("disables controls, sends changes and redirects to the user view", async ({
       page,
       userResponse,
+      getUserApiMock,
     }) => {
       userResponse.data.bbb_skip_check_audio = true;
       const postUserApiMock = await mockApiRequest(page, "POST", "users/2", {
@@ -90,22 +91,8 @@ test.describe("Admin users edit others", () => {
         page.getByTestId("user-tab-others-save-button"),
       ).toBeDisabled();
 
-      postUserApiMock.release();
-    });
-
-    test("save changes and redirect to the user view", async ({
-      page,
-      userResponse,
-      getUserApiMock,
-    }) => {
-      userResponse.data.bbb_skip_check_audio = true;
-      const postUserApiMock = await mockApiRequest(page, "POST", "users/2", {
-        json: userResponse,
-      });
-
       const userRequest = getUserApiMock.waitForNextRequest();
-      await page.getByTestId("user-tab-others-save-button").click();
-
+      postUserApiMock.release();
       const request = await postUserApiMock.waitForRequest();
       expect(request.postDataJSON()).toMatchObject({
         bbb_skip_check_audio: true,

@@ -38,6 +38,58 @@ test.describe("Admin settings with edit permission", () => {
   });
 
   test.describe("application", () => {
+    test("disables timezone selection and saving while loading", async ({
+      page,
+      getTimezonesApiMock,
+      timezonesResponse,
+    }) => {
+      getTimezonesApiMock.respondWith({ json: timezonesResponse, hold: true });
+      await page.goto("/admin/settings");
+
+      await expect(page.getByTestId("default-timezone-field")).toBeVisible();
+      await expect(saveButton).toBeDisabled();
+      await expect(
+        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+      ).toHaveAttribute("aria-disabled", "true");
+
+      getTimezonesApiMock.release();
+      await expect(
+        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+      ).not.toHaveAttribute("aria-disabled", "true");
+      await expect(saveButton).toBeEnabled();
+    });
+
+    test("shows the default timezone and available options", async ({
+      page,
+    }) => {
+      await page.goto("/admin/settings");
+      await expect(
+        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+      ).not.toHaveAttribute("aria-disabled", "true");
+      await expect(page.getByTestId("application-name-field")).toBeVisible();
+      await expect(saveButton).toBeEnabled();
+
+      const items = page.getByTestId("timezone-dropdown-items");
+      await expect(items).toHaveCount(0);
+
+      const field = page.getByTestId("default-timezone-field");
+      await expect(field).toBeVisible();
+      await expect(field).toContainText("admin.settings.default_timezone");
+      const dropdown = field.getByTestId("timezone-dropdown");
+      await expect(dropdown).toHaveText("UTC");
+      await dropdown.click();
+
+      await expect(items).toBeVisible();
+      const options = items.getByTestId("timezone-dropdown-option");
+      await expect(options).toHaveText([
+        "America/New_York",
+        "Australia/Sydney",
+        "Europe/Berlin",
+        "UTC",
+      ]);
+      await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
+    });
+
     test("shows the application settings", async ({ page }) => {
       await page.goto("/admin/settings");
       await expect(page.getByTestId("application-name-field")).toBeVisible();
@@ -160,33 +212,15 @@ test.describe("Admin settings with edit permission", () => {
       await expect(customInput).toHaveValue("5");
     });
 
-    test("shows the default timezone setting and changes it", async ({
-      page,
-    }) => {
+    test("changes the default timezone", async ({ page }) => {
       await page.goto("/admin/settings");
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      const items = page.getByTestId("timezone-dropdown-items");
-      await expect(items).toHaveCount(0);
-
-      const field = page.getByTestId("default-timezone-field");
-      await expect(field).toBeVisible();
-      await expect(field).toContainText("admin.settings.default_timezone");
-      const dropdown = field.getByTestId("timezone-dropdown");
-      await expect(dropdown).toHaveText("UTC");
+      const dropdown = page.getByTestId("timezone-dropdown");
       await dropdown.click();
-
-      await expect(items).toBeVisible();
+      const items = page.getByTestId("timezone-dropdown-items");
       const options = items.getByTestId("timezone-dropdown-option");
-      await expect(options).toHaveText([
-        "America/New_York",
-        "Australia/Sydney",
-        "Europe/Berlin",
-        "UTC",
-      ]);
-      await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
-
       await options.nth(2).click();
       await expect(items).toHaveCount(0);
       await expect(dropdown).toHaveText("Europe/Berlin");
@@ -3284,188 +3318,209 @@ test.describe("Admin settings with edit permission", () => {
     };
 
     // Field (data-test) and the error messages that have to be shown in it
-    const fieldErrors = [
-      [
-        "application-name-field",
-        [settingsValidationErrorsResponse.general_name],
-      ],
-      ["help-url-field", [settingsValidationErrorsResponse.general_help_url]],
-      [
-        "legal-notice-url-field",
-        [settingsValidationErrorsResponse.general_legal_notice_url],
-      ],
-      [
-        "privacy-policy-url-field",
-        [settingsValidationErrorsResponse.general_privacy_policy_url],
-      ],
-      [
-        "accessibility-statement-url-field",
-        [settingsValidationErrorsResponse.general_accessibility_statement_url],
-      ],
-      [
-        "pagination-page-size-field",
-        [settingsValidationErrorsResponse.general_pagination_page_size],
-      ],
-      [
-        "toast-lifetime-field",
-        [settingsValidationErrorsResponse.general_toast_lifetime],
-      ],
-      [
-        "default-timezone-field",
-        [settingsValidationErrorsResponse.general_default_timezone],
-      ],
-      [
-        "no-welcome-page-field",
-        [settingsValidationErrorsResponse.general_no_welcome_page],
-      ],
-      [
-        "favicon-field",
+    const fieldErrorsBySection = {
+      application: [
         [
-          settingsValidationErrorsResponse.theme_favicon,
-          settingsValidationErrorsResponse.theme_favicon_file,
+          "application-name-field",
+          [settingsValidationErrorsResponse.general_name],
+        ],
+        ["help-url-field", [settingsValidationErrorsResponse.general_help_url]],
+        [
+          "legal-notice-url-field",
+          [settingsValidationErrorsResponse.general_legal_notice_url],
+        ],
+        [
+          "privacy-policy-url-field",
+          [settingsValidationErrorsResponse.general_privacy_policy_url],
+        ],
+        [
+          "accessibility-statement-url-field",
+          [
+            settingsValidationErrorsResponse.general_accessibility_statement_url,
+          ],
+        ],
+        [
+          "pagination-page-size-field",
+          [settingsValidationErrorsResponse.general_pagination_page_size],
+        ],
+        [
+          "toast-lifetime-field",
+          [settingsValidationErrorsResponse.general_toast_lifetime],
+        ],
+        [
+          "default-timezone-field",
+          [settingsValidationErrorsResponse.general_default_timezone],
+        ],
+        [
+          "no-welcome-page-field",
+          [settingsValidationErrorsResponse.general_no_welcome_page],
         ],
       ],
-      [
-        "favicon-dark-field",
+      theme: [
         [
-          settingsValidationErrorsResponse.theme_favicon_dark,
-          settingsValidationErrorsResponse.theme_favicon_dark_file,
+          "favicon-field",
+          [
+            settingsValidationErrorsResponse.theme_favicon,
+            settingsValidationErrorsResponse.theme_favicon_file,
+          ],
+        ],
+        [
+          "favicon-dark-field",
+          [
+            settingsValidationErrorsResponse.theme_favicon_dark,
+            settingsValidationErrorsResponse.theme_favicon_dark_file,
+          ],
+        ],
+        [
+          "logo-field",
+          [
+            settingsValidationErrorsResponse.theme_logo,
+            settingsValidationErrorsResponse.theme_logo_file,
+          ],
+        ],
+        [
+          "logo-dark-field",
+          [
+            settingsValidationErrorsResponse.theme_logo_dark,
+            settingsValidationErrorsResponse.theme_logo_dark_file,
+          ],
+        ],
+        [
+          "primary-color-field",
+          [settingsValidationErrorsResponse.theme_primary_color],
+        ],
+        [
+          "theme-rounded-field",
+          [settingsValidationErrorsResponse.theme_rounded],
+        ],
+        [
+          "theme-custom-css-field",
+          [settingsValidationErrorsResponse.theme_custom_css],
         ],
       ],
-      [
-        "logo-field",
+      banner: [
         [
-          settingsValidationErrorsResponse.theme_logo,
-          settingsValidationErrorsResponse.theme_logo_file,
+          "banner-enabled-field",
+          [settingsValidationErrorsResponse.banner_enabled],
+        ],
+        ["banner-title-field", [settingsValidationErrorsResponse.banner_title]],
+        ["banner-icon-field", [settingsValidationErrorsResponse.banner_icon]],
+        [
+          "banner-message-field",
+          [settingsValidationErrorsResponse.banner_message],
+        ],
+        ["banner-link-field", [settingsValidationErrorsResponse.banner_link]],
+        [
+          "banner-link-text-field",
+          [settingsValidationErrorsResponse.banner_link_text],
+        ],
+        [
+          "banner-link-style-field",
+          [settingsValidationErrorsResponse.banner_link_style],
+        ],
+        [
+          "banner-link-target-field",
+          [settingsValidationErrorsResponse.banner_link_target],
+        ],
+        ["banner-color-field", [settingsValidationErrorsResponse.banner_color]],
+        [
+          "banner-background-field",
+          [settingsValidationErrorsResponse.banner_background],
         ],
       ],
-      [
-        "logo-dark-field",
+      rooms: [
+        ["room-limit-field", [settingsValidationErrorsResponse.room_limit]],
         [
-          settingsValidationErrorsResponse.theme_logo_dark,
-          settingsValidationErrorsResponse.theme_logo_dark_file,
+          "room-personalized-link-expiration-field",
+          [settingsValidationErrorsResponse.room_personalized_link_expiration],
+        ],
+        [
+          "room-auto-delete-deadline-period-field",
+          [settingsValidationErrorsResponse.room_auto_delete_deadline_period],
+        ],
+        [
+          "room-auto-delete-inactive-period-field",
+          [settingsValidationErrorsResponse.room_auto_delete_inactive_period],
+        ],
+        [
+          "room-auto-delete-never-used-period-field",
+          [settingsValidationErrorsResponse.room_auto_delete_never_used_period],
+        ],
+        [
+          "room-file-terms-of-use-field",
+          [settingsValidationErrorsResponse.room_file_terms_of_use],
+        ],
+        [
+          "room-hide-owner-field",
+          [settingsValidationErrorsResponse.room_hide_owner_from_guests],
         ],
       ],
-      [
-        "primary-color-field",
-        [settingsValidationErrorsResponse.theme_primary_color],
-      ],
-      ["theme-rounded-field", [settingsValidationErrorsResponse.theme_rounded]],
-      [
-        "theme-custom-css-field",
-        [settingsValidationErrorsResponse.theme_custom_css],
-      ],
-      [
-        "banner-enabled-field",
-        [settingsValidationErrorsResponse.banner_enabled],
-      ],
-      ["banner-title-field", [settingsValidationErrorsResponse.banner_title]],
-      ["banner-icon-field", [settingsValidationErrorsResponse.banner_icon]],
-      [
-        "banner-message-field",
-        [settingsValidationErrorsResponse.banner_message],
-      ],
-      ["banner-link-field", [settingsValidationErrorsResponse.banner_link]],
-      [
-        "banner-link-text-field",
-        [settingsValidationErrorsResponse.banner_link_text],
-      ],
-      [
-        "banner-link-style-field",
-        [settingsValidationErrorsResponse.banner_link_style],
-      ],
-      [
-        "banner-link-target-field",
-        [settingsValidationErrorsResponse.banner_link_target],
-      ],
-      ["banner-color-field", [settingsValidationErrorsResponse.banner_color]],
-      [
-        "banner-background-field",
-        [settingsValidationErrorsResponse.banner_background],
-      ],
-      ["room-limit-field", [settingsValidationErrorsResponse.room_limit]],
-      [
-        "room-personalized-link-expiration-field",
-        [settingsValidationErrorsResponse.room_personalized_link_expiration],
-      ],
-      [
-        "room-auto-delete-deadline-period-field",
-        [settingsValidationErrorsResponse.room_auto_delete_deadline_period],
-      ],
-      [
-        "room-auto-delete-inactive-period-field",
-        [settingsValidationErrorsResponse.room_auto_delete_inactive_period],
-      ],
-      [
-        "room-auto-delete-never-used-period-field",
-        [settingsValidationErrorsResponse.room_auto_delete_never_used_period],
-      ],
-      [
-        "room-file-terms-of-use-field",
-        [settingsValidationErrorsResponse.room_file_terms_of_use],
-      ],
-      [
-        "room-hide-owner-field",
-        [settingsValidationErrorsResponse.room_hide_owner_from_guests],
-      ],
-      [
-        "password-change-allowed-field",
-        [settingsValidationErrorsResponse.user_password_change_allowed],
-      ],
-      [
-        "statistics-servers-enabled-field",
-        [settingsValidationErrorsResponse.recording_server_usage_enabled],
-      ],
-      [
-        "statistics-servers-retention-period-field",
+      users: [
         [
-          settingsValidationErrorsResponse.recording_server_usage_retention_period,
+          "password-change-allowed-field",
+          [settingsValidationErrorsResponse.user_password_change_allowed],
         ],
       ],
-      [
-        "statistics-meetings-enabled-field",
-        [settingsValidationErrorsResponse.recording_meeting_usage_enabled],
-      ],
-      [
-        "statistics-meetings-retention-period-field",
+      "recording and statistics": [
         [
-          settingsValidationErrorsResponse.recording_meeting_usage_retention_period,
+          "statistics-servers-enabled-field",
+          [settingsValidationErrorsResponse.recording_server_usage_enabled],
+        ],
+        [
+          "statistics-servers-retention-period-field",
+          [
+            settingsValidationErrorsResponse.recording_server_usage_retention_period,
+          ],
+        ],
+        [
+          "statistics-meetings-enabled-field",
+          [settingsValidationErrorsResponse.recording_meeting_usage_enabled],
+        ],
+        [
+          "statistics-meetings-retention-period-field",
+          [
+            settingsValidationErrorsResponse.recording_meeting_usage_retention_period,
+          ],
+        ],
+        [
+          "attendance-retention-period-field",
+          [
+            settingsValidationErrorsResponse.recording_attendance_retention_period,
+          ],
+        ],
+        [
+          "recording-retention-period-field",
+          [
+            settingsValidationErrorsResponse.recording_recording_retention_period,
+          ],
         ],
       ],
-      [
-        "attendance-retention-period-field",
+      bigbluebutton: [
         [
-          settingsValidationErrorsResponse.recording_attendance_retention_period,
+          "bbb-logo-field",
+          [
+            settingsValidationErrorsResponse.bbb_logo,
+            settingsValidationErrorsResponse.bbb_logo_file,
+          ],
+        ],
+        [
+          "bbb-logo-dark-field",
+          [
+            settingsValidationErrorsResponse.bbb_logo_dark,
+            settingsValidationErrorsResponse.bbb_logo_dark_file,
+          ],
+        ],
+        ["bbb-style-field", [settingsValidationErrorsResponse.bbb_style]],
+        [
+          "default-presentation-field",
+          [settingsValidationErrorsResponse.bbb_default_presentation],
+        ],
+        [
+          "bbb-default-welcome-message-field",
+          [settingsValidationErrorsResponse.bbb_default_welcome_message],
         ],
       ],
-      [
-        "recording-retention-period-field",
-        [settingsValidationErrorsResponse.recording_recording_retention_period],
-      ],
-      [
-        "bbb-logo-field",
-        [
-          settingsValidationErrorsResponse.bbb_logo,
-          settingsValidationErrorsResponse.bbb_logo_file,
-        ],
-      ],
-      [
-        "bbb-logo-dark-field",
-        [
-          settingsValidationErrorsResponse.bbb_logo_dark,
-          settingsValidationErrorsResponse.bbb_logo_dark_file,
-        ],
-      ],
-      ["bbb-style-field", [settingsValidationErrorsResponse.bbb_style]],
-      [
-        "default-presentation-field",
-        [settingsValidationErrorsResponse.bbb_default_presentation],
-      ],
-      [
-        "bbb-default-welcome-message-field",
-        [settingsValidationErrorsResponse.bbb_default_welcome_message],
-      ],
-    ].map(([testId, messages]) => [testId, messages.flat()]);
+    };
 
     test.beforeEach(async ({ page }) => {
       await page.goto("/admin/settings");
@@ -3473,69 +3528,88 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toBeEnabled();
     });
 
-    test("shows the validation errors of a 422 response", async ({ page }) => {
-      await mockApiRequest(page, "POST", "settings", {
-        status: 422,
-        json: {
-          message: "The general name field is required. (and 49 more errors)",
-          errors: settingsValidationErrorsResponse,
-        },
-      });
-      await saveButton.click();
+    for (const [section, sectionFieldErrors] of Object.entries(
+      fieldErrorsBySection,
+    )) {
+      const fieldErrors = sectionFieldErrors.map(([testId, messages]) => [
+        testId,
+        messages.flat(),
+      ]);
 
-      await expectToastAndClose(
+      test(`shows the ${section} validation errors of a 422 response`, async ({
         page,
-        "The general name field is required. (and 49 more errors)",
-      );
+      }) => {
+        await mockApiRequest(page, "POST", "settings", {
+          status: 422,
+          json: {
+            message: "The general name field is required. (and 49 more errors)",
+            errors: settingsValidationErrorsResponse,
+          },
+        });
+        await saveButton.click();
 
-      for (const [testId, messages] of fieldErrors) {
-        const field = page.getByTestId(testId);
-        for (const message of messages) {
-          await expect(field).toBeVisible();
-          await expect(field).toContainText(message);
+        await expectToastAndClose(
+          page,
+          "The general name field is required. (and 49 more errors)",
+        );
+
+        for (const [testId, messages] of fieldErrors) {
+          const field = page.getByTestId(testId);
+          for (const message of messages) {
+            await expect(field).toBeVisible();
+            await expect(field).toContainText(message);
+          }
         }
-      }
-    });
-
-    test("shows the error and hides the validation errors on a 500 response", async ({
-      page,
-    }) => {
-      await mockApiRequest(page, "POST", "settings", {
-        status: 422,
-        json: {
-          message: "The general name field is required. (and 49 more errors)",
-          errors: settingsValidationErrorsResponse,
-        },
       });
-      await saveButton.click();
-      await expectToastAndClose(
+
+      test(`shows a 500 error and clears the ${section} validation errors`, async ({
         page,
-        "The general name field is required. (and 49 more errors)",
-      );
-      await expect(page.getByTestId("application-name-field")).toContainText(
-        settingsValidationErrorsResponse.general_name[0],
-      );
-
-      await mockApiRequest(page, "POST", "settings", serverError());
-      await saveButton.click();
-
-      const toast = page.locator(".p-toast-message");
-      await expect(toast).toContainText(
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      );
-      await expectToastAndClose(
-        page,
-        'app.flash.server_error.message_{"message":"Test"}',
-      );
-
-      // Check that 422 error messages are hidden
-      for (const [testId, messages] of fieldErrors) {
-        const field = page.getByTestId(testId);
-        for (const message of messages) {
-          await expect(field).not.toContainText(message);
+      }) => {
+        const postSettingsApiMock = await mockApiRequest(
+          page,
+          "POST",
+          "settings",
+          {
+            status: 422,
+            json: {
+              message:
+                "The general name field is required. (and 49 more errors)",
+              errors: settingsValidationErrorsResponse,
+            },
+          },
+        );
+        await saveButton.click();
+        await expectToastAndClose(
+          page,
+          "The general name field is required. (and 49 more errors)",
+        );
+        for (const [testId, messages] of fieldErrors) {
+          for (const message of messages) {
+            await expect(page.getByTestId(testId)).toContainText(message);
+          }
         }
-      }
-    });
+
+        postSettingsApiMock.respondWith(serverError());
+        await saveButton.click();
+
+        const toast = page.locator(".p-toast-message");
+        await expect(toast).toContainText(
+          'app.flash.server_error.error_code_{"statusCode":500}',
+        );
+        await expectToastAndClose(
+          page,
+          'app.flash.server_error.message_{"message":"Test"}',
+        );
+
+        // Check that 422 error messages are hidden
+        for (const [testId, messages] of fieldErrors) {
+          const field = page.getByTestId(testId);
+          for (const message of messages) {
+            await expect(field).not.toContainText(message);
+          }
+        }
+      });
+    }
 
     test("shows an error on a 413 response", async ({ page }) => {
       await mockApiRequest(page, "POST", "settings", {

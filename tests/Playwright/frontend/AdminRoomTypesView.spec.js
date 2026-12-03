@@ -45,7 +45,7 @@ test.describe("Admin room types view", () => {
     await expect(page).not.toHaveURL(/\/admin\/room_types\/3/);
   });
 
-  test("shows loading state and hides buttons while loading and without permissions", async ({
+  test("shows initial room type loading state", async ({
     page,
     roomTypeResponse,
     getRoomTypeApiMock,
@@ -70,13 +70,31 @@ test.describe("Admin room types view", () => {
       await expect(page.getByTestId(button)).toHaveCount(0);
     }
 
-    getRoomTypeApiMock.release();
+    await getRoomTypeApiMock.release();
 
-    // Check that loading is done
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("room-types-cancel-edit-button")).toHaveCount(
+      0,
+    );
+    await expect(page.getByTestId("room-types-edit-button")).toHaveCount(0);
+    await expect(page.getByTestId("room-types-delete-button")).toHaveCount(0);
+    await expect(page.getByTestId("room-types-save-button")).toHaveCount(0);
+  });
+
+  test("hides room type action buttons without permissions", async ({
+    page,
+  }) => {
+    await page.goto("/admin/room_types/3");
+    const buttons = [
+      "room-types-cancel-edit-button",
+      "room-types-edit-button",
+      "room-types-delete-button",
+      "room-types-save-button",
+    ];
+
     await expect(page.locator("#room-type-name")).toHaveValue("Exam");
     await expect(page.getByTestId("overlay")).toHaveCount(0);
 
-    // Check that buttons are still hidden
     for (const button of buttons) {
       await expect(page.getByTestId(button)).toHaveCount(0);
     }
@@ -88,65 +106,67 @@ test.describe("Admin room types view", () => {
       await expect(page.locator("#room-type-name")).toHaveValue("Exam");
     });
 
-    test("shows the breadcrumbs", async ({ page }) => {
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.room_types.index",
-        'admin.breadcrumbs.room_types.view_{"name":"Exam"}',
-      );
+    test("shows room type details and preview read-only", async ({ page }) => {
+      await test.step("shows the breadcrumbs", async () => {
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.room_types.index",
+          'admin.breadcrumbs.room_types.view_{"name":"Exam"}',
+        );
+      });
+
+      await test.step("shows the general room type data read-only", async () => {
+        const nameField = page.getByTestId("room-type-name-field");
+        await expect(nameField).toBeVisible();
+        await expect(nameField).toContainText("app.model_name");
+        await expect(nameField.locator("#room-type-name")).toHaveValue("Exam");
+        await expect(nameField.locator("#room-type-name")).toBeDisabled();
+
+        const descriptionField = page.getByTestId("description-field");
+        await expect(descriptionField).toBeVisible();
+        await expect(descriptionField).toContainText("app.description");
+        await expect(descriptionField.locator("#description")).toHaveValue(
+          "Room type description for room type Exam",
+        );
+        await expect(descriptionField.locator("#description")).toBeDisabled();
+      });
+
+      await test.step("shows the color selection read-only", async () => {
+        const colorField = page.getByTestId("color-field");
+        await expect(colorField).toBeVisible();
+        await expect(colorField).toContainText("admin.room_types.color");
+        await expect(colorField).toContainText("admin.room_types.custom_color");
+
+        const colorButtons = colorField.getByTestId("color-button");
+        await expect(colorButtons).toHaveCount(10);
+        for (const button of await colorButtons.all()) {
+          await expect(button).toHaveAttribute("role", "button");
+          await expect(button).toHaveClass(/pointer-events-none/);
+          await expect(button).toHaveClass(/opacity-80/);
+          await expect(button).not.toHaveClass(/cursor-pointer/);
+          await expect(button).not.toHaveClass(/selected/);
+        }
+
+        await expect(colorField.locator("#custom-color")).toHaveValue(
+          "#4a5c66",
+        );
+        await expect(colorField.locator("#custom-color")).toBeDisabled();
+      });
+
+      await test.step("shows the preview", async () => {
+        const previewField = page.getByTestId("preview-field");
+        await expect(previewField).toBeVisible();
+        await expect(previewField).toContainText("admin.room_types.preview");
+
+        const badge = previewField.getByTestId("room-type-badge");
+        await expect(badge).toHaveCSS("background-color", "rgb(74, 92, 102)");
+        await expect(badge).toHaveText(
+          "rooms.index.room_component.room_type:Exam",
+        );
+      });
     });
 
-    test("shows the general room type data read-only", async ({ page }) => {
-      const nameField = page.getByTestId("room-type-name-field");
-      await expect(nameField).toBeVisible();
-      await expect(nameField).toContainText("app.model_name");
-      await expect(nameField.locator("#room-type-name")).toHaveValue("Exam");
-      await expect(nameField.locator("#room-type-name")).toBeDisabled();
-
-      const descriptionField = page.getByTestId("description-field");
-      await expect(descriptionField).toBeVisible();
-      await expect(descriptionField).toContainText("app.description");
-      await expect(descriptionField.locator("#description")).toHaveValue(
-        "Room type description for room type Exam",
-      );
-      await expect(descriptionField.locator("#description")).toBeDisabled();
-    });
-
-    test("shows the color selection read-only", async ({ page }) => {
-      const colorField = page.getByTestId("color-field");
-      await expect(colorField).toBeVisible();
-      await expect(colorField).toContainText("admin.room_types.color");
-      await expect(colorField).toContainText("admin.room_types.custom_color");
-
-      const colorButtons = colorField.getByTestId("color-button");
-      await expect(colorButtons).toHaveCount(10);
-      for (const button of await colorButtons.all()) {
-        await expect(button).toHaveAttribute("role", "button");
-        await expect(button).toHaveClass(/pointer-events-none/);
-        await expect(button).toHaveClass(/opacity-80/);
-        await expect(button).not.toHaveClass(/cursor-pointer/);
-        await expect(button).not.toHaveClass(/selected/);
-      }
-
-      await expect(colorField.locator("#custom-color")).toHaveValue("#4a5c66");
-      await expect(colorField.locator("#custom-color")).toBeDisabled();
-    });
-
-    test("shows the preview", async ({ page }) => {
-      const previewField = page.getByTestId("preview-field");
-      await expect(previewField).toBeVisible();
-      await expect(previewField).toContainText("admin.room_types.preview");
-
-      const badge = previewField.getByTestId("room-type-badge");
-      await expect(badge).toHaveCSS("background-color", "rgb(74, 92, 102)");
-      await expect(badge).toHaveText(
-        "rooms.index.room_component.room_type:Exam",
-      );
-    });
-
-    test("shows the server pool, restriction and limits read-only", async ({
-      page,
-    }) => {
+    test("shows the server pool read-only", async ({ page }) => {
       const serverPoolField = page.getByTestId("server-pool-field");
       await expect(serverPoolField).toBeVisible();
       await expect(serverPoolField).toContainText("app.server_pool");
@@ -157,7 +177,9 @@ test.describe("Admin room types view", () => {
       await expect(serverPoolDropdown.locator(".multiselect__tags")).toHaveText(
         "Test",
       );
+    });
 
+    test("shows room type restrictions read-only", async ({ page }) => {
       const restrictField = page.getByTestId("restrict-field");
       await expect(restrictField).toBeVisible();
       await expect(restrictField).toContainText("admin.room_types.restrict");
@@ -165,7 +187,11 @@ test.describe("Admin room types view", () => {
       await expect(restrictField.locator("#restrict")).toBeDisabled();
 
       await expect(page.getByTestId("role-field")).toHaveCount(0);
+    });
 
+    test("shows participant and duration limits read-only", async ({
+      page,
+    }) => {
       const maxParticipantsField = page.getByTestId("max-participants-field");
       await expect(maxParticipantsField).toBeVisible();
       await expect(maxParticipantsField).toContainText(
@@ -199,73 +225,73 @@ test.describe("Admin room types view", () => {
       await expect(clearMaxDuration).toBeDisabled();
     });
 
-    test("shows the default and enforced room settings read-only", async ({
-      page,
-    }) => {
-      await expect(
-        page.getByText("admin.room_types.default_room_settings.title", {
-          exact: true,
-        }),
-      ).toBeVisible();
+    // [section title, [field, label, value, enforced]]
+    const sections = [
+      [
+        "rooms.settings.general.title",
+        [
+          ["has-access-code", "has_access_code", true, false],
+          ["allow-guests", "allow_guests", true, true],
+        ],
+      ],
+      [
+        "rooms.settings.video_conference.title",
+        [
+          ["everyone-can-start", "everyone_can_start", false, false],
+          ["mute-on-start", "mute_on_start", true, true],
+        ],
+      ],
+      [
+        "rooms.settings.recordings.title",
+        [
+          ["record-attendance", "record_attendance", false, false],
+          ["record", "record_video_conference", false, false],
+          ["auto-start-recording", "auto_start_recording", false, false],
+        ],
+      ],
+      [
+        "rooms.settings.restrictions.title",
+        [
+          ["disable-cam", "lock_settings_disable_cam", false, false],
+          [
+            "webcams-only-for-moderator",
+            "webcams_only_for_moderator",
+            true,
+            false,
+          ],
+          ["disable-mic", "lock_settings_disable_mic", false, true],
+          [
+            "disable-public-chat",
+            "lock_settings_disable_public_chat",
+            true,
+            false,
+          ],
+          [
+            "disable-private-chat",
+            "lock_settings_disable_private_chat",
+            false,
+            false,
+          ],
+          ["disable-note", "lock_settings_disable_note", true, true],
+          ["hide-user-list", "lock_settings_hide_user_list", true, false],
+        ],
+      ],
+      [
+        "rooms.settings.participants.title",
+        [["allow-membership", "allow_membership", false, true]],
+      ],
+    ];
 
-      // [section title, [field, label, value, enforced]]
-      const sections = [
-        [
-          "rooms.settings.general.title",
-          [
-            ["has-access-code", "has_access_code", true, false],
-            ["allow-guests", "allow_guests", true, true],
-          ],
-        ],
-        [
-          "rooms.settings.video_conference.title",
-          [
-            ["everyone-can-start", "everyone_can_start", false, false],
-            ["mute-on-start", "mute_on_start", true, true],
-          ],
-        ],
-        [
-          "rooms.settings.recordings.title",
-          [
-            ["record-attendance", "record_attendance", false, false],
-            ["record", "record_video_conference", false, false],
-            ["auto-start-recording", "auto_start_recording", false, false],
-          ],
-        ],
-        [
-          "rooms.settings.restrictions.title",
-          [
-            ["disable-cam", "lock_settings_disable_cam", false, false],
-            [
-              "webcams-only-for-moderator",
-              "webcams_only_for_moderator",
-              true,
-              false,
-            ],
-            ["disable-mic", "lock_settings_disable_mic", false, true],
-            [
-              "disable-public-chat",
-              "lock_settings_disable_public_chat",
-              true,
-              false,
-            ],
-            [
-              "disable-private-chat",
-              "lock_settings_disable_private_chat",
-              false,
-              false,
-            ],
-            ["disable-note", "lock_settings_disable_note", true, true],
-            ["hide-user-list", "lock_settings_hide_user_list", true, false],
-          ],
-        ],
-        [
-          "rooms.settings.participants.title",
-          [["allow-membership", "allow_membership", false, true]],
-        ],
-      ];
+    for (const [title, fields] of sections) {
+      test(`shows ${title} defaults and enforced values read-only`, async ({
+        page,
+      }) => {
+        await expect(
+          page.getByText("admin.room_types.default_room_settings.title", {
+            exact: true,
+          }),
+        ).toBeVisible();
 
-      for (const [title, fields] of sections) {
         await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
         const labelPrefix = title.replace(/\.title$/, "");
@@ -281,8 +307,8 @@ test.describe("Admin room types view", () => {
             true,
           );
         }
-      }
-    });
+      });
+    }
 
     test("shows the lobby setting read-only", async ({ page }) => {
       const lobbyField = page.getByTestId("lobby-field");

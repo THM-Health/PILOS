@@ -104,7 +104,7 @@ for (const form of [
       await expect(page.getByTestId("login-button")).toHaveText("auth.login");
     });
 
-    test("shows loading state while the login request is pending", async ({
+    test("disables the form, sends credentials and csrf token and redirects after login", async ({
       page,
       currentUserResponse,
       getCurrentUserApiMock,
@@ -134,50 +134,14 @@ for (const form of [
       );
 
       await cookieRequest;
-      postLoginApiMock.release();
-      await expectToastAndClose(page, "auth.flash.login");
-    });
-
-    test("sends credentials and csrf token", async ({
-      page,
-      currentUserResponse,
-      getCurrentUserApiMock,
-    }) => {
-      const postLoginApiMock = await mockApiRequest(
-        page,
-        "POST",
-        form.loginPath,
-        { status: 200 },
-      );
-      getCurrentUserApiMock.respondWith({ json: currentUserResponse });
-
-      await page.locator(form.userInput).fill(form.userValue);
-      await page.locator(form.passwordInput).fill("password");
-      const loginRequest = postLoginApiMock.waitForNextRequest();
-      await page.getByTestId("login-button").click();
-
-      const request = await loginRequest;
+      const request = await postLoginApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({
         [form.userKey]: form.userValue,
         password: "password",
       });
       expect(await request.headerValue("x-xsrf-token")).toBe("test-csrf");
 
-      await expectToastAndClose(page, "auth.flash.login");
-    });
-
-    test("redirects to the room index after login", async ({
-      page,
-      currentUserResponse,
-      getCurrentUserApiMock,
-    }) => {
-      await mockApiRequest(page, "POST", form.loginPath, { status: 200 });
-      getCurrentUserApiMock.respondWith({ json: currentUserResponse });
-
-      await page.locator(form.userInput).fill(form.userValue);
-      await page.locator(form.passwordInput).fill("password");
-      await page.getByTestId("login-button").click();
-
+      postLoginApiMock.release();
       await expectToastAndClose(page, "auth.flash.login");
       await expect(page).toHaveURL(/\/rooms/);
       await expect(page).not.toHaveURL(/\/login/);

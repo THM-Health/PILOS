@@ -253,37 +253,53 @@ test.describe("Rooms view history meeting actions", () => {
         ).toHaveCount(2);
       });
 
-      test("show attendance", async ({ page }) => {
-        const items = page
-          .getByTestId("room-history-attendance-dialog")
-          .getByTestId("room-history-attendance-item");
+      test("shows attendance details and the download link", async ({
+        page,
+        baseURL,
+      }) => {
+        await test.step("show attendance", async () => {
+          const items = page
+            .getByTestId("room-history-attendance-dialog")
+            .getByTestId("room-history-attendance-item");
 
-        const first = items
-          .nth(0)
-          .getByTestId("room-history-attendance-item-cell");
-        await expect(first).toHaveCount(4);
-        await expect(first.nth(0)).toHaveText("John Doe");
-        await expect(first.nth(1)).toHaveText("---");
-        await expect(first.nth(2)).toHaveText(
-          'meetings.attendance.duration_minute_{"duration":4}',
-        );
-        await expect(first.nth(3)).toHaveText(
-          '06/18/2021, 09:41 - 06/18/2021, 09:45 (meetings.attendance.duration_minute_{"duration":4})',
-        );
+          const first = items
+            .nth(0)
+            .getByTestId("room-history-attendance-item-cell");
+          await expect(first).toHaveCount(4);
+          await expect(first.nth(0)).toHaveText("John Doe");
+          await expect(first.nth(1)).toHaveText("---");
+          await expect(first.nth(2)).toHaveText(
+            'meetings.attendance.duration_minute_{"duration":4}',
+          );
+          await expect(first.nth(3)).toHaveText(
+            '06/18/2021, 09:41 - 06/18/2021, 09:45 (meetings.attendance.duration_minute_{"duration":4})',
+          );
 
-        const second = items
-          .nth(1)
-          .getByTestId("room-history-attendance-item-cell");
-        await expect(second).toHaveCount(4);
-        await expect(second.nth(0)).toHaveText("Max Doe");
-        await expect(second.nth(1)).toHaveText("max.doe@domain.tld");
-        await expect(second.nth(2)).toHaveText(
-          'meetings.attendance.duration_minute_{"duration":33}',
-        );
-        await expect(second.nth(3)).toHaveText(
-          '06/18/2021, 09:13 - 06/18/2021, 09:42 (meetings.attendance.duration_minute_{"duration":28})' +
-            '06/18/2021, 09:44 - 06/18/2021, 09:49 (meetings.attendance.duration_minute_{"duration":5})',
-        );
+          const second = items
+            .nth(1)
+            .getByTestId("room-history-attendance-item-cell");
+          await expect(second).toHaveCount(4);
+          await expect(second.nth(0)).toHaveText("Max Doe");
+          await expect(second.nth(1)).toHaveText("max.doe@domain.tld");
+          await expect(second.nth(2)).toHaveText(
+            'meetings.attendance.duration_minute_{"duration":33}',
+          );
+          await expect(second.nth(3)).toHaveText(
+            '06/18/2021, 09:13 - 06/18/2021, 09:42 (meetings.attendance.duration_minute_{"duration":28})' +
+              '06/18/2021, 09:44 - 06/18/2021, 09:49 (meetings.attendance.duration_minute_{"duration":5})',
+          );
+        });
+
+        await test.step("download button", async () => {
+          const download = page
+            .getByTestId("room-history-attendance-dialog")
+            .locator('a[data-test="room-history-attendance-download-button"]');
+          await expect(download).toHaveAttribute(
+            "href",
+            `${baseURL}/download/attendance/3a3e504a-d2c4-431c-8ca1-a62598e66761`,
+          );
+          await expect(download).toHaveAttribute("target", "_blank");
+        });
       });
 
       test("search", async ({ page }) => {
@@ -306,17 +322,6 @@ test.describe("Rooms view history meeting actions", () => {
         await expect(items).toHaveCount(2);
         await expect(items.nth(0)).toContainText("John Doe");
         await expect(items.nth(1)).toContainText("Max Doe");
-      });
-
-      test("download button", async ({ page, baseURL }) => {
-        const download = page
-          .getByTestId("room-history-attendance-dialog")
-          .locator('a[data-test="room-history-attendance-download-button"]');
-        await expect(download).toHaveAttribute(
-          "href",
-          `${baseURL}/download/attendance/3a3e504a-d2c4-431c-8ca1-a62598e66761`,
-        );
-        await expect(download).toHaveAttribute("target", "_blank");
       });
     });
 

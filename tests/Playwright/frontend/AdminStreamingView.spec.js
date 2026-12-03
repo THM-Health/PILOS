@@ -115,45 +115,49 @@ test.describe("Admin streaming settings with view permission", () => {
       ).toBeVisible();
     });
 
-    test("shows first page", async ({ page }) => {
-      const rows = page.getByTestId("room-type-item");
-      await expect(rows).toHaveCount(2);
-      await expect(page.getByTestId("paginator-page").nth(0)).toHaveAttribute(
-        "data-p-active",
-        "true",
-      );
+    test("shows room types and their streaming settings across pages", async ({
+      page,
+    }) => {
+      await test.step("shows first page", async () => {
+        const rows = page.getByTestId("room-type-item");
+        await expect(rows).toHaveCount(2);
+        await expect(page.getByTestId("paginator-page").nth(0)).toHaveAttribute(
+          "data-p-active",
+          "true",
+        );
 
-      for (const [tableRow, name, isStreaming, hasPauseImage] of [
-        [rows.nth(0), "Exam", false, false],
-        [rows.nth(1), "Lecture", true, false],
-      ]) {
-        const cells = tableRow.getByTestId("room-type-item-cell");
+        for (const [tableRow, name, isStreaming, hasPauseImage] of [
+          [rows.nth(0), "Exam", false, false],
+          [rows.nth(1), "Lecture", true, false],
+        ]) {
+          const cells = tableRow.getByTestId("room-type-item-cell");
+          await expect(cells).toHaveCount(3);
+          await expect(cells.nth(0)).toHaveText(name);
+          await expect(
+            cells.nth(1).locator(isStreaming ? ".fa-check" : ".fa-times"),
+          ).toBeVisible();
+          await expect(
+            cells.nth(2).locator(hasPauseImage ? ".fa-check" : ".fa-times"),
+          ).toBeVisible();
+        }
+      });
+
+      await test.step("shows second page", async () => {
+        const rows = page.getByTestId("room-type-item");
+        await expect(rows).toHaveCount(2);
+
+        await page.getByTestId("paginator-page").nth(1).click();
+
+        await expect(page.getByTestId("paginator-page").nth(1)).toHaveAttribute(
+          "data-p-active",
+          "true",
+        );
+        const cells = rows.nth(0).getByTestId("room-type-item-cell");
         await expect(cells).toHaveCount(3);
-        await expect(cells.nth(0)).toHaveText(name);
-        await expect(
-          cells.nth(1).locator(isStreaming ? ".fa-check" : ".fa-times"),
-        ).toBeVisible();
-        await expect(
-          cells.nth(2).locator(hasPauseImage ? ".fa-check" : ".fa-times"),
-        ).toBeVisible();
-      }
-    });
-
-    test("shows second page", async ({ page }) => {
-      const rows = page.getByTestId("room-type-item");
-      await expect(rows).toHaveCount(2);
-
-      await page.getByTestId("paginator-page").nth(1).click();
-
-      await expect(page.getByTestId("paginator-page").nth(1)).toHaveAttribute(
-        "data-p-active",
-        "true",
-      );
-      const cells = rows.nth(0).getByTestId("room-type-item-cell");
-      await expect(cells).toHaveCount(3);
-      await expect(cells.nth(0)).toHaveText("Meeting");
-      await expect(cells.nth(1).locator(".fa-times")).toBeVisible();
-      await expect(cells.nth(2).locator(".fa-times")).toBeVisible();
+        await expect(cells.nth(0)).toHaveText("Meeting");
+        await expect(cells.nth(1).locator(".fa-times")).toBeVisible();
+        await expect(cells.nth(2).locator(".fa-times")).toBeVisible();
+      });
     });
 
     test("sorting resets pagination to first page", async ({ page }) => {

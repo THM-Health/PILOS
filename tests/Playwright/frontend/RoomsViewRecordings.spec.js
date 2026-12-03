@@ -38,7 +38,7 @@ test.describe("Rooms view recordings", () => {
   });
 
   test.describe("load recordings", () => {
-    test("shows the loading state", async ({
+    test("shows the initial loading state", async ({
       page,
       roomRecordingsResponse,
       getRoomRecordingsApiMock,
@@ -85,99 +85,103 @@ test.describe("Rooms view recordings", () => {
       await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
     });
 
-    for (const [index, recording] of [
-      {
-        description: "Recording 1",
-        date: "08/17/2022, 11:20",
-        duration: "20 app.time_formats.minutes",
-        access: "rooms.recordings.access_types.everyone",
-        enabledFormats: ["notes", "podcast", "presentation", "screenshare"],
-        disabledFormats: [],
-      },
-      {
-        description: "Recording 2",
-        date: "08/17/2022, 10:00",
-        duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
-        access: "rooms.recordings.access_types.participant",
-        enabledFormats: [],
-        disabledFormats: ["notes", "podcast", "presentation", "screenshare"],
-      },
-      {
-        description: "Recording 3",
-        date: "08/18/2022, 10:39",
-        duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
-        access: "rooms.recordings.access_types.moderator",
-        enabledFormats: ["podcast", "presentation"],
-        disabledFormats: ["notes", "screenshare"],
-      },
-      {
-        description: "Recording 4",
-        date: "09/20/2022, 11:39",
-        duration: "1 app.time_formats.minute",
-        access: "rooms.recordings.access_types.owner",
-        enabledFormats: ["notes", "screenshare"],
-        disabledFormats: ["podcast", "presentation"],
-      },
-    ].entries()) {
-      test(`shows ${recording.description}`, async ({
-        page,
-        baseURL,
-        roomRecordingsResponse,
-      }) => {
-        await page.goto("/rooms/abc-def-123#tab=recordings");
+    test("shows recording details, formats and actions", async ({
+      page,
+      baseURL,
+      roomRecordingsResponse,
+    }) => {
+      await page.goto("/rooms/abc-def-123");
+      await page.locator("#tab-recordings").click();
+      await expect(page).toHaveURL(/\/rooms\/abc-def-123#tab=recordings/);
 
-        await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
+      await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
 
-        const item = page.getByTestId("room-recording-item").nth(index);
-        await expect(item).toContainText(recording.description);
-        await expect(item).toContainText(recording.date);
-        await expect(item).toContainText(recording.duration);
-        await expect(item).toContainText(recording.access);
+      for (const [index, recording] of [
+        {
+          description: "Recording 1",
+          date: "08/17/2022, 11:20",
+          duration: "20 app.time_formats.minutes",
+          access: "rooms.recordings.access_types.everyone",
+          enabledFormats: ["notes", "podcast", "presentation", "screenshare"],
+          disabledFormats: [],
+        },
+        {
+          description: "Recording 2",
+          date: "08/17/2022, 10:00",
+          duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
+          access: "rooms.recordings.access_types.participant",
+          enabledFormats: [],
+          disabledFormats: ["notes", "podcast", "presentation", "screenshare"],
+        },
+        {
+          description: "Recording 3",
+          date: "08/18/2022, 10:39",
+          duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
+          access: "rooms.recordings.access_types.moderator",
+          enabledFormats: ["podcast", "presentation"],
+          disabledFormats: ["notes", "screenshare"],
+        },
+        {
+          description: "Recording 4",
+          date: "09/20/2022, 11:39",
+          duration: "1 app.time_formats.minute",
+          access: "rooms.recordings.access_types.owner",
+          enabledFormats: ["notes", "screenshare"],
+          disabledFormats: ["podcast", "presentation"],
+        },
+      ].entries()) {
+        await test.step(`shows ${recording.description}`, async () => {
+          const item = page.getByTestId("room-recording-item").nth(index);
+          await expect(item).toContainText(recording.description);
+          await expect(item).toContainText(recording.date);
+          await expect(item).toContainText(recording.duration);
+          await expect(item).toContainText(recording.access);
 
-        const enabledFormats = item.getByTestId("recording-format-enabled");
-        await expect(enabledFormats).toHaveCount(
-          recording.enabledFormats.length,
-        );
-        await expect(enabledFormats).toContainText(
-          recording.enabledFormats.map(
-            (format) => "rooms.recordings.format_types." + format,
-          ),
-        );
-        const disabledFormats = item.getByTestId("recording-format-disabled");
-        await expect(disabledFormats).toHaveCount(
-          recording.disabledFormats.length,
-        );
-        await expect(disabledFormats).toContainText(
-          recording.disabledFormats.map(
-            (format) => "rooms.recordings.format_types." + format,
-          ),
-        );
+          const enabledFormats = item.getByTestId("recording-format-enabled");
+          await expect(enabledFormats).toHaveCount(
+            recording.enabledFormats.length,
+          );
+          await expect(enabledFormats).toContainText(
+            recording.enabledFormats.map(
+              (format) => "rooms.recordings.format_types." + format,
+            ),
+          );
+          const disabledFormats = item.getByTestId("recording-format-disabled");
+          await expect(disabledFormats).toHaveCount(
+            recording.disabledFormats.length,
+          );
+          await expect(disabledFormats).toContainText(
+            recording.disabledFormats.map(
+              (format) => "rooms.recordings.format_types." + format,
+            ),
+          );
 
-        await expect(
-          item.getByTestId("room-recordings-view-button"),
-        ).toBeVisible();
-        await expect(
-          item.getByTestId("room-recordings-edit-button"),
-        ).toBeVisible();
-        await expect(
-          item.getByTestId("room-recordings-delete-button"),
-        ).toBeVisible();
-        await expect(
-          item.getByTestId("room-recordings-download-button"),
-        ).toBeVisible();
+          await expect(
+            item.getByTestId("room-recordings-view-button"),
+          ).toBeVisible();
+          await expect(
+            item.getByTestId("room-recordings-edit-button"),
+          ).toBeVisible();
+          await expect(
+            item.getByTestId("room-recordings-delete-button"),
+          ).toBeVisible();
+          await expect(
+            item.getByTestId("room-recordings-download-button"),
+          ).toBeVisible();
 
-        const download = item.locator(
-          'a[data-test="room-recordings-download-button"]',
-        );
-        await expect(download).toHaveAttribute(
-          "href",
-          baseURL +
-            "/download/recording/" +
-            roomRecordingsResponse.data[index].id,
-        );
-        await expect(download).toHaveAttribute("target", "_blank");
-      });
-    }
+          const download = item.locator(
+            'a[data-test="room-recordings-download-button"]',
+          );
+          await expect(download).toHaveAttribute(
+            "href",
+            baseURL +
+              "/download/recording/" +
+              roomRecordingsResponse.data[index].id,
+          );
+          await expect(download).toHaveAttribute("target", "_blank");
+        });
+      }
+    });
 
     test("shows the unlimited retention period message", async ({ page }) => {
       await page.goto("/rooms/abc-def-123#tab=recordings");
@@ -200,10 +204,11 @@ test.describe("Rooms view recordings", () => {
         await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
       });
 
-      test("disables the buttons and shows the overlay while reloading", async ({
+      test("disables recording actions during reload and restores them afterwards", async ({
         page,
         roomRecordingsResponse,
         getRoomRecordingsApiMock,
+        baseURL,
       }) => {
         getRoomRecordingsApiMock.respondWith({
           json: roomRecordingsResponse,
@@ -230,43 +235,29 @@ test.describe("Rooms view recordings", () => {
 
         getRoomRecordingsApiMock.release();
         await expect(page.getByTestId("overlay")).toBeHidden();
-      });
 
-      test("enables the buttons after reloading", async ({
-        page,
-        baseURL,
-        roomRecordingsResponse,
-        getRoomRecordingsApiMock,
-      }) => {
-        getRoomRecordingsApiMock.respondWith({
-          json: roomRecordingsResponse,
-          hold: true,
+        await test.step("restores recording actions after reloading", async () => {
+          const item = page.getByTestId("room-recording-item").first();
+          await expect(
+            item.getByTestId("room-recordings-view-button"),
+          ).toBeEnabled();
+          const download = item.locator(
+            'a[data-test="room-recordings-download-button"]',
+          );
+          await expect(download).toHaveAttribute(
+            "href",
+            baseURL +
+              "/download/recording/" +
+              roomRecordingsResponse.data[0].id,
+          );
+          await expect(download).toHaveAttribute("target", "_blank");
+          await expect(
+            item.locator('button[data-test="room-recordings-edit-button"]'),
+          ).toBeEnabled();
+          await expect(
+            item.locator('button[data-test="room-recordings-delete-button"]'),
+          ).toBeEnabled();
         });
-
-        await page.getByTestId("room-recordings-reload-button").click();
-        await expect(page.getByTestId("overlay")).toBeVisible();
-
-        getRoomRecordingsApiMock.release();
-        await expect(page.getByTestId("overlay")).toBeHidden();
-
-        const item = page.getByTestId("room-recording-item").first();
-        await expect(
-          item.getByTestId("room-recordings-view-button"),
-        ).toBeEnabled();
-        const download = item.locator(
-          'a[data-test="room-recordings-download-button"]',
-        );
-        await expect(download).toHaveAttribute(
-          "href",
-          baseURL + "/download/recording/" + roomRecordingsResponse.data[0].id,
-        );
-        await expect(download).toHaveAttribute("target", "_blank");
-        await expect(
-          item.locator('button[data-test="room-recordings-edit-button"]'),
-        ).toBeEnabled();
-        await expect(
-          item.locator('button[data-test="room-recordings-delete-button"]'),
-        ).toBeEnabled();
       });
     });
   });
@@ -539,46 +530,10 @@ test.describe("Rooms view recordings", () => {
   });
 
   test.describe("load errors", () => {
-    test("shows the overlay and the error on a server error", async ({
+    test("shows the overlay and the error on a server error and recovers on retry", async ({
       page,
       getRoomRecordingsApiMock,
-    }) => {
-      getRoomRecordingsApiMock.respondWith(serverError());
-
-      await page.goto("/rooms/abc-def-123#tab=recordings");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("loading-retry-button")).toContainText(
-        "app.reload",
-      );
-
-      const search = page.getByTestId("room-recordings-search");
-      const sortGroup = page.getByTestId("sorting-type-inputgroup");
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(
-        page.getByTestId("filter-dropdown").locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
-      await expect(
-        sortGroup
-          .getByTestId("sorting-type-dropdown")
-          .locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
-      await expect(sortGroup.locator("button")).toBeEnabled();
-      await expect(
-        page.getByTestId("room-recordings-reload-button"),
-      ).toBeEnabled();
-    });
-
-    test("reloads the recordings after a server error", async ({
-      page,
       roomRecordingsResponse,
-      getRoomRecordingsApiMock,
     }) => {
       getRoomRecordingsApiMock.respondWithOnce(serverError());
 
@@ -587,6 +542,30 @@ test.describe("Rooms view recordings", () => {
         'app.flash.server_error.message_{"message":"Test"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
+
+      await test.step("shows the error state", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.getByTestId("loading-retry-button")).toContainText(
+          "app.reload",
+        );
+
+        const search = page.getByTestId("room-recordings-search");
+        const sortGroup = page.getByTestId("sorting-type-inputgroup");
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
+        await expect(
+          page.getByTestId("filter-dropdown").locator(".p-select-label"),
+        ).not.toHaveAttribute("aria-disabled", "true");
+        await expect(
+          sortGroup
+            .getByTestId("sorting-type-dropdown")
+            .locator(".p-select-label"),
+        ).not.toHaveAttribute("aria-disabled", "true");
+        await expect(sortGroup.locator("button")).toBeEnabled();
+        await expect(
+          page.getByTestId("room-recordings-reload-button"),
+        ).toBeEnabled();
+      });
 
       // The reload is answered with the first of three pages
       roomRecordingsResponse.meta.per_page = 1;
@@ -626,36 +605,34 @@ test.describe("Rooms view recordings", () => {
         },
       );
 
-      test("shows the overlay and the error on a server error", async ({
-        page,
-      }) => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        await expect(page.getByTestId("loading-retry-button")).toContainText(
-          "app.reload",
-        );
-
-        const search = page.getByTestId("room-recordings-search");
-        const sortGroup = page.getByTestId("sorting-type-inputgroup");
-        await expect(search.locator("input")).toBeEnabled();
-        await expect(search.locator("button")).toBeEnabled();
-        await expect(
-          page.getByTestId("filter-dropdown").locator(".p-select-label"),
-        ).not.toHaveAttribute("aria-disabled", "true");
-        await expect(
-          sortGroup
-            .getByTestId("sorting-type-dropdown")
-            .locator(".p-select-label"),
-        ).not.toHaveAttribute("aria-disabled", "true");
-        await expect(sortGroup.locator("button")).toBeEnabled();
-        await expect(
-          page.getByTestId("room-recordings-reload-button"),
-        ).toBeEnabled();
-      });
-
-      test("reloads the first page", async ({
+      test("shows the overlay and the error on a server error and recovers on retry", async ({
         page,
         getRoomRecordingsApiMock,
       }) => {
+        await test.step("shows the error state", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(page.getByTestId("loading-retry-button")).toContainText(
+            "app.reload",
+          );
+
+          const search = page.getByTestId("room-recordings-search");
+          const sortGroup = page.getByTestId("sorting-type-inputgroup");
+          await expect(search.locator("input")).toBeEnabled();
+          await expect(search.locator("button")).toBeEnabled();
+          await expect(
+            page.getByTestId("filter-dropdown").locator(".p-select-label"),
+          ).not.toHaveAttribute("aria-disabled", "true");
+          await expect(
+            sortGroup
+              .getByTestId("sorting-type-dropdown")
+              .locator(".p-select-label"),
+          ).not.toHaveAttribute("aria-disabled", "true");
+          await expect(sortGroup.locator("button")).toBeEnabled();
+          await expect(
+            page.getByTestId("room-recordings-reload-button"),
+          ).toBeEnabled();
+        });
+
         const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
         await expect(page.getByTestId("overlay")).toBeVisible();
         await page.getByTestId("loading-retry-button").click();
@@ -834,60 +811,62 @@ test.describe("Rooms view recordings", () => {
         await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
       });
 
-      for (const [index, recording] of [
-        {
-          description: "Recording 1",
-          date: "08/17/2022, 11:20",
-          duration: "20 app.time_formats.minutes",
-          access: "rooms.recordings.access_types.everyone",
-        },
-        {
-          description: "Recording 2",
-          date: "08/17/2022, 10:00",
-          duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
-          access: "rooms.recordings.access_types.participant",
-        },
-        {
-          description: "Recording 3",
-          date: "08/18/2022, 10:39",
-          duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
-          access: "rooms.recordings.access_types.moderator",
-        },
-        {
-          description: "Recording 4",
-          date: "09/20/2022, 11:39",
-          duration: "1 app.time_formats.minute",
-          access: "rooms.recordings.access_types.owner",
-        },
-      ].entries()) {
-        test(`shows only the view button for ${recording.description}`, async ({
-          page,
-        }) => {
-          const item = page.getByTestId("room-recording-item").nth(index);
-          await expect(item).toContainText(recording.description);
-          await expect(item).toContainText(recording.date);
-          await expect(item).toContainText(recording.duration);
-          await expect(
-            item.getByTestId("room-recordings-view-button"),
-          ).toBeVisible();
-          await expect(item).not.toContainText(recording.access);
-          await expect(
-            item.getByTestId("recording-format-enabled"),
-          ).toHaveCount(0);
-          await expect(
-            item.getByTestId("recording-format-disabled"),
-          ).toHaveCount(0);
-          await expect(
-            item.getByTestId("room-recordings-download-button"),
-          ).toHaveCount(0);
-          await expect(
-            item.getByTestId("room-recordings-edit-button"),
-          ).toHaveCount(0);
-          await expect(
-            item.getByTestId("room-recordings-delete-button"),
-          ).toHaveCount(0);
-        });
-      }
+      test("shows recording summaries with only view actions", async ({
+        page,
+      }) => {
+        for (const [index, recording] of [
+          {
+            description: "Recording 1",
+            date: "08/17/2022, 11:20",
+            duration: "20 app.time_formats.minutes",
+            access: "rooms.recordings.access_types.everyone",
+          },
+          {
+            description: "Recording 2",
+            date: "08/17/2022, 10:00",
+            duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
+            access: "rooms.recordings.access_types.participant",
+          },
+          {
+            description: "Recording 3",
+            date: "08/18/2022, 10:39",
+            duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
+            access: "rooms.recordings.access_types.moderator",
+          },
+          {
+            description: "Recording 4",
+            date: "09/20/2022, 11:39",
+            duration: "1 app.time_formats.minute",
+            access: "rooms.recordings.access_types.owner",
+          },
+        ].entries()) {
+          await test.step(`shows only the view button for ${recording.description}`, async () => {
+            const item = page.getByTestId("room-recording-item").nth(index);
+            await expect(item).toContainText(recording.description);
+            await expect(item).toContainText(recording.date);
+            await expect(item).toContainText(recording.duration);
+            await expect(
+              item.getByTestId("room-recordings-view-button"),
+            ).toBeVisible();
+            await expect(item).not.toContainText(recording.access);
+            await expect(
+              item.getByTestId("recording-format-enabled"),
+            ).toHaveCount(0);
+            await expect(
+              item.getByTestId("recording-format-disabled"),
+            ).toHaveCount(0);
+            await expect(
+              item.getByTestId("room-recordings-download-button"),
+            ).toHaveCount(0);
+            await expect(
+              item.getByTestId("room-recordings-edit-button"),
+            ).toHaveCount(0);
+            await expect(
+              item.getByTestId("room-recordings-delete-button"),
+            ).toHaveCount(0);
+          });
+        }
+      });
 
       test("shows the retention period message", async ({ page }) => {
         const message = page.getByTestId("retention-period-message");
@@ -911,82 +890,89 @@ test.describe("Rooms view recordings", () => {
         await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
       });
 
-      for (const [index, recording] of [
-        {
-          description: "Recording 1",
-          date: "08/17/2022, 11:20",
-          duration: "20 app.time_formats.minutes",
-          access: "rooms.recordings.access_types.everyone",
-          enabledFormats: ["notes", "podcast", "presentation", "screenshare"],
-          disabledFormats: [],
-        },
-        {
-          description: "Recording 2",
-          date: "08/17/2022, 10:00",
-          duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
-          access: "rooms.recordings.access_types.participant",
-          enabledFormats: [],
-          disabledFormats: ["notes", "podcast", "presentation", "screenshare"],
-        },
-        {
-          description: "Recording 3",
-          date: "08/18/2022, 10:39",
-          duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
-          access: "rooms.recordings.access_types.moderator",
-          enabledFormats: ["podcast", "presentation"],
-          disabledFormats: ["notes", "screenshare"],
-        },
-        {
-          description: "Recording 4",
-          date: "09/20/2022, 11:39",
-          duration: "1 app.time_formats.minute",
-          access: "rooms.recordings.access_types.owner",
-          enabledFormats: ["notes", "screenshare"],
-          disabledFormats: ["podcast", "presentation"],
-        },
-      ].entries()) {
-        test(`shows all details and buttons for ${recording.description}`, async ({
-          page,
-        }) => {
-          const item = page.getByTestId("room-recording-item").nth(index);
-          await expect(item).toContainText(recording.description);
-          await expect(item).toContainText(recording.date);
-          await expect(item).toContainText(recording.duration);
-          await expect(item).toContainText(recording.access);
+      test("shows recording details and all actions", async ({ page }) => {
+        for (const [index, recording] of [
+          {
+            description: "Recording 1",
+            date: "08/17/2022, 11:20",
+            duration: "20 app.time_formats.minutes",
+            access: "rooms.recordings.access_types.everyone",
+            enabledFormats: ["notes", "podcast", "presentation", "screenshare"],
+            disabledFormats: [],
+          },
+          {
+            description: "Recording 2",
+            date: "08/17/2022, 10:00",
+            duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
+            access: "rooms.recordings.access_types.participant",
+            enabledFormats: [],
+            disabledFormats: [
+              "notes",
+              "podcast",
+              "presentation",
+              "screenshare",
+            ],
+          },
+          {
+            description: "Recording 3",
+            date: "08/18/2022, 10:39",
+            duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
+            access: "rooms.recordings.access_types.moderator",
+            enabledFormats: ["podcast", "presentation"],
+            disabledFormats: ["notes", "screenshare"],
+          },
+          {
+            description: "Recording 4",
+            date: "09/20/2022, 11:39",
+            duration: "1 app.time_formats.minute",
+            access: "rooms.recordings.access_types.owner",
+            enabledFormats: ["notes", "screenshare"],
+            disabledFormats: ["podcast", "presentation"],
+          },
+        ].entries()) {
+          await test.step(`shows all details and buttons for ${recording.description}`, async () => {
+            const item = page.getByTestId("room-recording-item").nth(index);
+            await expect(item).toContainText(recording.description);
+            await expect(item).toContainText(recording.date);
+            await expect(item).toContainText(recording.duration);
+            await expect(item).toContainText(recording.access);
 
-          const enabledFormats = item.getByTestId("recording-format-enabled");
-          await expect(enabledFormats).toHaveCount(
-            recording.enabledFormats.length,
-          );
-          await expect(enabledFormats).toContainText(
-            recording.enabledFormats.map(
-              (format) => "rooms.recordings.format_types." + format,
-            ),
-          );
-          const disabledFormats = item.getByTestId("recording-format-disabled");
-          await expect(disabledFormats).toHaveCount(
-            recording.disabledFormats.length,
-          );
-          await expect(disabledFormats).toContainText(
-            recording.disabledFormats.map(
-              (format) => "rooms.recordings.format_types." + format,
-            ),
-          );
+            const enabledFormats = item.getByTestId("recording-format-enabled");
+            await expect(enabledFormats).toHaveCount(
+              recording.enabledFormats.length,
+            );
+            await expect(enabledFormats).toContainText(
+              recording.enabledFormats.map(
+                (format) => "rooms.recordings.format_types." + format,
+              ),
+            );
+            const disabledFormats = item.getByTestId(
+              "recording-format-disabled",
+            );
+            await expect(disabledFormats).toHaveCount(
+              recording.disabledFormats.length,
+            );
+            await expect(disabledFormats).toContainText(
+              recording.disabledFormats.map(
+                (format) => "rooms.recordings.format_types." + format,
+              ),
+            );
 
-          await expect(
-            item.getByTestId("room-recordings-view-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-recordings-edit-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-recordings-delete-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-recordings-download-button"),
-          ).toBeVisible();
-        });
-      }
+            await expect(
+              item.getByTestId("room-recordings-view-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-recordings-edit-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-recordings-delete-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-recordings-download-button"),
+            ).toBeVisible();
+          });
+        }
+      });
 
       test("shows the retention period message", async ({ page }) => {
         const message = page.getByTestId("retention-period-message");
@@ -1016,82 +1002,89 @@ test.describe("Rooms view recordings", () => {
         await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
       });
 
-      for (const [index, recording] of [
-        {
-          description: "Recording 1",
-          date: "08/17/2022, 11:20",
-          duration: "20 app.time_formats.minutes",
-          access: "rooms.recordings.access_types.everyone",
-          enabledFormats: ["notes", "podcast", "presentation", "screenshare"],
-          disabledFormats: [],
-        },
-        {
-          description: "Recording 2",
-          date: "08/17/2022, 10:00",
-          duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
-          access: "rooms.recordings.access_types.participant",
-          enabledFormats: [],
-          disabledFormats: ["notes", "podcast", "presentation", "screenshare"],
-        },
-        {
-          description: "Recording 3",
-          date: "08/18/2022, 10:39",
-          duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
-          access: "rooms.recordings.access_types.moderator",
-          enabledFormats: ["podcast", "presentation"],
-          disabledFormats: ["notes", "screenshare"],
-        },
-        {
-          description: "Recording 4",
-          date: "09/20/2022, 11:39",
-          duration: "1 app.time_formats.minute",
-          access: "rooms.recordings.access_types.owner",
-          enabledFormats: ["notes", "screenshare"],
-          disabledFormats: ["podcast", "presentation"],
-        },
-      ].entries()) {
-        test(`shows all details and buttons for ${recording.description}`, async ({
-          page,
-        }) => {
-          const item = page.getByTestId("room-recording-item").nth(index);
-          await expect(item).toContainText(recording.description);
-          await expect(item).toContainText(recording.date);
-          await expect(item).toContainText(recording.duration);
-          await expect(item).toContainText(recording.access);
+      test("shows recording details and all actions", async ({ page }) => {
+        for (const [index, recording] of [
+          {
+            description: "Recording 1",
+            date: "08/17/2022, 11:20",
+            duration: "20 app.time_formats.minutes",
+            access: "rooms.recordings.access_types.everyone",
+            enabledFormats: ["notes", "podcast", "presentation", "screenshare"],
+            disabledFormats: [],
+          },
+          {
+            description: "Recording 2",
+            date: "08/17/2022, 10:00",
+            duration: "1 app.time_formats.hour, 0 app.time_formats.minutes",
+            access: "rooms.recordings.access_types.participant",
+            enabledFormats: [],
+            disabledFormats: [
+              "notes",
+              "podcast",
+              "presentation",
+              "screenshare",
+            ],
+          },
+          {
+            description: "Recording 3",
+            date: "08/18/2022, 10:39",
+            duration: "1 app.time_formats.hour, 1 app.time_formats.minute",
+            access: "rooms.recordings.access_types.moderator",
+            enabledFormats: ["podcast", "presentation"],
+            disabledFormats: ["notes", "screenshare"],
+          },
+          {
+            description: "Recording 4",
+            date: "09/20/2022, 11:39",
+            duration: "1 app.time_formats.minute",
+            access: "rooms.recordings.access_types.owner",
+            enabledFormats: ["notes", "screenshare"],
+            disabledFormats: ["podcast", "presentation"],
+          },
+        ].entries()) {
+          await test.step(`shows all details and buttons for ${recording.description}`, async () => {
+            const item = page.getByTestId("room-recording-item").nth(index);
+            await expect(item).toContainText(recording.description);
+            await expect(item).toContainText(recording.date);
+            await expect(item).toContainText(recording.duration);
+            await expect(item).toContainText(recording.access);
 
-          const enabledFormats = item.getByTestId("recording-format-enabled");
-          await expect(enabledFormats).toHaveCount(
-            recording.enabledFormats.length,
-          );
-          await expect(enabledFormats).toContainText(
-            recording.enabledFormats.map(
-              (format) => "rooms.recordings.format_types." + format,
-            ),
-          );
-          const disabledFormats = item.getByTestId("recording-format-disabled");
-          await expect(disabledFormats).toHaveCount(
-            recording.disabledFormats.length,
-          );
-          await expect(disabledFormats).toContainText(
-            recording.disabledFormats.map(
-              (format) => "rooms.recordings.format_types." + format,
-            ),
-          );
+            const enabledFormats = item.getByTestId("recording-format-enabled");
+            await expect(enabledFormats).toHaveCount(
+              recording.enabledFormats.length,
+            );
+            await expect(enabledFormats).toContainText(
+              recording.enabledFormats.map(
+                (format) => "rooms.recordings.format_types." + format,
+              ),
+            );
+            const disabledFormats = item.getByTestId(
+              "recording-format-disabled",
+            );
+            await expect(disabledFormats).toHaveCount(
+              recording.disabledFormats.length,
+            );
+            await expect(disabledFormats).toContainText(
+              recording.disabledFormats.map(
+                (format) => "rooms.recordings.format_types." + format,
+              ),
+            );
 
-          await expect(
-            item.getByTestId("room-recordings-view-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-recordings-edit-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-recordings-delete-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-recordings-download-button"),
-          ).toBeVisible();
-        });
-      }
+            await expect(
+              item.getByTestId("room-recordings-view-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-recordings-edit-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-recordings-delete-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-recordings-download-button"),
+            ).toBeVisible();
+          });
+        }
+      });
 
       test("shows the retention period message", async ({ page }) => {
         const message = page.getByTestId("retention-period-message");

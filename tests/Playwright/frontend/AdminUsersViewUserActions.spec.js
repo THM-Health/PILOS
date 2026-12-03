@@ -43,22 +43,16 @@ test.describe("Admin users view user actions", () => {
       await page.getByTestId("users-delete-button").click();
     });
 
-    test("dialog shows the user", async ({ page }) => {
+    test("shows the user, deletes it and redirects to the index", async ({
+      page,
+      usersResponse,
+    }) => {
       const dialog = page.getByTestId("users-delete-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("admin.users.delete.title");
       await expect(dialog).toContainText(
         'admin.users.delete.confirm_{"firstname":"Laura","lastname":"Rivera"}',
       );
-    });
-
-    test("loading state, redirect to the index and removed user", async ({
-      page,
-      usersResponse,
-    }) => {
-      const dialog = page.getByTestId("users-delete-dialog");
-      await expect(dialog).toBeVisible();
-
       const deleteUserApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -148,22 +142,15 @@ test.describe("Admin users view user actions", () => {
       await page.getByTestId("users-reset-password-button").click();
     });
 
-    test("dialog shows the user", async ({ page }) => {
+    test("shows the user, resets the password and closes the dialog", async ({
+      page,
+    }) => {
       const dialog = page.getByTestId("users-reset-password-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("admin.users.reset_password.title");
       await expect(dialog).toContainText(
         'admin.users.reset_password.confirm_{"firstname":"Laura","lastname":"Rivera"}',
       );
-    });
-
-    test("loading state, success message and closed dialog", async ({
-      page,
-    }) => {
-      await expect(
-        page.getByTestId("users-reset-password-dialog"),
-      ).toBeVisible();
-
       const postUserResetPasswordApiMock = await mockApiRequest(
         page,
         "POST",

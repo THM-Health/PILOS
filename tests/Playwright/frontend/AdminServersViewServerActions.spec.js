@@ -32,55 +32,57 @@ test.describe("Admin servers view server actions", () => {
       await page.getByTestId("servers-delete-button").click();
     });
 
-    test("dialog shows the server", async ({ page }) => {
-      const dialog = page.getByTestId("servers-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("admin.servers.delete.title");
-      await expect(dialog).toContainText(
-        'admin.servers.delete.confirm_{"name":"Server 01"}',
-      );
-    });
-
-    test("delete the server and redirect to the index", async ({
+    test("shows the server confirmation and deletes it with a redirect", async ({
       page,
       serversResponse,
     }) => {
-      const deleteServerApiMock = await mockApiRequest(
-        page,
-        "DELETE",
-        "servers/1",
-        {
-          status: 204,
-          hold: true,
-        },
-      );
+      await test.step("dialog shows the server", async () => {
+        const dialog = page.getByTestId("servers-delete-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText("admin.servers.delete.title");
+        await expect(dialog).toContainText(
+          'admin.servers.delete.confirm_{"name":"Server 01"}',
+        );
+      });
 
-      serversResponse.data = serversResponse.data.slice(1, 4);
-      serversResponse.meta.to = 3;
-      serversResponse.meta.total = 3;
-      serversResponse.meta.total_no_filter = 3;
+      await test.step("delete the server and redirect to the index", async () => {
+        const deleteServerApiMock = await mockApiRequest(
+          page,
+          "DELETE",
+          "servers/1",
+          {
+            status: 204,
+            hold: true,
+          },
+        );
 
-      const dialog = page.getByTestId("servers-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(page.getByTestId("dialog-continue-button")).toHaveText(
-        "app.yes",
-      );
-      await page.getByTestId("dialog-continue-button").click();
+        serversResponse.data = serversResponse.data.slice(1, 4);
+        serversResponse.meta.to = 3;
+        serversResponse.meta.total = 3;
+        serversResponse.meta.total_no_filter = 3;
 
-      // Check loading
-      await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
-        "app.no",
-      );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+        const dialog = page.getByTestId("servers-delete-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(page.getByTestId("dialog-continue-button")).toHaveText(
+          "app.yes",
+        );
+        await page.getByTestId("dialog-continue-button").click();
 
-      deleteServerApiMock.release();
-      await deleteServerApiMock.waitForRequest();
+        // Check loading
+        await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
+          "app.no",
+        );
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
-      // Check that redirect worked and the server was deleted
-      await expect(page).toHaveURL(/\/admin\/servers$/);
-      await expect(page.getByTestId("server-item")).toHaveCount(3);
-      await expect(dialog).toHaveCount(0);
+        deleteServerApiMock.release();
+        await deleteServerApiMock.waitForRequest();
+
+        // Check that redirect worked and the server was deleted
+        await expect(page).toHaveURL(/\/admin\/servers$/);
+        await expect(page.getByTestId("server-item")).toHaveCount(3);
+        await expect(dialog).toHaveCount(0);
+      });
     });
 
     test("server error (500) keeps the dialog open", async ({ page }) => {
@@ -407,158 +409,123 @@ test.describe("Admin servers view server actions", () => {
   });
 
   test.describe("switch between edit and view", () => {
-    test("edit mode shows the form with changed values", async ({
+    test("shows the editable server fields and discards changes when cancelled", async ({
       page,
       serverForm,
     }) => {
-      await page.goto("/admin/servers/1/edit");
+      await test.step("edit mode shows the form with changed values", async () => {
+        await page.goto("/admin/servers/1/edit");
 
-      for (const [field, value] of [
-        [serverForm.name, "Server 01"],
-        [serverForm.description, "Testserver 01"],
-        [serverForm.baseUrl, "https://localhost/bigbluebutton"],
-        [serverForm.secret, "123456789"],
-      ]) {
-        await expect(field).toHaveValue(value);
-        await expect(field).toBeEnabled();
-      }
-      await expect(serverForm.strengthOptions).toHaveCount(10);
-      for (let i = 0; i < 10; i++) {
-        await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
-          "data-p-active",
-          i < 2 ? "true" : "false",
+        for (const [field, value] of [
+          [serverForm.name, "Server 01"],
+          [serverForm.description, "Testserver 01"],
+          [serverForm.baseUrl, "https://localhost/bigbluebutton"],
+          [serverForm.secret, "123456789"],
+        ]) {
+          await expect(field).toHaveValue(value);
+          await expect(field).toBeEnabled();
+        }
+        await expect(serverForm.strengthOptions).toHaveCount(10);
+        for (let i = 0; i < 10; i++) {
+          await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
+            "data-p-active",
+            i < 2 ? "true" : "false",
+          );
+        }
+        await expect(serverForm.statusDropdown).toContainText(
+          "admin.servers.enabled",
         );
-      }
-      await expect(serverForm.statusDropdown).toContainText(
-        "admin.servers.enabled",
-      );
-      await expect(serverForm.strengthRating).not.toHaveClass(/p-disabled/);
-      await expect(
-        serverForm.statusDropdown.locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
+        await expect(serverForm.strengthRating).not.toHaveClass(/p-disabled/);
+        await expect(
+          serverForm.statusDropdown.locator(".p-select-label"),
+        ).not.toHaveAttribute("aria-disabled", "true");
 
-      await serverForm.fillTextFields({
-        name: "Server 02",
-        description: "Testserver 02 for testing purposes",
-        baseUrl: "https://localhost/bigbluebutton2",
-        secret: "Secret123456789",
+        await serverForm.fillTextFields({
+          name: "Server 02",
+          description: "Testserver 02 for testing purposes",
+          baseUrl: "https://localhost/bigbluebutton2",
+          secret: "Secret123456789",
+        });
+        await expect(serverForm.strengthRating).not.toHaveClass(/p-disabled/);
+        for (let i = 0; i < 10; i++) {
+          await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
+            "data-p-active",
+            i < 2 ? "true" : "false",
+          );
+        }
+        await serverForm.selectStrength(6);
+
+        await expect(serverForm.statusDropdown).toContainText(
+          "admin.servers.enabled",
+        );
+        await expect(
+          serverForm.statusDropdown.locator(".p-select-label"),
+        ).not.toHaveAttribute("aria-disabled", "true");
+        await expect(serverForm.statusItems).toHaveCount(0);
+        await serverForm.statusDropdown.click();
+        await expect(serverForm.statusItems).toBeVisible();
+        await serverForm.statusOptions.nth(2).click();
+
+        for (const testId of [
+          "meeting-count-field",
+          "own-meeting-count-field",
+          "participant-count-field",
+          "video-count-field",
+        ]) {
+          await expect(page.getByTestId(testId)).toHaveCount(0);
+        }
+        await expect(page.getByTestId("servers-panic-button")).toHaveCount(0);
+        await expect(serverForm.saveButton).toBeVisible();
+        await expect(serverForm.saveButton).toBeEnabled();
       });
-      await expect(serverForm.strengthRating).not.toHaveClass(/p-disabled/);
-      for (let i = 0; i < 10; i++) {
-        await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
-          "data-p-active",
-          i < 2 ? "true" : "false",
+
+      await test.step("cancel switches to the view without saving the changes", async () => {
+        await page.getByTestId("servers-cancel-edit-button").click();
+
+        await expect(page).toHaveURL(/\/admin\/servers\/1$/);
+
+        // Check that changes were not saved
+
+        for (const [field, value] of [
+          [serverForm.name, "Server 01"],
+          [serverForm.description, "Testserver 01"],
+          [serverForm.baseUrl, "https://localhost/bigbluebutton"],
+          [serverForm.secret, "123456789"],
+        ]) {
+          await expect(field).toHaveValue(value);
+          await expect(field).toBeDisabled();
+        }
+        await expect(serverForm.strengthOptions).toHaveCount(10);
+        for (let i = 0; i < 10; i++) {
+          await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
+            "data-p-active",
+            i < 2 ? "true" : "false",
+          );
+        }
+        await expect(serverForm.statusDropdown).toContainText(
+          "admin.servers.enabled",
         );
-      }
-      await serverForm.selectStrength(6);
+        await expect(serverForm.strengthRating).toHaveClass(/p-disabled/);
+        await expect(
+          serverForm.statusDropdown.locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
 
-      await expect(serverForm.statusDropdown).toContainText(
-        "admin.servers.enabled",
-      );
-      await expect(
-        serverForm.statusDropdown.locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
-      await expect(serverForm.statusItems).toHaveCount(0);
-      await serverForm.statusDropdown.click();
-      await expect(serverForm.statusItems).toBeVisible();
-      await serverForm.statusOptions.nth(2).click();
+        // Check that other fields and panic button are shown
+        for (const [id, value] of [
+          ["#meetingCount", "3"],
+          ["#ownMeetingCount", "2"],
+          ["#participantCount", "14"],
+          ["#videoCount", "7"],
+        ]) {
+          await expect(page.locator(id)).toHaveValue(value);
+          await expect(page.locator(id)).toBeVisible();
+          await expect(page.locator(id)).toBeDisabled();
+        }
+        await expect(page.getByTestId("servers-panic-button")).toBeVisible();
 
-      for (const testId of [
-        "meeting-count-field",
-        "own-meeting-count-field",
-        "participant-count-field",
-        "video-count-field",
-      ]) {
-        await expect(page.getByTestId(testId)).toHaveCount(0);
-      }
-      await expect(page.getByTestId("servers-panic-button")).toHaveCount(0);
-      await expect(serverForm.saveButton).toBeVisible();
-      await expect(serverForm.saveButton).toBeEnabled();
-    });
-
-    test("cancel switches to the view without saving the changes", async ({
-      page,
-      serverForm,
-    }) => {
-      await page.goto("/admin/servers/1/edit");
-
-      for (const [field, value] of [
-        [serverForm.name, "Server 01"],
-        [serverForm.description, "Testserver 01"],
-        [serverForm.baseUrl, "https://localhost/bigbluebutton"],
-        [serverForm.secret, "123456789"],
-      ]) {
-        await expect(field).toHaveValue(value);
-        await expect(field).toBeEnabled();
-      }
-      await expect(serverForm.strengthOptions).toHaveCount(10);
-      for (let i = 0; i < 10; i++) {
-        await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
-          "data-p-active",
-          i < 2 ? "true" : "false",
-        );
-      }
-      await expect(serverForm.statusDropdown).toContainText(
-        "admin.servers.enabled",
-      );
-      await expect(serverForm.strengthRating).not.toHaveClass(/p-disabled/);
-      await expect(
-        serverForm.statusDropdown.locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
-
-      await serverForm.fillTextFields({
-        name: "Server 02",
-        description: "Other description",
-        baseUrl: "https://localhost/bigbluebutton2",
-        secret: "Secret123456789",
+        // Check that save button is hidden
+        await expect(serverForm.saveButton).toHaveCount(0);
       });
-      await serverForm.selectStrength(6);
-
-      await page.getByTestId("servers-cancel-edit-button").click();
-
-      await expect(page).toHaveURL(/\/admin\/servers\/1$/);
-
-      // Check that changes were not saved
-
-      for (const [field, value] of [
-        [serverForm.name, "Server 01"],
-        [serverForm.description, "Testserver 01"],
-        [serverForm.baseUrl, "https://localhost/bigbluebutton"],
-        [serverForm.secret, "123456789"],
-      ]) {
-        await expect(field).toHaveValue(value);
-        await expect(field).toBeDisabled();
-      }
-      await expect(serverForm.strengthOptions).toHaveCount(10);
-      for (let i = 0; i < 10; i++) {
-        await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
-          "data-p-active",
-          i < 2 ? "true" : "false",
-        );
-      }
-      await expect(serverForm.statusDropdown).toContainText(
-        "admin.servers.enabled",
-      );
-      await expect(serverForm.strengthRating).toHaveClass(/p-disabled/);
-      await expect(
-        serverForm.statusDropdown.locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-
-      // Check that other fields and panic button are shown
-      for (const [id, value] of [
-        ["#meetingCount", "3"],
-        ["#ownMeetingCount", "2"],
-        ["#participantCount", "14"],
-        ["#videoCount", "7"],
-      ]) {
-        await expect(page.locator(id)).toHaveValue(value);
-        await expect(page.locator(id)).toBeVisible();
-        await expect(page.locator(id)).toBeDisabled();
-      }
-      await expect(page.getByTestId("servers-panic-button")).toBeVisible();
-
-      // Check that save button is hidden
-      await expect(serverForm.saveButton).toHaveCount(0);
     });
 
     test("switch from the view to the edit mode", async ({

@@ -88,7 +88,9 @@
       "name": "serverPools.delete",
       "included_permissions": [7, 25, 30, 31, 32, 33]
     },
-    { "id": 35, "name": "system.monitor", "included_permissions": [] }
+    { "id": 35, "name": "system.monitor", "included_permissions": [] },
+    { "id": 36, "name": "streaming.viewAny", "included_permissions": [7] },
+    { "id": 37, "name": "streaming.update", "included_permissions": [7, 36] }
   ],
   "meta": { "restrictions": [""] }
 }

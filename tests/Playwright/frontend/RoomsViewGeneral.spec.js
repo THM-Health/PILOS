@@ -140,7 +140,9 @@ test.describe("Room View general", () => {
           await expect(page.getByTestId("reload-room-button")).toBeVisible();
         });
 
-        test("shows the room header", async ({ page }) => {
+        test("shows the room header and hides the participant name", async ({
+          page,
+        }) => {
           await expect(page).toHaveTitle("Meeting One - PILOS Test");
           await expect(page.getByText("Meeting One").first()).toBeVisible();
           await expect(page.getByText(role.owner).first()).toBeVisible();
@@ -148,9 +150,7 @@ test.describe("Room View general", () => {
             await expect(page.getByText(role.shortDescription)).toBeVisible();
           }
           await expect(page.getByText(role.meetingText)).toBeVisible();
-        });
 
-        test("hides the participant name", async ({ page }) => {
           await expect(page.getByTestId("participant-name-field")).toHaveCount(
             0,
           );
@@ -162,7 +162,7 @@ test.describe("Room View general", () => {
           ).toHaveCount(0);
         });
 
-        test("shows the buttons", async ({ page }) => {
+        test("shows the room action buttons for the role", async ({ page }) => {
           await expect(page.getByTestId("reload-room-button")).toBeVisible();
           await expect(page.getByTestId("room-favorites-button")).toBeVisible();
 
@@ -188,7 +188,7 @@ test.describe("Room View general", () => {
           }
         });
 
-        test("shows the tabs", async ({ page }) => {
+        test("shows the tabs and content for the role", async ({ page }) => {
           for (const tab of ALL_TABS) {
             const tabLocator = page.locator(`#tab-${tab}`);
             if (role.tabs.includes(tab)) {
@@ -1132,15 +1132,15 @@ test.describe("Room View general", () => {
       ]);
     });
 
-    test("shows the overlay", async ({ page }) => {
-      await expect(page.getByTestId("no-room-overlay")).toBeVisible();
-    });
-
-    test("reload without error", async ({
+    test("shows the overlay and recovers on retry", async ({
       page,
       roomResponse,
       getRoomApiMock,
     }) => {
+      await test.step("shows the error state", async () => {
+        await expect(page.getByTestId("no-room-overlay")).toBeVisible();
+      });
+
       await expect(page.getByTestId("no-room-overlay")).toBeVisible();
 
       const getRoomRequestsAfterChange = getRoomApiMock.respondWith({

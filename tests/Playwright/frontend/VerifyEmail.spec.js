@@ -33,12 +33,11 @@ test("redirect to login if not logged in", async ({ page }) => {
 });
 
 test.describe("verify email", () => {
-  test("shows loading state and sends email and token", async ({
+  test("shows the loading state while verifying the email", async ({
     page,
     postEmailVerifyApiMock,
   }) => {
     postEmailVerifyApiMock.respondWith({ hold: true });
-    const requestPromise = postEmailVerifyApiMock.waitForNextRequest();
 
     await page.goto("/verify_email?email=MaxDoe@domain.tld&token=Token123");
 
@@ -47,7 +46,17 @@ test.describe("verify email", () => {
 
     postEmailVerifyApiMock.release();
 
-    const request = await requestPromise;
+    await expect(page.getByTestId("overlay")).toBeHidden();
+  });
+
+  test("sends email and token and displays success", async ({
+    page,
+    postEmailVerifyApiMock,
+  }) => {
+    postEmailVerifyApiMock.respondWith({ status: 200 });
+    await page.goto("/verify_email?email=MaxDoe@domain.tld&token=Token123");
+
+    const request = await postEmailVerifyApiMock.waitForRequest();
     expect(request.method()).toBe("POST");
     expect(request.postDataJSON()).toEqual({
       email: "MaxDoe@domain.tld",
@@ -56,17 +65,9 @@ test.describe("verify email", () => {
 
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("verify-success-message")).toBeVisible();
-  });
-
-  test("shows success message", async ({ page, postEmailVerifyApiMock }) => {
-    postEmailVerifyApiMock.respondWith({ status: 200 });
-
-    await page.goto("/verify_email?email=MaxDoe@domain.tld&token=Token123");
-
     await expect(page.getByTestId("verify-success-message")).toContainText(
       "app.verify_email.success",
     );
-    await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("verify-invalid-message")).toBeHidden();
     await expect(page.getByTestId("verify-error-message")).toBeHidden();
   });

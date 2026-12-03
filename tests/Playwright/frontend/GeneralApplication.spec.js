@@ -63,32 +63,16 @@ test.describe("General", () => {
       test("shows overlay while the locale is changed", async ({
         page,
         postLocaleApiMock,
+        getLocaleDeApiMock,
       }) => {
         await expect(page.getByTestId("overlay")).toBeVisible();
 
         postLocaleApiMock.release();
         await expect(page.getByTestId("overlay")).toBeHidden();
-      });
-
-      test("sends the locale and loads the new locale", async ({
-        postLocaleApiMock,
-        getLocaleDeApiMock,
-      }) => {
-        postLocaleApiMock.release();
 
         await expect(postLocaleApiMock).toHaveReceivedRequest({
           json: { locale: "de" },
         });
-        await getLocaleDeApiMock.waitForRequest();
-      });
-
-      test("closes the menu", async ({
-        page,
-        postLocaleApiMock,
-        getLocaleDeApiMock,
-      }) => {
-        postLocaleApiMock.release();
-
         await getLocaleDeApiMock.waitForRequest();
         await expect(page.getByTestId("submenu").nth(1)).toBeHidden();
       });

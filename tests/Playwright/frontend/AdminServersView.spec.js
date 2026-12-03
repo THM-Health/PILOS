@@ -37,7 +37,7 @@ test.describe("Admin servers view", () => {
     await expect(page.locator("h1")).toContainText("home.title");
   });
 
-  test("loading state hides the buttons and shows the overlay", async ({
+  test("shows initial server loading state", async ({
     page,
     serverResponse,
     getServerApiMock,
@@ -62,7 +62,21 @@ test.describe("Admin servers view", () => {
       await expect(page.getByTestId(testId)).toHaveCount(0);
     }
 
-    getServerApiMock.release();
+    await getServerApiMock.release();
+
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("servers-cancel-edit-button")).toHaveCount(0);
+    await expect(page.getByTestId("servers-edit-button")).toHaveCount(0);
+    await expect(page.getByTestId("servers-delete-button")).toHaveCount(0);
+    await expect(page.getByTestId("servers-save-button")).toHaveCount(0);
+    await expect(page.getByTestId("servers-panic-button")).toHaveCount(0);
+  });
+
+  test("shows the enabled server configuration read-only", async ({
+    page,
+    serverForm,
+  }) => {
+    await page.goto("/admin/servers/1");
 
     await expect(page.getByTestId("name-field")).toBeVisible();
     await expect(page.getByTestId("overlay")).toHaveCount(0);
@@ -75,15 +89,8 @@ test.describe("Admin servers view", () => {
     ]) {
       await expect(page.getByTestId(testId)).toHaveCount(0);
     }
-  });
 
-  test.describe("server enabled", () => {
-    test.beforeEach(async ({ page, serverForm }) => {
-      await page.goto("/admin/servers/1");
-      await expect(serverForm.name).toHaveValue("Server 01");
-    });
-
-    test("shows breadcrumbs", async ({ page }) => {
+    await test.step("shows breadcrumbs", async () => {
       await expectAdminBreadcrumbs(
         page,
         "admin.breadcrumbs.servers.index",
@@ -91,7 +98,7 @@ test.describe("Admin servers view", () => {
       );
     });
 
-    test("shows disabled text fields", async ({ page }) => {
+    await test.step("shows disabled text fields", async () => {
       const fields = [
         ["name", "app.model_name", "Server 01"],
         ["description", "app.description", "Testserver 01"],
@@ -113,7 +120,7 @@ test.describe("Admin servers view", () => {
       }
     });
 
-    test("shows disabled strength rating", async ({ page, serverForm }) => {
+    await test.step("shows disabled strength rating", async () => {
       const field = page.getByTestId("strength-field");
       await expect(field).toBeVisible();
       await expect(field).toContainText("admin.servers.strength");
@@ -131,69 +138,7 @@ test.describe("Admin servers view", () => {
       }
     });
 
-    test("shows status and connection status", async ({ page }) => {
-      const statusField = page.getByTestId("status-field");
-      await expect(statusField).toBeVisible();
-      await expect(statusField).toContainText("admin.servers.status");
-      const dropdown = statusField.getByTestId("status-dropdown");
-      await expect(dropdown).toHaveText("admin.servers.enabled");
-      await expect(dropdown.locator(".p-select-label")).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-
-      const connectionField = page.getByTestId("connection-status-field");
-      await expect(connectionField).toBeVisible();
-      await expect(connectionField).toContainText("admin.servers.connection");
-      await expect(connectionField.locator("#connectionStatus")).toHaveValue(
-        "admin.servers.online",
-      );
-      await expect(connectionField.locator("#connectionStatus")).toBeDisabled();
-      const testButton = connectionField.getByTestId(
-        "servers-test-connection-button",
-      );
-      await expect(testButton).toBeVisible();
-      await expect(testButton).toHaveText("admin.servers.test_connection");
-      await expect(testButton).toBeEnabled();
-    });
-
-    test("shows usage counts", async ({ page }) => {
-      const fields = [
-        [
-          "meeting-count",
-          "admin.servers.meeting_count",
-          "meetingCount",
-          "3",
-          "admin.servers.meeting_description",
-        ],
-        [
-          "own-meeting-count",
-          "admin.servers.own_meeting_count",
-          "ownMeetingCount",
-          "2",
-          "admin.servers.own_meeting_description",
-        ],
-        [
-          "participant-count",
-          "admin.servers.participant_count",
-          "participantCount",
-          "14",
-        ],
-        ["video-count", "admin.servers.video_count", "videoCount", "7"],
-      ];
-      for (const [testId, label, inputId, value, description] of fields) {
-        const field = page.getByTestId(`${testId}-field`);
-        await expect(field).toBeVisible();
-        await expect(field).toContainText(label);
-        if (description) {
-          await expect(field).toContainText(description);
-        }
-        await expect(field.locator(`#${inputId}`)).toHaveValue(value);
-        await expect(field.locator(`#${inputId}`)).toBeDisabled();
-      }
-    });
-
-    test("hides action buttons without permissions", async ({ page }) => {
+    await test.step("hides action buttons without permissions", async () => {
       for (const testId of [
         "servers-cancel-edit-button",
         "servers-edit-button",
@@ -204,6 +149,76 @@ test.describe("Admin servers view", () => {
         await expect(page.getByTestId(testId)).toHaveCount(0);
       }
     });
+  });
+
+  test("shows status and connection status for an enabled server", async ({
+    page,
+  }) => {
+    await page.goto("/admin/servers/1");
+    await expect(page.getByTestId("overlay")).toHaveCount(0);
+
+    const statusField = page.getByTestId("status-field");
+    await expect(statusField).toBeVisible();
+    await expect(statusField).toContainText("admin.servers.status");
+    const dropdown = statusField.getByTestId("status-dropdown");
+    await expect(dropdown).toHaveText("admin.servers.enabled");
+    await expect(dropdown.locator(".p-select-label")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+
+    const connectionField = page.getByTestId("connection-status-field");
+    await expect(connectionField).toBeVisible();
+    await expect(connectionField).toContainText("admin.servers.connection");
+    await expect(connectionField.locator("#connectionStatus")).toHaveValue(
+      "admin.servers.online",
+    );
+    await expect(connectionField.locator("#connectionStatus")).toBeDisabled();
+    const testButton = connectionField.getByTestId(
+      "servers-test-connection-button",
+    );
+    await expect(testButton).toBeVisible();
+    await expect(testButton).toHaveText("admin.servers.test_connection");
+    await expect(testButton).toBeEnabled();
+  });
+
+  test("shows usage counts for an enabled server", async ({ page }) => {
+    await page.goto("/admin/servers/1");
+    await expect(page.getByTestId("overlay")).toHaveCount(0);
+
+    const fields = [
+      [
+        "meeting-count",
+        "admin.servers.meeting_count",
+        "meetingCount",
+        "3",
+        "admin.servers.meeting_description",
+      ],
+      [
+        "own-meeting-count",
+        "admin.servers.own_meeting_count",
+        "ownMeetingCount",
+        "2",
+        "admin.servers.own_meeting_description",
+      ],
+      [
+        "participant-count",
+        "admin.servers.participant_count",
+        "participantCount",
+        "14",
+      ],
+      ["video-count", "admin.servers.video_count", "videoCount", "7"],
+    ];
+    for (const [testId, label, inputId, value, description] of fields) {
+      const field = page.getByTestId(`${testId}-field`);
+      await expect(field).toBeVisible();
+      await expect(field).toContainText(label);
+      if (description) {
+        await expect(field).toContainText(description);
+      }
+      await expect(field.locator(`#${inputId}`)).toHaveValue(value);
+      await expect(field.locator(`#${inputId}`)).toBeDisabled();
+    }
   });
 
   test("server draining", async ({ page, serverResponse }) => {

@@ -79,7 +79,9 @@
         "id": 34,
         "name": "serverPools.delete"
       },
-      { "id": 35, "name": "system.monitor" }
+      { "id": 35, "name": "system.monitor" },
+      { "id": 36, "name": "streaming.viewAny" },
+      { "id": 37, "name": "streaming.update" }
     ],
     "model_name": "Role",
     "room_limit": -1

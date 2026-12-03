@@ -38,14 +38,6 @@ test.describe("Admin roles view role actions", () => {
       await expect(page.getByTestId("roles-delete-dialog")).toBeVisible();
     });
 
-    test("dialog shows title and role name", async ({ page }) => {
-      const dialog = page.getByTestId("roles-delete-dialog");
-      await expect(dialog).toContainText("admin.roles.delete.title");
-      await expect(dialog).toContainText(
-        'admin.roles.delete.confirm_{"name":"Staff"}',
-      );
-    });
-
     test("confirm deletes the role and redirects to the index", async ({
       page,
       rolesResponse,
@@ -67,28 +59,35 @@ test.describe("Admin roles view role actions", () => {
       rolesResponse.meta.total_no_filter = 2;
 
       const dialog = page.getByTestId("roles-delete-dialog");
+
+      await test.step("shows the delete confirmation for the selected role", async () => {
+        await expect(dialog).toContainText("admin.roles.delete.title");
+        await expect(dialog).toContainText(
+          'admin.roles.delete.confirm_{"name":"Staff"}',
+        );
+      });
+
       await expect(page.getByTestId("dialog-continue-button")).toHaveText(
         "app.yes",
       );
-      await page.getByTestId("dialog-continue-button").click();
 
-      // Check loading
       await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
-      deleteRoleApiMock.release();
+      await page.getByTestId("dialog-continue-button").click();
 
-      // Check that redirect worked
-      await expect(page).toHaveURL(/\/admin\/roles$/);
+      await test.step("disables the buttons while the request is pending", async () => {
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+      });
 
-      // Check that role was deleted
-      await expect(page.getByTestId("role-item")).toHaveCount(2);
-
-      // Check that dialog was closed
-      await expect(dialog).toHaveCount(0);
+      await test.step("redirects after deleting the role", async () => {
+        deleteRoleApiMock.release();
+        await expect(page).toHaveURL(/\/admin\/roles$/);
+        await expect(page.getByTestId("role-item")).toHaveCount(2);
+        await expect(dialog).toHaveCount(0);
+      });
     });
 
     test("server error keeps the dialog open", async ({ page }) => {

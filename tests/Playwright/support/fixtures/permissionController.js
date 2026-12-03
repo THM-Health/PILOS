@@ -19,6 +19,7 @@ const permissionNames = [
   "servers.delete",
   ...["serverPools.viewAny", "serverPools.view", "serverPools.update"],
   ...["serverPools.create", "serverPools.delete"],
+  ...["streaming.viewAny", "streaming.update"],
 ];
 
 /**

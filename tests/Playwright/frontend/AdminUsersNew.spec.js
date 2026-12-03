@@ -264,7 +264,7 @@ test.describe("Admin users new", () => {
       ).toBeVisible();
     });
 
-    test("add new user with custom password and 1 role", async ({
+    test("adds a user with custom password and 1 role", async ({
       page,
       userResponse,
     }) => {
@@ -302,11 +302,35 @@ test.describe("Admin users new", () => {
 
       const postUsersApiMock = await mockApiRequest(page, "POST", "users", {
         status: 201,
+        hold: true,
         json: userResponse,
       });
       await mockApiRequest(page, "GET", "users/20", { json: userResponse });
 
+      await expect(page.getByTestId("overlay")).toHaveCount(0);
+      await expect(page.getByTestId("users-new-save-button")).toHaveText(
+        "app.save",
+      );
       await page.getByTestId("users-new-save-button").click();
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      await expect(page.locator("#firstname")).toBeDisabled();
+      await expect(page.locator("#lastname")).toBeDisabled();
+      await expect(page.locator("#email")).toBeDisabled();
+      await expect(
+        page.getByTestId("locale-dropdown").locator(".p-select-label"),
+      ).toHaveAttribute("aria-disabled", "true");
+      await expect(
+        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+      ).toHaveAttribute("aria-disabled", "true");
+      await expect(page.getByTestId("role-dropdown")).toHaveClass(
+        /multiselect--disabled/,
+      );
+      await expect(page.locator("#generate_password")).toBeDisabled();
+      await expect(page.locator("#new_password")).toBeDisabled();
+      await expect(page.locator("#new_password_confirmation")).toBeDisabled();
+      await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
+
+      postUsersApiMock.release();
 
       await expect(postUsersApiMock).toHaveReceivedRequest({
         json: {
@@ -329,45 +353,6 @@ test.describe("Admin users new", () => {
         "admin.breadcrumbs.users.index",
         'admin.breadcrumbs.users.view_{"firstname":"Max","lastname":"Doe"}',
       );
-    });
-
-    test("loading state while saving", async ({ page, userResponse }) => {
-      userResponse.data.id = 20;
-
-      const postUsersApiMock = await mockApiRequest(page, "POST", "users", {
-        status: 201,
-        json: userResponse,
-        hold: true,
-      });
-      await mockApiRequest(page, "GET", "users/20", { json: userResponse });
-
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(page.getByTestId("users-new-save-button")).toHaveText(
-        "app.save",
-      );
-      await page.getByTestId("users-new-save-button").click();
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.locator("#firstname")).toBeDisabled();
-      await expect(page.locator("#lastname")).toBeDisabled();
-      await expect(page.locator("#email")).toBeDisabled();
-      await expect(
-        page.getByTestId("locale-dropdown").locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-      await expect(
-        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.locator("#generate_password")).toBeDisabled();
-      await expect(page.locator("#new_password")).toBeDisabled();
-      await expect(page.locator("#new_password_confirmation")).toBeDisabled();
-      await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
-
-      postUsersApiMock.release();
-
-      await expect(page).toHaveURL(/\/admin\/users\/20/);
     });
 
     test("add new user with generated password and several roles", async ({
@@ -488,6 +473,10 @@ test.describe("Admin users new", () => {
       getRolesApiMock.release();
       await getRolesRequestsAfterChange.waitForRequest();
 
+      await expect(page.getByTestId("users-new-save-button")).toBeEnabled();
+      await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+        /multiselect--disabled/,
+      );
       await expect(previous).toBeEnabled();
       await expect(next).toBeDisabled();
       await expectMultiselectOptions(
@@ -623,27 +612,39 @@ test.describe("Admin users new", () => {
     });
   });
 
+  test("disables timezone selection and saving while loading", async ({
+    page,
+    timezonesResponse,
+    getTimezonesApiMock,
+  }) => {
+    getTimezonesApiMock.respondWith({ json: timezonesResponse, hold: true });
+    await page.goto("/admin/users/new");
+    await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
+    await expect(
+      page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+    ).toHaveAttribute("aria-disabled", "true");
+
+    getTimezonesApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(
+      page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+    ).not.toHaveAttribute("aria-disabled", "true");
+    await expect(page.getByTestId("users-new-save-button")).toBeEnabled();
+  });
+
   test.describe("load timezones errors", () => {
     test("500 error and reload", async ({
       page,
       timezonesResponse,
       getTimezonesApiMock,
     }) => {
-      const getTimezonesRequestsAfterChange1 = getTimezonesApiMock.respondWith(
-        serverError({ hold: true }),
-      );
+      getTimezonesApiMock.respondWith(serverError());
 
       await page.goto("/admin/users/new");
 
-      // Check loading
-      await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
       const dropdownLabel = page
         .getByTestId("timezone-dropdown")
         .locator(".p-select-label");
-      await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
-
-      getTimezonesApiMock.release();
-      await getTimezonesRequestsAfterChange1.waitForRequest();
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',
@@ -726,26 +727,35 @@ test.describe("Admin users new", () => {
     );
   });
 
+  test("disables role selection and saving while loading", async ({
+    page,
+    rolesResponse,
+    getRolesApiMock,
+  }) => {
+    getRolesApiMock.respondWith({ json: rolesResponse, hold: true });
+    await page.goto("/admin/users/new");
+    await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
+    await expect(page.getByTestId("role-dropdown")).toHaveClass(
+      /multiselect--disabled/,
+    );
+
+    getRolesApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+      /multiselect--disabled/,
+    );
+    await expect(page.getByTestId("users-new-save-button")).toBeEnabled();
+  });
+
   test.describe("load roles errors", () => {
     test("500 error and reload", async ({
       page,
       rolesResponse,
       getRolesApiMock,
     }) => {
-      const getRolesRequestsAfterChange1 = getRolesApiMock.respondWith(
-        serverError({ hold: true }),
-      );
+      getRolesApiMock.respondWith(serverError());
 
       await page.goto("/admin/users/new");
-
-      // Check loading
-      await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-
-      getRolesApiMock.release();
-      await getRolesRequestsAfterChange1.waitForRequest();
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',

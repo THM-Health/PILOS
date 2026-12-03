@@ -42,7 +42,9 @@ test.describe("Rooms view recordings recording actions", () => {
       await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
     });
 
-    test("shows the dialog with the recording details", async ({ page }) => {
+    test("shows recording details and links to all formats", async ({
+      page,
+    }) => {
       const dialog = page.getByTestId("room-recordings-view-dialog");
       await expect(dialog).toBeHidden();
 
@@ -57,36 +59,27 @@ test.describe("Rooms view recordings recording actions", () => {
       await expect(dialog).toContainText(
         "08/17/2022, 11:20 - 08/17/2022, 11:40",
       );
-    });
 
-    test("shows the links to the formats", async ({ page }) => {
-      await page
-        .getByTestId("room-recording-item")
-        .first()
-        .getByTestId("room-recordings-view-button")
-        .click();
-
-      await expect(
-        page.getByTestId("room-recordings-view-dialog"),
-      ).toBeVisible();
-      for (const [index, format] of [
-        "notes",
-        "podcast",
-        "presentation",
-        "screenshare",
-      ].entries()) {
-        const button = page.getByTestId(`${format}-button`);
-        await expect(button).toBeVisible();
-        await expect(button).toContainText(
-          `rooms.recordings.format_types.${format}`,
-        );
-        await expect(button).toHaveAttribute(
-          "href",
-          `https://example.com/rooms/abc-def-123/recordings/e0cfa18c5fd75a42bd7947d8549321b03abf1daf-1660728035/formats/${index + 1}`,
-        );
-        await expect(button).toHaveAttribute("rel", "opener");
-        await expect(button).toHaveAttribute("target", "_blank");
-      }
+      await test.step("shows links to all recording formats", async () => {
+        for (const [index, format] of [
+          "notes",
+          "podcast",
+          "presentation",
+          "screenshare",
+        ].entries()) {
+          const button = page.getByTestId(`${format}-button`);
+          await expect(button).toBeVisible();
+          await expect(button).toContainText(
+            `rooms.recordings.format_types.${format}`,
+          );
+          await expect(button).toHaveAttribute(
+            "href",
+            `https://example.com/rooms/abc-def-123/recordings/e0cfa18c5fd75a42bd7947d8549321b03abf1daf-1660728035/formats/${index + 1}`,
+          );
+          await expect(button).toHaveAttribute("rel", "opener");
+          await expect(button).toHaveAttribute("target", "_blank");
+        }
+      });
     });
   });
 

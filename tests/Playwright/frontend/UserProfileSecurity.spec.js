@@ -37,7 +37,7 @@ test.describe("User profile security", () => {
       await expect(page.getByTestId("roles-field")).toBeVisible();
     });
 
-    test("roles are shown in a disabled select", async ({ page }) => {
+    test("shows read-only roles", async ({ page }) => {
       await expect(
         page.getByText("admin.users.roles_and_permissions"),
       ).toBeVisible();
@@ -50,7 +50,7 @@ test.describe("User profile security", () => {
       await expect(dropdown).toHaveClass(/multiselect--disabled/);
     });
 
-    test("password fields are shown empty", async ({ page }) => {
+    test("shows empty password fields", async ({ page }) => {
       const current = page.getByTestId("security-tab-current-password-field");
       await expect(current).toBeVisible();
       await expect(current).toContainText("auth.current_password");
@@ -75,7 +75,7 @@ test.describe("User profile security", () => {
       );
     });
 
-    test("all sessions are shown", async ({ page }) => {
+    test("shows the current and other sessions", async ({ page }) => {
       const sessions = page.getByTestId("session-panel");
       await expect(sessions).toHaveCount(2);
 
@@ -109,7 +109,7 @@ test.describe("User profile security", () => {
           .fill("newSecretPassword123#");
       });
 
-      test("loading state while saving", async ({
+      test("disables the form, sends the passwords and resets fields after saving", async ({
         page,
         profileUserResponse,
       }) => {
@@ -146,19 +146,6 @@ test.describe("User profile security", () => {
 
         putUserPasswordApiMock.release();
         await expectToastAndClose(page, "auth.flash.password_changed");
-      });
-
-      test("sends the passwords", async ({ page, profileUserResponse }) => {
-        const putUserPasswordApiMock = await mockApiRequest(
-          page,
-          "PUT",
-          "users/1/password",
-          {
-            json: profileUserResponse,
-          },
-        );
-
-        await page.getByTestId("change-password-save-button").click();
 
         const request = await putUserPasswordApiMock.waitForRequest();
         expect(request.postDataJSON()).toEqual({
@@ -166,20 +153,7 @@ test.describe("User profile security", () => {
           new_password_confirmation: "newSecretPassword123#",
           current_password: "secretPassword123#",
         });
-        await expectToastAndClose(page, "auth.flash.password_changed");
-      });
 
-      test("fields are reset and enabled after saving", async ({
-        page,
-        profileUserResponse,
-      }) => {
-        await mockApiRequest(page, "PUT", "users/1/password", {
-          json: profileUserResponse,
-        });
-
-        await page.getByTestId("change-password-save-button").click();
-
-        await expectToastAndClose(page, "auth.flash.password_changed");
         await expect(page.locator("#current_password")).toHaveValue("");
         await expect(page.locator("#current_password")).toBeEnabled();
         await expect(page.locator("#new_password")).toHaveValue("");
@@ -310,9 +284,10 @@ test.describe("User profile security", () => {
     });
 
     test.describe("logout all other sessions", () => {
-      test("loading state while logging out", async ({
+      test("disables controls while logging out and keeps only the current session", async ({
         page,
         sessionsResponse,
+        getSessionsApiMock,
       }) => {
         const deleteSessionsApiMock = await mockApiRequest(
           page,
@@ -323,7 +298,12 @@ test.describe("User profile security", () => {
             hold: true,
           },
         );
-        sessionsResponse.data = sessionsResponse.data.slice(0, 1);
+        const getSessionsRequestsAfterChange = getSessionsApiMock.respondWith({
+          json: {
+            ...sessionsResponse,
+            data: sessionsResponse.data.slice(0, 1),
+          },
+        });
 
         await page.getByTestId("logout-all-sessions-button").click();
         await deleteSessionsApiMock.waitForRequest();
@@ -348,34 +328,7 @@ test.describe("User profile security", () => {
 
         deleteSessionsApiMock.release();
         await expectToastAndClose(page, "auth.flash.logout_all_others");
-      });
-
-      test("only the current session remains", async ({
-        page,
-        sessionsResponse,
-        getSessionsApiMock,
-      }) => {
-        const deleteSessionsApiMock = await mockApiRequest(
-          page,
-          "DELETE",
-          "sessions",
-          {
-            status: 204,
-          },
-        );
-        const getSessionsRequestsAfterChange = getSessionsApiMock.respondWith({
-          json: {
-            ...sessionsResponse,
-            data: sessionsResponse.data.slice(0, 1),
-          },
-        });
-
-        await page.getByTestId("logout-all-sessions-button").click();
-        await deleteSessionsApiMock.waitForRequest();
         await getSessionsRequestsAfterChange.waitForRequest();
-
-        await expectToastAndClose(page, "auth.flash.logout_all_others");
-
         const panels = page.getByTestId("session-panel");
         await expect(panels).toHaveCount(1);
         await expect(panels.nth(0)).toBeVisible();
@@ -516,49 +469,27 @@ test.describe("User profile security", () => {
     await expect(page.getByTestId("logout-all-sessions-button")).toBeEnabled();
   });
 
+  test("shows the overlay without sessions while loading", async ({
+    page,
+    sessionsResponse,
+    getSessionsApiMock,
+  }) => {
+    getSessionsApiMock.respondWith({ json: sessionsResponse, hold: true });
+    await page.goto("/profile#tab=security");
+    await getSessionsApiMock.waitForRequest();
+
+    await expect(page.getByTestId("overlay")).toBeVisible();
+    await expect(page.getByTestId("session-panel")).toHaveCount(0);
+    await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
+
+    getSessionsApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("logout-all-sessions-button")).toBeVisible();
+    await expect(page.getByTestId("logout-all-sessions-button")).toBeEnabled();
+  });
+
   test.describe("load sessions error", () => {
-    test("loading shows the overlay without sessions", async ({
-      page,
-      getSessionsApiMock,
-    }) => {
-      const getSessionsRequestsAfterChange = getSessionsApiMock.respondWith(
-        serverError({ hold: true }),
-      );
-
-      await page.goto("/profile#tab=security");
-      await getSessionsRequestsAfterChange.waitForRequest();
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("session-panel")).toHaveCount(0);
-      await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
-
-      getSessionsApiMock.release();
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-    });
-
-    test("error shows the overlay with retry button", async ({
-      page,
-      getSessionsApiMock,
-    }) => {
-      getSessionsApiMock.respondWith(serverError());
-
-      await page.goto("/profile#tab=security");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("session-panel")).toHaveCount(0);
-      await expect(page.getByTestId("loading-retry-button")).toHaveText(
-        "app.reload",
-      );
-    });
-
-    test("retry loads the sessions", async ({
+    test("shows the server error and reloads sessions on retry", async ({
       page,
       sessionsResponse,
       getSessionsApiMock,
@@ -571,11 +502,17 @@ test.describe("User profile security", () => {
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
 
-      const getSessionsRequestsAfterChange = getSessionsApiMock.respondWith({
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      await expect(page.getByTestId("session-panel")).toHaveCount(0);
+      await expect(page.getByTestId("loading-retry-button")).toHaveText(
+        "app.reload",
+      );
+
+      const retriedSessionsRequest = getSessionsApiMock.respondWith({
         json: sessionsResponse,
       });
       await page.getByTestId("loading-retry-button").click();
-      await getSessionsRequestsAfterChange.waitForRequest();
+      await retriedSessionsRequest.waitForRequest();
 
       await expect(page.getByTestId("overlay")).toBeHidden();
 

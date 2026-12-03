@@ -51,84 +51,93 @@ test.describe("Admin servers new", () => {
       await expect(page.getByTestId("name-field")).toBeVisible();
     });
 
-    test("initial state", async ({ page, serverForm }) => {
-      // Header buttons are hidden
-      await expect(page.getByTestId("servers-cancel-edit-button")).toHaveCount(
-        0,
-      );
-      await expect(page.getByTestId("servers-edit-button")).toHaveCount(0);
-      await expect(page.getByTestId("servers-delete-button")).toHaveCount(0);
-
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.servers.index",
-        "admin.breadcrumbs.servers.new",
-      );
-
-      const name = page.getByTestId("name-field");
-      await expect(name).toContainText("app.model_name");
-      await expect(name.locator("#name")).toHaveValue("");
-
-      const description = page.getByTestId("description-field");
-      await expect(description).toContainText("app.description");
-      await expect(description.locator("#description")).toHaveValue("");
-
-      const version = page.getByTestId("version-field");
-      await expect(version).toContainText("admin.servers.version");
-      await expect(version.locator("#version")).toHaveValue("---");
-      await expect(version.locator("#version")).toBeDisabled();
-
-      const baseUrl = page.getByTestId("base-url-field");
-      await expect(baseUrl).toContainText("admin.servers.base_url");
-      await expect(baseUrl.locator("#base_url")).toHaveValue("");
-
-      const secret = page.getByTestId("secret-field");
-      await expect(secret).toContainText("admin.servers.secret");
-      await expect(secret.locator("#secret")).toHaveValue("");
-
-      const strength = page.getByTestId("strength-field");
-      await expect(strength).toContainText("admin.servers.strength");
-      await expect(strength).toContainText(
-        "admin.servers.strength_description",
-      );
-      await expect(strength.getByTestId("strength-rating")).not.toHaveClass(
-        /p-disabled/,
-      );
-
-      const status = page.getByTestId("status-field");
-      await expect(status).toContainText("admin.servers.status");
-      await expect(status.getByTestId("status-dropdown")).not.toContainText(
-        "admin.servers",
-      );
-      await expect(
-        status.getByTestId("status-dropdown").locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
-
-      const connection = page.getByTestId("connection-status-field");
-      await expect(connection).toContainText("admin.servers.connection");
-      await expect(connection.locator("#connectionStatus")).toHaveValue(
-        "admin.servers.unknown",
-      );
-      await expect(connection.locator("#connectionStatus")).toBeDisabled();
-      const testConnection = connection.getByTestId(
-        "servers-test-connection-button",
-      );
-      await expect(testConnection).toHaveText("admin.servers.test_connection");
-      await expect(testConnection).toBeEnabled();
-
-      await expect(serverForm.saveButton).toHaveText("app.save");
-    });
-
-    test("fields that only exist for existing servers are hidden", async ({
+    test("shows the empty server form and hides existing-server controls", async ({
       page,
+      serverForm,
     }) => {
-      await expect(page.getByTestId("meeting-count-field")).toHaveCount(0);
-      await expect(page.getByTestId("own-meeting-count-field")).toHaveCount(0);
-      await expect(page.getByTestId("participant-count-field")).toHaveCount(0);
-      await expect(page.getByTestId("video-count-field")).toHaveCount(0);
+      await test.step("initial state", async () => {
+        // Header buttons are hidden
+        await expect(
+          page.getByTestId("servers-cancel-edit-button"),
+        ).toHaveCount(0);
+        await expect(page.getByTestId("servers-edit-button")).toHaveCount(0);
+        await expect(page.getByTestId("servers-delete-button")).toHaveCount(0);
 
-      // Panic button is hidden (missing permissions)
-      await expect(page.getByTestId("servers-panic-button")).toHaveCount(0);
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.servers.index",
+          "admin.breadcrumbs.servers.new",
+        );
+
+        const name = page.getByTestId("name-field");
+        await expect(name).toContainText("app.model_name");
+        await expect(name.locator("#name")).toHaveValue("");
+
+        const description = page.getByTestId("description-field");
+        await expect(description).toContainText("app.description");
+        await expect(description.locator("#description")).toHaveValue("");
+
+        const version = page.getByTestId("version-field");
+        await expect(version).toContainText("admin.servers.version");
+        await expect(version.locator("#version")).toHaveValue("---");
+        await expect(version.locator("#version")).toBeDisabled();
+
+        const baseUrl = page.getByTestId("base-url-field");
+        await expect(baseUrl).toContainText("admin.servers.base_url");
+        await expect(baseUrl.locator("#base_url")).toHaveValue("");
+
+        const secret = page.getByTestId("secret-field");
+        await expect(secret).toContainText("admin.servers.secret");
+        await expect(secret.locator("#secret")).toHaveValue("");
+
+        const strength = page.getByTestId("strength-field");
+        await expect(strength).toContainText("admin.servers.strength");
+        await expect(strength).toContainText(
+          "admin.servers.strength_description",
+        );
+        await expect(strength.getByTestId("strength-rating")).not.toHaveClass(
+          /p-disabled/,
+        );
+
+        const status = page.getByTestId("status-field");
+        await expect(status).toContainText("admin.servers.status");
+        await expect(status.getByTestId("status-dropdown")).not.toContainText(
+          "admin.servers",
+        );
+        await expect(
+          status.getByTestId("status-dropdown").locator(".p-select-label"),
+        ).not.toHaveAttribute("aria-disabled", "true");
+
+        const connection = page.getByTestId("connection-status-field");
+        await expect(connection).toContainText("admin.servers.connection");
+        await expect(connection.locator("#connectionStatus")).toHaveValue(
+          "admin.servers.unknown",
+        );
+        await expect(connection.locator("#connectionStatus")).toBeDisabled();
+        const testConnection = connection.getByTestId(
+          "servers-test-connection-button",
+        );
+        await expect(testConnection).toHaveText(
+          "admin.servers.test_connection",
+        );
+        await expect(testConnection).toBeEnabled();
+
+        await expect(serverForm.saveButton).toHaveText("app.save");
+      });
+
+      await test.step("fields that only exist for existing servers are hidden", async () => {
+        await expect(page.getByTestId("meeting-count-field")).toHaveCount(0);
+        await expect(page.getByTestId("own-meeting-count-field")).toHaveCount(
+          0,
+        );
+        await expect(page.getByTestId("participant-count-field")).toHaveCount(
+          0,
+        );
+        await expect(page.getByTestId("video-count-field")).toHaveCount(0);
+
+        // Panic button is hidden (missing permissions)
+        await expect(page.getByTestId("servers-panic-button")).toHaveCount(0);
+      });
     });
 
     test("breadcrumbs stay the same while typing", async ({
@@ -206,7 +215,7 @@ test.describe("Admin servers new", () => {
         await serverForm.selectStatus(0);
       });
 
-      test("loading state disables the form", async ({
+      test("saves the new server and redirects to its view", async ({
         page,
         serverResponse,
         serverForm,
@@ -221,9 +230,14 @@ test.describe("Admin servers new", () => {
             hold: true,
           },
         );
-        await mockApiRequest(page, "GET", "servers/30", {
-          json: serverResponse,
-        });
+        const getServerApiMock = await mockApiRequest(
+          page,
+          "GET",
+          "servers/30",
+          {
+            json: serverResponse,
+          },
+        );
 
         await expect(page.getByTestId("overlay")).toBeHidden();
         await serverForm.saveButton.click();
@@ -244,35 +258,6 @@ test.describe("Admin servers new", () => {
         await expect(serverForm.testConnectionButton).toBeDisabled();
         await expect(serverForm.saveButton).toBeDisabled();
 
-        postServersApiMock.release();
-        await expect(page).toHaveURL(/\/admin\/servers\/30$/);
-      });
-
-      test("save new server and redirect to the server view", async ({
-        page,
-        serverResponse,
-        serverForm,
-      }) => {
-        const postServersApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "servers",
-          {
-            status: 201,
-            json: serverResponse,
-          },
-        );
-        const getServerApiMock = await mockApiRequest(
-          page,
-          "GET",
-          "servers/30",
-          {
-            json: serverResponse,
-          },
-        );
-
-        await serverForm.saveButton.click();
-
         const request = await postServersApiMock.waitForRequest();
         expect(request.postDataJSON()).toEqual({
           base_url: "https://localhost/bigbluebutton",
@@ -285,6 +270,7 @@ test.describe("Admin servers new", () => {
           strength: 6,
         });
 
+        postServersApiMock.release();
         await getServerApiMock.waitForRequest();
 
         await expect(page).toHaveURL(/\/admin\/servers\/30$/);

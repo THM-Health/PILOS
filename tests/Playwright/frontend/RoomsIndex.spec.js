@@ -25,7 +25,11 @@ test.describe("Rooms index", () => {
   });
 
   test.describe("list of rooms", () => {
-    test("loading state", async ({ page, roomsResponse, getRoomsApiMock }) => {
+    test("disables room controls while loading and enables them afterwards", async ({
+      page,
+      roomsResponse,
+      getRoomsApiMock,
+    }) => {
       getRoomsApiMock.respondWith({ json: roomsResponse, hold: true });
 
       await page.goto("/rooms");
@@ -56,20 +60,15 @@ test.describe("Rooms index", () => {
       ).toHaveAttribute("aria-disabled", "true");
 
       getRoomsApiMock.release();
-
       await expect(page.getByTestId("room-card")).toHaveCount(3);
-    });
-
-    test("components are enabled after loading", async ({ page }) => {
-      await page.goto("/rooms");
-      await expect(page.getByTestId("room-card")).toHaveCount(3);
-
       await expect(page.getByTestId("room-skeletons")).toHaveCount(0);
       await expect(page.getByTestId("overlay")).toHaveCount(0);
-
-      const search = page.getByTestId("room-search");
       await expect(search.locator("input")).toBeEnabled();
       await expect(search.locator("button")).toBeEnabled();
+      await expect(filterButtons).toHaveCount(3);
+      for (let i = 0; i < 3; i++) {
+        await expect(filterButtons.nth(i)).toBeEnabled();
+      }
       await expect(page.getByTestId("only-favorites-button")).toBeEnabled();
       await expect(
         page.getByTestId("room-type-dropdown").locator(".p-select-label"),
@@ -77,17 +76,12 @@ test.describe("Rooms index", () => {
       await expect(
         page.getByTestId("sorting-type-dropdown").locator(".p-select-label"),
       ).not.toHaveAttribute("aria-disabled", "true");
-      const filterButtons = page.getByTestId("rooms-filter-button");
-      await expect(filterButtons).toHaveCount(3);
-      for (let i = 0; i < 3; i++) {
-        await expect(filterButtons.nth(i)).toBeEnabled();
-      }
       await expect(page.getByTestId("rooms-filter-all-button")).toHaveCount(0);
       await expect(page.getByTestId("filter-button")).toBeHidden();
       await expect(page.getByTestId("room-info-dialog")).toHaveCount(0);
     });
 
-    test("loading state with rooms.viewAll permission", async ({
+    test("disables room controls while loading and enables them afterwards with rooms.viewAll permission", async ({
       page,
       currentUserResponse,
       roomsResponse,
@@ -121,24 +115,15 @@ test.describe("Rooms index", () => {
       ).toHaveAttribute("aria-disabled", "true");
 
       getRoomsApiMock.release();
-
       await expect(page.getByTestId("room-card")).toHaveCount(3);
-    });
-
-    test("components are enabled after loading with rooms.viewAll permission", async ({
-      page,
-      currentUserResponse,
-    }) => {
-      currentUserResponse.data.permissions = ["rooms.viewAll"];
-      await page.goto("/rooms");
-      await expect(page.getByTestId("room-card")).toHaveCount(3);
-
       await expect(page.getByTestId("room-skeletons")).toHaveCount(0);
       await expect(page.getByTestId("overlay")).toHaveCount(0);
-
-      const search = page.getByTestId("room-search");
       await expect(search.locator("input")).toBeEnabled();
       await expect(search.locator("button")).toBeEnabled();
+      await expect(filterButtons).toHaveCount(3);
+      for (let i = 0; i < 3; i++) {
+        await expect(filterButtons.nth(i)).toBeEnabled();
+      }
       await expect(page.getByTestId("only-favorites-button")).toBeEnabled();
       await expect(
         page.getByTestId("room-type-dropdown").locator(".p-select-label"),
@@ -146,11 +131,6 @@ test.describe("Rooms index", () => {
       await expect(
         page.getByTestId("sorting-type-dropdown").locator(".p-select-label"),
       ).not.toHaveAttribute("aria-disabled", "true");
-      const filterButtons = page.getByTestId("rooms-filter-button");
-      await expect(filterButtons).toHaveCount(3);
-      for (let i = 0; i < 3; i++) {
-        await expect(filterButtons.nth(i)).toBeEnabled();
-      }
       await expect(page.getByTestId("rooms-filter-all-button")).toBeEnabled();
       await expect(page.getByTestId("filter-button")).toBeHidden();
       await expect(page.getByTestId("room-info-dialog")).toHaveCount(0);
@@ -2138,13 +2118,17 @@ test.describe("Rooms index", () => {
   });
 
   test.describe("error loading room types", () => {
-    test("error loading room types", async ({ page, getRoomTypesApiMock }) => {
-      getRoomTypesApiMock.respondWith({ ...serverError(), hold: true });
-
+    test("disables room type selection while loading", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
+      getRoomTypesApiMock.respondWith({
+        json: readFixture("roomTypes.json"),
+        hold: true,
+      });
       await page.goto("/rooms");
-      await expect(page.getByTestId("room-card")).toHaveCount(3);
 
-      // Check loading
+      await expect(page.getByTestId("room-card")).toHaveCount(3);
       const dropdown = page.getByTestId("room-type-dropdown");
       await expect(dropdown).toBeVisible();
       await expect(dropdown.locator(".p-select-label")).toHaveAttribute(
@@ -2153,31 +2137,37 @@ test.describe("Rooms index", () => {
       );
 
       getRoomTypesApiMock.release();
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      // Check that the room type select is replaced by the error message with a reload button
-      const inputGroup = page.getByTestId("room-type-inputgroup");
-      await expect(page.getByTestId("room-type-dropdown")).toHaveCount(0);
-      await expect(inputGroup).toContainText("rooms.room_types.loading_error");
-      await expect(inputGroup.getByRole("button")).toBeVisible();
+      await expect(dropdown.locator(".p-select-label")).not.toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      await expect(
+        page.getByTestId("room-type-inputgroup").getByRole("button"),
+      ).toHaveCount(0);
     });
 
-    test("reload room types", async ({ page, getRoomTypesApiMock }) => {
-      getRoomTypesApiMock.status = 500;
-      getRoomTypesApiMock.json = { message: "Test" };
+    test("error loading room types and recovers on retry", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
+      getRoomTypesApiMock.respondWith(serverError());
+
       await page.goto("/rooms");
+
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
 
       const inputGroup = page.getByTestId("room-type-inputgroup");
-      await expect(page.getByTestId("room-type-dropdown")).toHaveCount(0);
-      await expect(inputGroup).toContainText("rooms.room_types.loading_error");
+
+      await test.step("shows the error state", async () => {
+        await expect(page.getByTestId("room-type-dropdown")).toHaveCount(0);
+        await expect(inputGroup).toContainText(
+          "rooms.room_types.loading_error",
+        );
+        await expect(inputGroup.getByRole("button")).toBeVisible();
+      });
 
       getRoomTypesApiMock.respondWith({
         json: readFixture("roomTypes.json"),

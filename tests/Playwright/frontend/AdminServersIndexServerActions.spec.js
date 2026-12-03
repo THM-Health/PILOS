@@ -52,95 +52,75 @@ test.describe("Admin servers index server actions", () => {
       await expect(page.getByTestId("server-item")).toHaveCount(5);
     });
 
-    test("confirm deletes the server and reloads the list", async ({
+    test("deletes the confirmed server and can reopen the dialog for another server", async ({
       page,
       serversResponse,
       getServersApiMock,
     }) => {
-      const dialog = page.getByTestId("servers-delete-dialog");
-      await page
-        .getByTestId("server-item")
-        .nth(3)
-        .getByTestId("servers-delete-button")
-        .click();
-      await expect(dialog).toBeVisible();
+      await test.step("confirm deletes the server and reloads the list", async () => {
+        const dialog = page.getByTestId("servers-delete-dialog");
+        await page
+          .getByTestId("server-item")
+          .nth(3)
+          .getByTestId("servers-delete-button")
+          .click();
+        await expect(dialog).toBeVisible();
 
-      const deleteServerApiMock = await mockApiRequest(
-        page,
-        "DELETE",
-        "servers/4",
-        {
-          status: 204,
-          hold: true,
-        },
-      );
-      serversResponse.data = serversResponse.data.filter(
-        (server) => server.id !== 4,
-      );
-      serversResponse.meta.to = 4;
-      serversResponse.meta.total = 4;
-      serversResponse.meta.total_no_filter = 4;
+        const deleteServerApiMock = await mockApiRequest(
+          page,
+          "DELETE",
+          "servers/4",
+          {
+            status: 204,
+            hold: true,
+          },
+        );
+        serversResponse.data = serversResponse.data.filter(
+          (server) => server.id !== 4,
+        );
+        serversResponse.meta.to = 4;
+        serversResponse.meta.total = 4;
+        serversResponse.meta.total_no_filter = 4;
 
-      await page.getByTestId("dialog-continue-button").click();
+        await expect(page.getByTestId("dialog-continue-button")).toHaveText(
+          "app.yes",
+        );
+        await page.getByTestId("dialog-continue-button").click();
 
-      // Check loading
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
-        "app.no",
-      );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        // Check loading
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
+          "app.no",
+        );
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
 
-      const reload = getServersApiMock.waitForNextRequest();
-      await deleteServerApiMock.waitForRequest();
-      deleteServerApiMock.release();
-      await reload;
+        const reload = getServersApiMock.waitForNextRequest();
+        await deleteServerApiMock.waitForRequest();
+        deleteServerApiMock.release();
+        await reload;
 
-      // Check that server was deleted and the dialog is closed
-      await expect(page.getByTestId("server-item")).toHaveCount(4);
-      await expect(dialog).toHaveCount(0);
-    });
+        // Check that server was deleted and the dialog is closed
+        await expect(page.getByTestId("server-item")).toHaveCount(4);
+        await expect(dialog).toHaveCount(0);
+      });
 
-    test("dialog of another server shows its name after a delete", async ({
-      page,
-      serversResponse,
-    }) => {
-      const dialog = page.getByTestId("servers-delete-dialog");
-      await page
-        .getByTestId("server-item")
-        .nth(3)
-        .getByTestId("servers-delete-button")
-        .click();
-      await expect(dialog).toBeVisible();
+      await test.step("dialog of another server shows its name after a delete", async () => {
+        const dialog = page.getByTestId("servers-delete-dialog");
+        await page
+          .getByTestId("server-item")
+          .nth(2)
+          .getByTestId("servers-delete-button")
+          .click();
+        await expect(dialog).toBeVisible();
 
-      await mockApiRequest(page, "DELETE", "servers/4", { status: 204 });
-      serversResponse.data = serversResponse.data.filter(
-        (server) => server.id !== 4,
-      );
-      serversResponse.meta.to = 4;
-      serversResponse.meta.total = 4;
-      serversResponse.meta.total_no_filter = 4;
+        await expect(dialog).toContainText("admin.servers.delete.title");
+        await expect(dialog).toContainText(
+          'admin.servers.delete.confirm_{"name":"Server 03"}',
+        );
 
-      await expect(page.getByTestId("dialog-continue-button")).toHaveText(
-        "app.yes",
-      );
-      await page.getByTestId("dialog-continue-button").click();
-      await expect(page.getByTestId("server-item")).toHaveCount(4);
-      await expect(dialog).toHaveCount(0);
-
-      await page
-        .getByTestId("server-item")
-        .nth(2)
-        .getByTestId("servers-delete-button")
-        .click();
-      await expect(dialog).toBeVisible();
-
-      await expect(dialog).toContainText("admin.servers.delete.title");
-      await expect(dialog).toContainText(
-        'admin.servers.delete.confirm_{"name":"Server 03"}',
-      );
-
-      await page.getByTestId("dialog-cancel-button").click();
-      await expect(dialog).toHaveCount(0);
+        await page.getByTestId("dialog-cancel-button").click();
+        await expect(dialog).toHaveCount(0);
+      });
     });
   });
 

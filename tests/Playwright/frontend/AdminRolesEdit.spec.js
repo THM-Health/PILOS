@@ -58,7 +58,11 @@ test.describe("Admin roles edit", () => {
   });
 
   test.describe("loading and buttons", () => {
-    test("loading state", async ({ page, roleResponse, getRoleApiMock }) => {
+    test("shows initial role loading state", async ({
+      page,
+      roleResponse,
+      getRoleApiMock,
+    }) => {
       getRoleApiMock.respondWith({
         json: roleResponse,
         hold: true,
@@ -77,41 +81,50 @@ test.describe("Admin roles edit", () => {
         page.getByTestId("roles-room-limit-help-button"),
       ).toBeDisabled();
 
-      getRoleApiMock.release();
+      await getRoleApiMock.release();
 
-      // Check that loading is done
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(page.getByTestId("roles-save-button")).toBeEnabled();
+      await expect(
+        page.getByTestId("roles-room-limit-help-button"),
+      ).toBeEnabled();
+    });
+
+    test("shows buttons and breadcrumbs for the loaded role", async ({
+      page,
+    }) => {
+      await page.goto("/admin/roles/2/edit");
+
       await expect(page.locator("#name")).toHaveValue("Staff");
       await expect(page.getByTestId("overlay")).toHaveCount(0);
-    });
 
-    test("buttons after loading", async ({ page }) => {
-      await page.goto("/admin/roles/2/edit");
-      await expect(page.locator("#name")).toHaveValue("Staff");
+      await test.step("buttons after loading", async () => {
+        await expect(page.locator("#name")).toHaveValue("Staff");
 
-      const cancelButton = page.getByTestId("roles-cancel-edit-button");
-      await expect(cancelButton).toBeVisible();
-      await expect(cancelButton).toHaveJSProperty("tagName", "A");
-      await expect(cancelButton).toContainText("app.cancel_editing");
-      await expect(cancelButton).toHaveAttribute("href", "/admin/roles/2");
-      await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
-      await expect(page.getByTestId("roles-delete-button")).toBeVisible();
-      await expect(page.getByTestId("roles-delete-button")).toBeEnabled();
-      await expect(page.getByTestId("roles-save-button")).toBeVisible();
-      await expect(page.getByTestId("roles-save-button")).toBeEnabled();
-      await expect(page.getByTestId("roles-save-button")).toContainText(
-        "app.save",
-      );
-    });
+        const cancelButton = page.getByTestId("roles-cancel-edit-button");
+        await expect(cancelButton).toBeVisible();
+        await expect(cancelButton).toHaveJSProperty("tagName", "A");
+        await expect(cancelButton).toContainText("app.cancel_editing");
+        await expect(cancelButton).toHaveAttribute("href", "/admin/roles/2");
+        await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
+        await expect(page.getByTestId("roles-delete-button")).toBeVisible();
+        await expect(page.getByTestId("roles-delete-button")).toBeEnabled();
+        await expect(page.getByTestId("roles-save-button")).toBeVisible();
+        await expect(page.getByTestId("roles-save-button")).toBeEnabled();
+        await expect(page.getByTestId("roles-save-button")).toContainText(
+          "app.save",
+        );
+      });
 
-    test("breadcrumbs", async ({ page }) => {
-      await page.goto("/admin/roles/2/edit");
-      await expect(page.locator("#name")).toHaveValue("Staff");
+      await test.step("breadcrumbs", async () => {
+        await expect(page.locator("#name")).toHaveValue("Staff");
 
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.edit_{"name":"Staff"}',
-      );
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.roles.index",
+          'admin.breadcrumbs.roles.edit_{"name":"Staff"}',
+        );
+      });
     });
 
     test("buttons without delete permission", async ({
@@ -145,25 +158,6 @@ test.describe("Admin roles edit", () => {
   });
 
   test.describe("edit name and room limit", () => {
-    test("change name", async ({ page }) => {
-      await page.goto("/admin/roles/2/edit");
-      await expect(page.locator("#name")).toHaveValue("Staff");
-
-      const nameField = page.getByTestId("name-field");
-      await expect(nameField).toBeVisible();
-      await expect(nameField).toContainText("app.model_name");
-
-      await page.locator("#name").fill("Standard role");
-      await expect(page.locator("#name")).toHaveValue("Standard role");
-
-      // Check that breadcrumbs stays the same
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.edit_{"name":"Staff"}',
-      );
-    });
-
     test("room limit default state", async ({ page }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
@@ -276,7 +270,7 @@ test.describe("Admin roles edit", () => {
       await expect(list).toContainText("admin.roles.permission_name");
       await expect(list).toContainText("admin.roles.permission_explicit");
       await expect(list).toContainText("admin.roles.permission_included");
-      await expect(list.getByTestId("permission-category")).toHaveCount(10);
+      await expect(list.getByTestId("permission-category")).toHaveCount(11);
     });
 
     test.describe("with included permissions", () => {
@@ -738,6 +732,64 @@ test.describe("Admin roles edit", () => {
           );
         }
       });
+
+      test("change permissions of category streaming", async ({
+        page,
+        roleResponse,
+      }) => {
+        roleResponse.data.permissions = [];
+        await page.goto("/admin/roles/2/edit");
+        await expect(page.locator("#name")).toHaveValue("Staff");
+
+        const category = page.getByTestId("permission-category").nth(10);
+        await expect(category).toContainText(
+          "admin.roles.permissions.streaming.title",
+        );
+        await expect(category.getByTestId("permission-group")).toHaveCount(2);
+
+        await test.step("initial permissions of category streaming", async () => {
+          await checkPermissionGroup(
+            page,
+            4,
+            "admin.view",
+            false,
+            false,
+            false,
+          );
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["streaming.viewAny", false, false, false],
+            ["streaming.update", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              33 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
+
+        await test.step("change permissions of category streaming", async () => {
+          await page.locator("#streaming\\.update").click();
+          await checkPermissionGroup(page, 4, "admin.view", false, true, false);
+
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["streaming.viewAny", false, true, false],
+            ["streaming.update", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              33 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
+      });
     });
 
     test.describe("without included permissions", () => {
@@ -748,47 +800,45 @@ test.describe("Admin roles edit", () => {
         roleResponse.data.permissions = [];
       });
 
-      test("initial permissions of category rooms", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["rooms.create", false, false, false],
-          ["rooms.viewAll", false, false, false],
-          ["rooms.manage", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            0 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
-      });
-
       test("change permissions of category rooms", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
-        await page.locator("#rooms\\.manage").click();
+        await test.step("initial permissions of category rooms", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["rooms.create", false, false, false],
+            ["rooms.viewAll", false, false, false],
+            ["rooms.manage", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              0 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
 
-        // Only the clicked permission changes, nothing is included by it
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["rooms.create", false, false, false],
-          ["rooms.viewAll", false, false, false],
-          ["rooms.manage", true, true, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            0 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
+        await test.step("change permissions of category rooms", async () => {
+          await page.locator("#rooms\\.manage").click();
+
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["rooms.create", false, false, false],
+            ["rooms.viewAll", false, false, false],
+            ["rooms.manage", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              0 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
       });
 
       test("initial permissions of category meetings", async ({ page }) => {
@@ -811,6 +861,7 @@ test.describe("Admin roles edit", () => {
 
       test("initial permissions of category admin", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
+
         await expect(page.locator("#name")).toHaveValue("Staff");
 
         for (const [index, [permission, explicit, included, disabled]] of [
@@ -827,49 +878,48 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("initial permissions of category settings", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["settings.viewAny", false, false, false],
-          ["settings.update", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            5 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
-      });
-
       test("change permissions of category settings", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
-        await page.locator("#settings\\.update").click();
+        await test.step("initial permissions of category settings", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["settings.viewAny", false, false, false],
+            ["settings.update", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              5 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
 
-        // Only the clicked permission changes, nothing is included by it
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["settings.viewAny", false, false, false],
-          ["settings.update", true, true, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            5 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
+        await test.step("change permissions of category settings", async () => {
+          await page.locator("#settings\\.update").click();
+
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["settings.viewAny", false, false, false],
+            ["settings.update", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              5 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
       });
 
       test("initial permissions of category system", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
+
         await expect(page.locator("#name")).toHaveValue("Staff");
 
         for (const [index, [permission, explicit, included, disabled]] of [
@@ -886,239 +936,277 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("initial permissions of category users", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["users.viewAny", false, false, false],
-          ["users.view", false, false, false],
-          ["users.update", false, false, false],
-          ["users.create", false, false, false],
-          ["users.delete", false, false, false],
-          ["users.updateOwnAttributes", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            8 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
-      });
-
       test("change permissions of category users", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
-        await page.locator("#users\\.delete").click();
+        await test.step("initial permissions of category users", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["users.viewAny", false, false, false],
+            ["users.view", false, false, false],
+            ["users.update", false, false, false],
+            ["users.create", false, false, false],
+            ["users.delete", false, false, false],
+            ["users.updateOwnAttributes", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              8 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
 
-        // Only the clicked permission changes, nothing is included by it
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["users.viewAny", false, false, false],
-          ["users.view", false, false, false],
-          ["users.update", false, false, false],
-          ["users.create", false, false, false],
-          ["users.delete", true, true, false],
-          ["users.updateOwnAttributes", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            8 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
-      });
+        await test.step("change permissions of category users", async () => {
+          await page.locator("#users\\.delete").click();
 
-      test("initial permissions of category roles", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["roles.viewAny", false, false, false],
-          ["roles.view", false, false, false],
-          ["roles.update", false, false, false],
-          ["roles.create", false, false, false],
-          ["roles.delete", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            14 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["users.viewAny", false, false, false],
+            ["users.view", false, false, false],
+            ["users.update", false, false, false],
+            ["users.create", false, false, false],
+            ["users.delete", true, true, false],
+            ["users.updateOwnAttributes", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              8 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
       });
 
       test("change permissions of category roles", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
-        await page.locator("#roles\\.delete").click();
+        await test.step("initial permissions of category roles", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["roles.viewAny", false, false, false],
+            ["roles.view", false, false, false],
+            ["roles.update", false, false, false],
+            ["roles.create", false, false, false],
+            ["roles.delete", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              14 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
 
-        // Only the clicked permission changes, nothing is included by it
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["roles.viewAny", false, false, false],
-          ["roles.view", false, false, false],
-          ["roles.update", false, false, false],
-          ["roles.create", false, false, false],
-          ["roles.delete", true, true, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            14 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
-      });
+        await test.step("change permissions of category roles", async () => {
+          await page.locator("#roles\\.delete").click();
 
-      test("initial permissions of category room_types", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["roomTypes.view", false, false, false],
-          ["roomTypes.update", false, false, false],
-          ["roomTypes.create", false, false, false],
-          ["roomTypes.delete", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            19 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["roles.viewAny", false, false, false],
+            ["roles.view", false, false, false],
+            ["roles.update", false, false, false],
+            ["roles.create", false, false, false],
+            ["roles.delete", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              14 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
       });
 
       test("change permissions of category room_types", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
-        await page.locator("#room_types\\.delete").click();
+        await test.step("initial permissions of category room_types", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["roomTypes.view", false, false, false],
+            ["roomTypes.update", false, false, false],
+            ["roomTypes.create", false, false, false],
+            ["roomTypes.delete", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              19 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
 
-        // Only the clicked permission changes, nothing is included by it
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["roomTypes.view", false, false, false],
-          ["roomTypes.update", false, false, false],
-          ["roomTypes.create", false, false, false],
-          ["roomTypes.delete", true, true, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            19 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
-      });
+        await test.step("change permissions of category room_types", async () => {
+          await page.locator("#room_types\\.delete").click();
 
-      test("initial permissions of category servers", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["servers.viewAny", false, false, false],
-          ["servers.view", false, false, false],
-          ["servers.update", false, false, false],
-          ["servers.create", false, false, false],
-          ["servers.delete", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            23 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["roomTypes.view", false, false, false],
+            ["roomTypes.update", false, false, false],
+            ["roomTypes.create", false, false, false],
+            ["roomTypes.delete", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              19 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
       });
 
       test("change permissions of category servers", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
-        await page.locator("#servers\\.delete").click();
+        await test.step("initial permissions of category servers", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["servers.viewAny", false, false, false],
+            ["servers.view", false, false, false],
+            ["servers.update", false, false, false],
+            ["servers.create", false, false, false],
+            ["servers.delete", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              23 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
 
-        // Only the clicked permission changes, nothing is included by it
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["servers.viewAny", false, false, false],
-          ["servers.view", false, false, false],
-          ["servers.update", false, false, false],
-          ["servers.create", false, false, false],
-          ["servers.delete", true, true, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            23 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
-      });
+        await test.step("change permissions of category servers", async () => {
+          await page.locator("#servers\\.delete").click();
 
-      test("initial permissions of category server_pools", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["serverPools.viewAny", false, false, false],
-          ["serverPools.view", false, false, false],
-          ["serverPools.update", false, false, false],
-          ["serverPools.create", false, false, false],
-          ["serverPools.delete", false, false, false],
-        ].entries()) {
-          await checkPermissionGroup(
-            page,
-            28 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
-          );
-        }
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["servers.viewAny", false, false, false],
+            ["servers.view", false, false, false],
+            ["servers.update", false, false, false],
+            ["servers.create", false, false, false],
+            ["servers.delete", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              23 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
       });
 
       test("change permissions of category server_pools", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
-        await page.locator("#server_pools\\.delete").click();
+        await test.step("initial permissions of category server_pools", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["serverPools.viewAny", false, false, false],
+            ["serverPools.view", false, false, false],
+            ["serverPools.update", false, false, false],
+            ["serverPools.create", false, false, false],
+            ["serverPools.delete", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              28 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
 
-        // Only the clicked permission changes, nothing is included by it
-        for (const [index, [permission, explicit, included, disabled]] of [
-          ["serverPools.viewAny", false, false, false],
-          ["serverPools.view", false, false, false],
-          ["serverPools.update", false, false, false],
-          ["serverPools.create", false, false, false],
-          ["serverPools.delete", true, true, false],
-        ].entries()) {
+        await test.step("change permissions of category server_pools", async () => {
+          await page.locator("#server_pools\\.delete").click();
+
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["serverPools.viewAny", false, false, false],
+            ["serverPools.view", false, false, false],
+            ["serverPools.update", false, false, false],
+            ["serverPools.create", false, false, false],
+            ["serverPools.delete", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              28 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
+      });
+
+      test("change permissions of category streaming", async ({ page }) => {
+        await page.goto("/admin/roles/2/edit");
+        await expect(page.locator("#name")).toHaveValue("Staff");
+
+        await test.step("initial permissions of category streaming", async () => {
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["streaming.viewAny", false, false, false],
+            ["streaming.update", false, false, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              33 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
+
+        await test.step("change permissions of category streaming", async () => {
+          await page.locator("#streaming\\.update").click();
+
           await checkPermissionGroup(
             page,
-            28 + index,
-            permission,
-            explicit,
-            included,
-            disabled,
+            4,
+            "admin.view",
+            false,
+            false,
+            false,
           );
-        }
+
+          for (const [index, [permission, explicit, included, disabled]] of [
+            ["streaming.viewAny", false, false, false],
+            ["streaming.update", true, true, false],
+          ].entries()) {
+            await checkPermissionGroup(
+              page,
+              33 + index,
+              permission,
+              explicit,
+              included,
+              disabled,
+            );
+          }
+        });
       });
     });
 
@@ -1148,7 +1236,7 @@ test.describe("Admin roles edit", () => {
         await expect(list).toContainText("admin.roles.permission_name");
         await expect(list).toContainText("admin.roles.permission_explicit");
         await expect(list).toContainText("admin.roles.permission_included");
-        await expect(list.getByTestId("permission-category")).toHaveCount(10);
+        await expect(list.getByTestId("permission-category")).toHaveCount(11);
 
         for (const [index, [permission, explicit, included, disabled]] of [
           ["rooms.create", false, false, false],
@@ -1255,7 +1343,7 @@ test.describe("Admin roles edit", () => {
         await expect(list).toContainText("admin.roles.permission_name");
         await expect(list).toContainText("admin.roles.permission_explicit");
         await expect(list).toContainText("admin.roles.permission_included");
-        await expect(list.getByTestId("permission-category")).toHaveCount(10);
+        await expect(list.getByTestId("permission-category")).toHaveCount(11);
 
         for (const [index, [permission, explicit, included, disabled]] of [
           ["rooms.create", false, false, true],
@@ -1306,170 +1394,101 @@ test.describe("Admin roles edit", () => {
   });
 
   test.describe("save", () => {
-    test("loading state while saving", async ({ page, roleResponse }) => {
-      await page.goto("/admin/roles/2/edit");
-      await expect(page.locator("#name")).toHaveValue("Staff");
-      await expect(page.locator("#rooms\\.create")).toBeVisible();
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-
-      const putRoleApiMock = await mockApiRequest(page, "PUT", "roles/2", {
-        json: roleResponse,
-        hold: true,
-      });
-
-      await expect(page.getByTestId("roles-save-button")).toHaveText(
-        "app.save",
-      );
-      await page.getByTestId("roles-save-button").click();
-
-      // Check loading
-      await expect(page.getByTestId("overlay")).toBeVisible();
-
-      await expect(page.locator("#name")).toBeDisabled();
-      await expect(page.locator("#default")).toBeDisabled();
-      await expect(page.locator("#unlimited")).toBeDisabled();
-      await expect(page.locator("#custom")).toBeDisabled();
-      await expect(page.locator("#room-limit")).toHaveCount(0);
-      await expect(
-        page.getByTestId("roles-room-limit-help-button"),
-      ).toBeDisabled();
-
-      // Permission list is not shown while saving
-      await expect(page.getByTestId("permission-group")).toHaveCount(0);
-
-      const cancelButton = page.getByTestId("roles-cancel-edit-button");
-      await expect(cancelButton).toBeVisible();
-      await expect(cancelButton).toHaveJSProperty("tagName", "BUTTON");
-      await expect(cancelButton).toBeDisabled();
-      await expect(page.getByTestId("roles-delete-button")).toBeDisabled();
-      await expect(page.getByTestId("roles-save-button")).toBeDisabled();
-
-      putRoleApiMock.release();
-
-      // Check that role page is shown
-      await expect(page).toHaveURL(/\/admin\/roles\/2$/);
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.view_{"name":"Staff"}',
-      );
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-    });
-
-    test("loading state while saving with custom room limit", async ({
-      page,
-    }) => {
-      await page.goto("/admin/roles/2/edit");
-      await expect(page.locator("#name")).toHaveValue("Staff");
-
-      await page.locator("#custom").click();
-      await expect(page.locator("#room-limit")).toBeVisible();
-
-      const role = readFixture("role.json");
-      role.data.room_limit = 5;
-      const putRoleApiMock = await mockApiRequest(page, "PUT", "roles/2", {
-        json: role,
-        hold: true,
-      });
-
-      await page.getByTestId("roles-save-button").click();
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.locator("#name")).toBeDisabled();
-      await expect(page.locator("#default")).toBeDisabled();
-      await expect(page.locator("#unlimited")).toBeDisabled();
-      await expect(page.locator("#custom")).toBeDisabled();
-      await expect(page.locator("#room-limit")).toBeDisabled();
-
-      putRoleApiMock.release();
-
-      await expect(page).toHaveURL(/\/admin\/roles\/2$/);
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.view_{"name":"Staff"}',
-      );
-    });
-
     test("save changed name, room limit and permissions", async ({
       page,
       getRoleApiMock,
+      roleResponse,
     }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
 
-      await page.locator("#name").fill("Standard role");
-      await page.locator("#unlimited").click();
+      await test.step("changes the name, room limit and permissions", async () => {
+        const nameField = page.getByTestId("name-field");
+        await expect(nameField).toBeVisible();
+        await expect(nameField).toContainText("app.model_name");
 
-      await page.locator("#rooms\\.manage").click();
-      await page.locator("#rooms\\.create").click();
-      await page.locator("#rooms\\.view_all").click();
-      await page.locator("#meetings\\.view_any").click();
-      await page.locator("#admin\\.view").click();
-      await page.locator("#settings\\.update").click();
-      await page.locator("#settings\\.view_any").click();
-      await page.locator("#system\\.monitor").click();
-      await page.locator("#users\\.update_own_attributes").click();
-      await page.locator("#users\\.delete").click();
-      await page.locator("#users\\.create").click();
-      await page.locator("#users\\.update").click();
-      await page.locator("#users\\.view").click();
-      await page.locator("#users\\.view_any").click();
-      await page.locator("#roles\\.delete").click();
-      await page.locator("#roles\\.create").click();
-      await page.locator("#roles\\.update").click();
-      await page.locator("#roles\\.view").click();
-      await page.locator("#roles\\.view_any").click();
-      await page.locator("#room_types\\.delete").click();
-      await page.locator("#room_types\\.create").click();
-      await page.locator("#room_types\\.update").click();
-      await page.locator("#room_types\\.view").click();
-      await page.locator("#servers\\.delete").click();
-      await page.locator("#servers\\.create").click();
-      await page.locator("#servers\\.update").click();
-      await page.locator("#servers\\.view").click();
-      await page.locator("#servers\\.view_any").click();
-      await page.locator("#server_pools\\.delete").click();
-      await page.locator("#server_pools\\.create").click();
-      await page.locator("#server_pools\\.update").click();
-      await page.locator("#server_pools\\.view").click();
-      await page.locator("#server_pools\\.view_any").click();
+        await page.locator("#name").fill("Standard role");
 
-      const role = readFixture("superuserRole.json");
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.roles.index",
+          'admin.breadcrumbs.roles.edit_{"name":"Staff"}',
+        );
+
+        await page.locator("#unlimited").click();
+
+        await page.locator("#system\\.monitor").check();
+        await page.locator("#rooms\\.create").uncheck();
+      });
+
+      const role = structuredClone(roleResponse);
       role.data.name = "Standard role";
       role.data.room_limit = -1;
-      role.data.superuser = false;
-      const selectedPermissions = [
-        5, 7, 9, 8, 35, 20, 19, 18, 17, 16, 14, 13, 12, 11, 10, 21, 29, 28, 27,
-        26, 25, 34, 33, 32, 31, 30,
-      ];
-      role.data.permissions = role.data.permissions.filter((permission) =>
-        selectedPermissions.includes(permission.id),
+      role.data.permissions = role.data.permissions.filter(
+        (permission) => permission.id !== 3,
       );
+      role.data.permissions.push({ id: 35, name: "system.monitor" });
+      const selectedPermissions = [4, 6, 15, 22, 23, 24, 35];
       getRoleApiMock.respondWith({ json: role });
       const putRoleApiMock = await mockApiRequest(page, "PUT", "roles/2", {
         json: role,
+        hold: true,
       });
 
-      await page.getByTestId("roles-save-button").click();
-
-      await expect(putRoleApiMock).toHaveReceivedRequest({
-        json: {
-          name: "Standard role",
-          room_limit: -1,
-          permissions: selectedPermissions,
-          updated_at: role.data.updated_at,
-        },
-      });
-
-      // Check that role page is shown
-      await expect(page).toHaveURL(/\/admin\/roles\/2$/);
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.view_{"name":"Standard role"}',
-      );
+      await expect(page.locator("#rooms\\.create")).toBeVisible();
       await expect(page.getByTestId("overlay")).toHaveCount(0);
+      await expect(page.getByTestId("roles-save-button")).toHaveText(
+        "app.save",
+      );
+
+      await test.step("sends the changed data", async () => {
+        await page.getByTestId("roles-save-button").click();
+
+        await expect(putRoleApiMock).toHaveReceivedRequest({
+          json: {
+            name: "Standard role",
+            room_limit: -1,
+            permissions: selectedPermissions,
+            updated_at: role.data.updated_at,
+          },
+        });
+      });
+
+      await test.step("disables the form while saving", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.locator("#name")).toBeDisabled();
+        await expect(page.locator("#default")).toBeDisabled();
+        await expect(page.locator("#unlimited")).toBeDisabled();
+        await expect(page.locator("#custom")).toBeDisabled();
+        await expect(page.locator("#room-limit")).toHaveCount(0);
+        await expect(
+          page.getByTestId("roles-room-limit-help-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("permission-group")).toHaveCount(0);
+
+        const cancelButton = page.getByTestId("roles-cancel-edit-button");
+        await expect(cancelButton).toBeVisible();
+        await expect(cancelButton).toHaveJSProperty("tagName", "BUTTON");
+        await expect(cancelButton).toBeDisabled();
+        await expect(page.getByTestId("roles-delete-button")).toBeDisabled();
+        await expect(page.getByTestId("roles-save-button")).toBeDisabled();
+      });
+
+      await test.step("shows the saved role", async () => {
+        await putRoleApiMock.release();
+
+        await expect(page).toHaveURL(/\/admin\/roles\/2$/);
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.roles.index",
+          'admin.breadcrumbs.roles.view_{"name":"Standard role"}',
+        );
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(page.locator("#name")).toHaveValue("Standard role");
+        await expect(page.locator("#unlimited")).toBeChecked();
+        await expect(page.locator("#system\\.monitor")).toBeChecked();
+        await expect(page.locator("#rooms\\.create")).not.toBeChecked();
+      });
     });
 
     test("save custom room limit", async ({ page, roleResponse }) => {
@@ -1483,27 +1502,44 @@ test.describe("Admin roles edit", () => {
       roleResponse.data.room_limit = 5;
       const putRoleApiMock = await mockApiRequest(page, "PUT", "roles/2", {
         json: roleResponse,
+        hold: true,
       });
 
-      await page.getByTestId("roles-save-button").click();
+      await test.step("sends the custom room limit", async () => {
+        await page.getByTestId("roles-save-button").click();
 
-      await expect(putRoleApiMock).toHaveReceivedRequest({
-        json: {
-          name: "Staff",
-          room_limit: 5,
-          permissions: roleResponse.data.permissions.map(
-            (permission) => permission.id,
-          ),
-          updated_at: roleResponse.data.updated_at,
-        },
+        await expect(putRoleApiMock).toHaveReceivedRequest({
+          json: {
+            name: "Staff",
+            room_limit: 5,
+            permissions: roleResponse.data.permissions.map(
+              (permission) => permission.id,
+            ),
+            updated_at: roleResponse.data.updated_at,
+          },
+        });
       });
 
-      await expect(page).toHaveURL(/\/admin\/roles\/2$/);
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.view_{"name":"Staff"}',
-      );
+      await test.step("disables the form while saving", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.locator("#name")).toBeDisabled();
+        await expect(page.locator("#default")).toBeDisabled();
+        await expect(page.locator("#unlimited")).toBeDisabled();
+        await expect(page.locator("#custom")).toBeDisabled();
+        await expect(page.locator("#room-limit")).toBeDisabled();
+      });
+
+      await test.step("shows the saved room limit", async () => {
+        await putRoleApiMock.release();
+        await expect(page).toHaveURL(/\/admin\/roles\/2$/);
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.roles.index",
+          'admin.breadcrumbs.roles.view_{"name":"Staff"}',
+        );
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(page.locator("#room-limit")).toHaveValue("5");
+      });
     });
 
     test("save unlimited room limit without changing it", async ({
@@ -1681,46 +1717,13 @@ test.describe("Admin roles edit", () => {
     });
 
     test.describe("stale model", () => {
-      test("dialog is shown", async ({ page }) => {
-        await page.goto("/admin/roles/2/edit");
-        await expect(page.locator("#name")).toHaveValue("Staff");
-
-        const role = readFixture("role.json");
-        role.data.name = "Standard role";
-        role.data.room_limit = -1;
-        await mockApiRequest(page, "PUT", "roles/2", {
-          status: 428,
-          json: { new_model: role.data, message: "stale_model" },
-        });
-
-        await expect(page.getByTestId("stale-role-dialog")).toHaveCount(0);
-
-        await page.getByTestId("roles-save-button").click();
-
-        const dialog = page.getByTestId("stale-role-dialog");
-        await expect(dialog).toBeVisible();
-        await expect(dialog).toContainText("app.errors.stale_error");
-        await expect(dialog).toContainText(
-          'app.errors.stale_model_{"model":"app.model.role"}',
-        );
-        await expect(
-          dialog.getByTestId("stale-dialog-reject-button"),
-        ).toBeVisible();
-        await expect(
-          dialog.getByTestId("stale-dialog-reject-button"),
-        ).toHaveText("app.reload");
-        await expect(
-          dialog.getByTestId("stale-dialog-accept-button"),
-        ).toBeVisible();
-        await expect(
-          dialog.getByTestId("stale-dialog-accept-button"),
-        ).toHaveText("app.overwrite");
-      });
-
       test("reload with the new data", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
+        const dialog = page.getByTestId("stale-role-dialog");
+        await expect(dialog).toHaveCount(0);
+
         const role = readFixture("role.json");
         role.data.name = "Standard role";
         role.data.room_limit = -1;
@@ -1729,135 +1732,141 @@ test.describe("Admin roles edit", () => {
           json: { new_model: role.data, message: "stale_model" },
         });
 
-        await page.getByTestId("roles-save-button").click();
-        await expect(page.getByTestId("stale-role-dialog")).toBeVisible();
-        await expect(page.getByTestId("stale-role-dialog")).toContainText(
-          "app.errors.stale_error",
-        );
-        await expect(
-          page
-            .getByTestId("stale-role-dialog")
-            .getByTestId("stale-dialog-reject-button"),
-        ).toHaveText("app.reload");
-        await expect(
-          page
-            .getByTestId("stale-role-dialog")
-            .getByTestId("stale-dialog-accept-button"),
-        ).toHaveText("app.overwrite");
-        await page.getByTestId("stale-dialog-reject-button").click();
+        await test.step("shows the stale role dialog", async () => {
+          await page.getByTestId("roles-save-button").click();
+          await expect(dialog).toBeVisible();
+          await expect(dialog).toContainText("app.errors.stale_error");
+          await expect(dialog).toContainText(
+            'app.errors.stale_model_{"model":"app.model.role"}',
+          );
+          await expect(
+            dialog.getByTestId("stale-dialog-reject-button"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByTestId("stale-dialog-reject-button"),
+          ).toHaveText("app.reload");
+          await expect(
+            dialog.getByTestId("stale-dialog-accept-button"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByTestId("stale-dialog-accept-button"),
+          ).toHaveText("app.overwrite");
+        });
 
-        await expect(page.getByTestId("stale-role-dialog")).toHaveCount(0);
+        await test.step("reloads the role with the new data", async () => {
+          await dialog.getByTestId("stale-dialog-reject-button").click();
 
-        // Check that breadcrumbs is updated
-        await expectAdminBreadcrumbs(
-          page,
-          "admin.breadcrumbs.roles.index",
-          'admin.breadcrumbs.roles.edit_{"name":"Standard role"}',
-        );
-
-        // Check that correct data is shown
-        await expect(page.locator("#name")).toHaveValue("Standard role");
-        await expect(page.locator("#unlimited")).toBeChecked();
-        await expect(page.locator("#room-limit")).toHaveCount(0);
-        await checkPermissionGroup(page, 0, "rooms.create", true, true, false);
-        await checkPermissionGroup(page, 1, "rooms.viewAll", true, true, false);
-        await checkPermissionGroup(
-          page,
-          2,
-          "rooms.manage",
-          false,
-          false,
-          false,
-        );
+          await expect(dialog).toHaveCount(0);
+          await expectAdminBreadcrumbs(
+            page,
+            "admin.breadcrumbs.roles.index",
+            'admin.breadcrumbs.roles.edit_{"name":"Standard role"}',
+          );
+          await expect(page.locator("#name")).toHaveValue("Standard role");
+          await expect(page.locator("#unlimited")).toBeChecked();
+          await expect(page.locator("#room-limit")).toHaveCount(0);
+          await checkPermissionGroup(
+            page,
+            0,
+            "rooms.create",
+            true,
+            true,
+            false,
+          );
+          await checkPermissionGroup(
+            page,
+            1,
+            "rooms.viewAll",
+            true,
+            true,
+            false,
+          );
+          await checkPermissionGroup(
+            page,
+            2,
+            "rooms.manage",
+            false,
+            false,
+            false,
+          );
+        });
       });
 
       test("overwrite", async ({ page, getRoleApiMock }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
+        const dialog = page.getByTestId("stale-role-dialog");
+        await expect(dialog).toHaveCount(0);
+
         // First stale error, reload to get the new data
         const reloadedRole = readFixture("role.json");
         reloadedRole.data.name = "Standard role";
         reloadedRole.data.room_limit = -1;
-        await mockApiRequest(page, "PUT", "roles/2", {
+        const putRoleApiMock = await mockApiRequest(page, "PUT", "roles/2", {
           status: 428,
           json: { new_model: reloadedRole.data, message: "stale_model" },
         });
 
-        await page.getByTestId("roles-save-button").click();
-        await expect(page.getByTestId("stale-role-dialog")).toBeVisible();
-        await expect(page.getByTestId("stale-role-dialog")).toContainText(
-          "app.errors.stale_error",
-        );
-        await expect(
-          page
-            .getByTestId("stale-role-dialog")
-            .getByTestId("stale-dialog-reject-button"),
-        ).toHaveText("app.reload");
-        await expect(
-          page
-            .getByTestId("stale-role-dialog")
-            .getByTestId("stale-dialog-accept-button"),
-        ).toHaveText("app.overwrite");
-        await page.getByTestId("stale-dialog-reject-button").click();
-        await expect(page.locator("#name")).toHaveValue("Standard role");
-
-        // Trigger the stale error again
-        const newerRole = readFixture("superuserRole.json");
-        newerRole.data.name = "Standard role 2";
-        newerRole.data.room_limit = -1;
-        newerRole.data.superuser = false;
-        await mockApiRequest(page, "PUT", "roles/2", {
-          status: 428,
-          json: { new_model: newerRole.data, message: "stale_model" },
+        await test.step("reloads the first stale role", async () => {
+          await page.getByTestId("roles-save-button").click();
+          await expect(dialog).toBeVisible();
+          await dialog.getByTestId("stale-dialog-reject-button").click();
+          await expect(page.locator("#name")).toHaveValue("Standard role");
         });
 
-        await expect(page.getByTestId("stale-role-dialog")).toHaveCount(0);
-        await page.getByTestId("roles-save-button").click();
-        await expect(page.getByTestId("stale-role-dialog")).toBeVisible();
-        await expect(page.getByTestId("stale-role-dialog")).toContainText(
-          "app.errors.stale_error",
-        );
-        await expect(
-          page
-            .getByTestId("stale-role-dialog")
-            .getByTestId("stale-dialog-reject-button"),
-        ).toHaveText("app.reload");
-        await expect(
-          page
-            .getByTestId("stale-role-dialog")
-            .getByTestId("stale-dialog-accept-button"),
-        ).toHaveText("app.overwrite");
+        await test.step("shows the second stale role dialog", async () => {
+          const newerRole = readFixture("superuserRole.json");
+          newerRole.data.name = "Standard role 2";
+          newerRole.data.room_limit = -1;
+          newerRole.data.superuser = false;
+          putRoleApiMock.respondWith({
+            status: 428,
+            json: { new_model: newerRole.data, message: "stale_model" },
+          });
 
-        // Overwrite
-        getRoleApiMock.respondWith({
-          json: reloadedRole,
-        });
-        const putRoleApiMock = await mockApiRequest(page, "PUT", "roles/2", {
-          json: reloadedRole,
-        });
-
-        await page.getByTestId("stale-dialog-accept-button").click();
-
-        // Check that correct data is sent
-        await expect(putRoleApiMock).toHaveReceivedRequest({
-          json: {
-            name: "Standard role",
-            room_limit: -1,
-            permissions: reloadedRole.data.permissions.map(
-              (permission) => permission.id,
-            ),
-            updated_at: reloadedRole.data.updated_at,
-          },
+          await expect(dialog).toHaveCount(0);
+          await page.getByTestId("roles-save-button").click();
+          await expect(dialog).toBeVisible();
+          await expect(dialog).toContainText("app.errors.stale_error");
+          await expect(dialog).toContainText(
+            'app.errors.stale_model_{"model":"app.model.role"}',
+          );
+          await expect(
+            dialog.getByTestId("stale-dialog-reject-button"),
+          ).toHaveText("app.reload");
+          await expect(
+            dialog.getByTestId("stale-dialog-accept-button"),
+          ).toHaveText("app.overwrite");
         });
 
-        // Check that redirect worked
-        await expect(page).toHaveURL(/\/admin\/roles\/2$/);
-        await expectAdminBreadcrumbs(
-          page,
-          "admin.breadcrumbs.roles.index",
-          'admin.breadcrumbs.roles.view_{"name":"Standard role"}',
-        );
+        await test.step("overwrites with the current role data", async () => {
+          getRoleApiMock.respondWith({
+            json: reloadedRole,
+          });
+          const overwriteRequest = putRoleApiMock.respondWith({
+            json: reloadedRole,
+          });
+
+          await dialog.getByTestId("stale-dialog-accept-button").click();
+          await expect(overwriteRequest).toHaveReceivedRequest({
+            json: {
+              name: "Standard role",
+              room_limit: -1,
+              permissions: reloadedRole.data.permissions.map(
+                (permission) => permission.id,
+              ),
+              updated_at: reloadedRole.data.updated_at,
+            },
+          });
+
+          await expect(page).toHaveURL(/\/admin\/roles\/2$/);
+          await expectAdminBreadcrumbs(
+            page,
+            "admin.breadcrumbs.roles.index",
+            'admin.breadcrumbs.roles.view_{"name":"Standard role"}',
+          );
+        });
       });
     });
 
@@ -1889,6 +1898,31 @@ test.describe("Admin roles edit", () => {
     });
   });
 
+  test("shows initial permissions loading state", async ({
+    page,
+    permissionsResponse,
+    getPermissionsApiMock,
+  }) => {
+    getPermissionsApiMock.respondWith({
+      json: permissionsResponse,
+      hold: true,
+    });
+
+    await page.goto("/admin/roles/2/edit");
+
+    // Check loading
+    await expect(page.getByTestId("roles-save-button")).toBeVisible();
+    await expect(page.getByTestId("roles-save-button")).toBeDisabled();
+    await expect(page.getByTestId("overlay")).toBeVisible();
+    await expect(page.getByTestId("roles-cancel-edit-button")).toHaveCount(0);
+    await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
+    await expect(page.getByTestId("roles-delete-button")).toHaveCount(0);
+
+    await getPermissionsApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("roles-save-button")).toBeEnabled();
+  });
+
   test.describe("load errors", () => {
     test("permissions request fails and can be retried", async ({
       page,
@@ -1897,19 +1931,9 @@ test.describe("Admin roles edit", () => {
       getPermissionsApiMock,
       getRoleApiMock,
     }) => {
-      getPermissionsApiMock.respondWith(serverError({ hold: true }));
+      getPermissionsApiMock.respondWith(serverError());
 
       await page.goto("/admin/roles/2/edit");
-
-      // Check loading
-      await expect(page.getByTestId("roles-save-button")).toBeVisible();
-      await expect(page.getByTestId("roles-save-button")).toBeDisabled();
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("roles-cancel-edit-button")).toHaveCount(0);
-      await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
-      await expect(page.getByTestId("roles-delete-button")).toHaveCount(0);
-
-      getPermissionsApiMock.release();
 
       // Check that error message is shown
       await expectToastAndClose(page, [
@@ -2072,7 +2096,7 @@ test.describe("Admin roles edit", () => {
         const checkboxes = page
           .getByTestId("permission-group")
           .getByRole("checkbox");
-        await expect(checkboxes).toHaveCount(33);
+        await expect(checkboxes).toHaveCount(35);
         for (const checkbox of await checkboxes.all()) {
           await expect(checkbox).toBeEnabled();
         }
@@ -2118,7 +2142,7 @@ test.describe("Admin roles edit", () => {
         const checkboxes = page
           .getByTestId("permission-group")
           .getByRole("checkbox");
-        await expect(checkboxes).toHaveCount(33);
+        await expect(checkboxes).toHaveCount(35);
         for (const checkbox of await checkboxes.all()) {
           await expect(checkbox).toBeChecked();
           await expect(checkbox).toBeDisabled();

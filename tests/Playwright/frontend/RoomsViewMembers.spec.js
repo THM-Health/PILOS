@@ -85,92 +85,47 @@ test.describe("Rooms view members", () => {
       await expect(page.getByTestId("room-member-item")).toHaveCount(3);
     });
 
-    test("shows Laura Rivera", async ({ page }) => {
+    test("shows member names, roles and profile images", async ({ page }) => {
       await page.goto("/rooms/abc-def-123#tab=members");
-
       await expect(page.getByTestId("room-member-item")).toHaveCount(3);
-      const item = page.getByTestId("room-member-item").nth(0);
-      await expect(item).toContainText("LR");
-      await expect(item).toContainText("Laura Rivera");
-      await expect(item).toContainText("LauraWRivera@domain.tld");
-      await expect(item).toContainText("rooms.roles.participant");
-    });
 
-    test("shows Juan Walter", async ({ page }) => {
-      await page.goto("/rooms/abc-def-123#tab=members");
+      await test.step("shows Laura Rivera", async () => {
+        const item = page.getByTestId("room-member-item").nth(0);
+        await expect(item).toContainText("LR");
+        await expect(item).toContainText("Laura Rivera");
+        await expect(item).toContainText("LauraWRivera@domain.tld");
+        await expect(item).toContainText("rooms.roles.participant");
+      });
 
-      await expect(page.getByTestId("room-member-item")).toHaveCount(3);
-      const item = page.getByTestId("room-member-item").nth(1);
-      await expect(item).toContainText("JW");
-      await expect(item).toContainText("Juan Walter");
-      await expect(item).toContainText("JuanMWalter@domain.tld");
-      await expect(item).toContainText("rooms.roles.moderator");
-    });
+      await test.step("shows Juan Walter", async () => {
+        const item = page.getByTestId("room-member-item").nth(1);
+        await expect(item).toContainText("JW");
+        await expect(item).toContainText("Juan Walter");
+        await expect(item).toContainText("JuanMWalter@domain.tld");
+        await expect(item).toContainText("rooms.roles.moderator");
+      });
 
-    test("shows Tammy Law", async ({ page }) => {
-      await page.goto("/rooms/abc-def-123#tab=members");
+      await test.step("shows Tammy Law", async () => {
+        // has a profile image, so no initials are shown
+        const item = page.getByTestId("room-member-item").nth(2);
+        await expect(item).toContainText("Tammy Law");
+        await expect(item).toContainText("TammyGLaw@domain.tld");
+        await expect(item).toContainText("rooms.roles.co_owner");
+      });
 
-      await expect(page.getByTestId("room-member-item")).toHaveCount(3);
-      // has a profile image, so no initials are shown
-      const item = page.getByTestId("room-member-item").nth(2);
-      await expect(item).toContainText("Tammy Law");
-      await expect(item).toContainText("TammyGLaw@domain.tld");
-      await expect(item).toContainText("rooms.roles.co_owner");
-    });
-
-    test("shows the profile image of a member", async ({ page }) => {
-      await page.goto("/rooms/abc-def-123#tab=members");
-
-      await expect(page.getByTestId("room-member-item")).toHaveCount(3);
-      await expect(
-        page.getByTestId("room-member-item").nth(2).locator("img"),
-      ).toHaveAttribute("src", "test.jpg");
+      await test.step("shows the profile image of a member", async () => {
+        await expect(
+          page.getByTestId("room-member-item").nth(2).locator("img"),
+        ).toHaveAttribute("src", "test.jpg");
+      });
     });
   });
 
   test.describe("load errors", () => {
-    test("shows the overlay and the error on a server error", async ({
+    test("shows the overlay and the error on a server error and recovers on retry", async ({
       page,
       getRoomMembersApiMock,
-    }) => {
-      getRoomMembersApiMock.respondWith(serverError());
-
-      await page.goto("/rooms/abc-def-123#tab=members");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("loading-retry-button")).toContainText(
-        "app.reload",
-      );
-
-      const search = page.getByTestId("room-members-search");
-      const filterLabel = page
-        .getByTestId("filter-dropdown")
-        .locator(".p-select-label");
-      const sortGroup = page.getByTestId("sorting-type-inputgroup");
-      const sortLabel = sortGroup
-        .getByTestId("sorting-type-dropdown")
-        .locator(".p-select-label");
-
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(filterLabel).not.toHaveAttribute("aria-disabled", "true");
-      await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
-      await expect(sortGroup.locator("button")).toBeEnabled();
-      await expect(page.getByTestId("room-members-add-button")).toBeEnabled();
-      await expect(
-        page.getByTestId("room-members-reload-button"),
-      ).toBeEnabled();
-    });
-
-    test("reloads the members after a server error", async ({
-      page,
       roomMembersResponse,
-      getRoomMembersApiMock,
     }) => {
       roomMembersResponse.meta.per_page = 1;
       roomMembersResponse.meta.last_page = 3;
@@ -181,6 +136,32 @@ test.describe("Rooms view members", () => {
         'app.flash.server_error.message_{"message":"Test"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
+
+      await test.step("shows the error state", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.getByTestId("loading-retry-button")).toContainText(
+          "app.reload",
+        );
+
+        const search = page.getByTestId("room-members-search");
+        const filterLabel = page
+          .getByTestId("filter-dropdown")
+          .locator(".p-select-label");
+        const sortGroup = page.getByTestId("sorting-type-inputgroup");
+        const sortLabel = sortGroup
+          .getByTestId("sorting-type-dropdown")
+          .locator(".p-select-label");
+
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
+        await expect(filterLabel).not.toHaveAttribute("aria-disabled", "true");
+        await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
+        await expect(sortGroup.locator("button")).toBeEnabled();
+        await expect(page.getByTestId("room-members-add-button")).toBeEnabled();
+        await expect(
+          page.getByTestId("room-members-reload-button"),
+        ).toBeEnabled();
+      });
 
       getRoomMembersApiMock.respondWithDefault();
 
@@ -214,38 +195,41 @@ test.describe("Rooms view members", () => {
         },
       );
 
-      test("shows the overlay and the error on a server error", async ({
-        page,
-      }) => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        await expect(page.getByTestId("loading-retry-button")).toContainText(
-          "app.reload",
-        );
-
-        const search = page.getByTestId("room-members-search");
-        const filterLabel = page
-          .getByTestId("filter-dropdown")
-          .locator(".p-select-label");
-        const sortGroup = page.getByTestId("sorting-type-inputgroup");
-        const sortLabel = sortGroup
-          .getByTestId("sorting-type-dropdown")
-          .locator(".p-select-label");
-
-        await expect(search.locator("input")).toBeEnabled();
-        await expect(search.locator("button")).toBeEnabled();
-        await expect(filterLabel).not.toHaveAttribute("aria-disabled", "true");
-        await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
-        await expect(sortGroup.locator("button")).toBeEnabled();
-        await expect(page.getByTestId("room-members-add-button")).toBeEnabled();
-        await expect(
-          page.getByTestId("room-members-reload-button"),
-        ).toBeEnabled();
-      });
-
-      test("reloads the first page", async ({
+      test("shows the overlay and the error on a server error and recovers on retry", async ({
         page,
         getRoomMembersApiMock,
       }) => {
+        await test.step("shows the error state", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(page.getByTestId("loading-retry-button")).toContainText(
+            "app.reload",
+          );
+
+          const search = page.getByTestId("room-members-search");
+          const filterLabel = page
+            .getByTestId("filter-dropdown")
+            .locator(".p-select-label");
+          const sortGroup = page.getByTestId("sorting-type-inputgroup");
+          const sortLabel = sortGroup
+            .getByTestId("sorting-type-dropdown")
+            .locator(".p-select-label");
+
+          await expect(search.locator("input")).toBeEnabled();
+          await expect(search.locator("button")).toBeEnabled();
+          await expect(filterLabel).not.toHaveAttribute(
+            "aria-disabled",
+            "true",
+          );
+          await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
+          await expect(sortGroup.locator("button")).toBeEnabled();
+          await expect(
+            page.getByTestId("room-members-add-button"),
+          ).toBeEnabled();
+          await expect(
+            page.getByTestId("room-members-reload-button"),
+          ).toBeEnabled();
+        });
+
         getRoomMembersApiMock.respondWithDefault();
 
         const membersRequest = getRoomMembersApiMock.waitForNextRequest();
@@ -1052,21 +1036,21 @@ test.describe("Rooms view members", () => {
         await expect(item.locator("input")).not.toBeChecked();
       });
 
-      for (const index of [1, 2, 3]) {
-        test(`shows the checkbox and the buttons of member ${index}`, async ({
-          page,
-        }) => {
-          const item = page.getByTestId("room-member-item").nth(index);
+      test("shows the member checkboxes and actions", async ({ page }) => {
+        for (const index of [1, 2, 3]) {
+          await test.step(`shows the checkbox and the buttons of member ${index}`, async () => {
+            const item = page.getByTestId("room-member-item").nth(index);
 
-          await expect(item.locator("input")).toBeEnabled();
-          await expect(
-            item.getByTestId("room-members-edit-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-members-delete-button"),
-          ).toBeVisible();
-        });
-      }
+            await expect(item.locator("input")).toBeEnabled();
+            await expect(
+              item.getByTestId("room-members-edit-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-members-delete-button"),
+            ).toBeVisible();
+          });
+        }
+      });
 
       test("does not select the current user when selecting all members", async ({
         page,
@@ -1142,21 +1126,21 @@ test.describe("Rooms view members", () => {
         ).toHaveCount(0);
       });
 
-      for (const index of [0, 1, 2]) {
-        test(`hides the checkbox and the buttons of member ${index}`, async ({
-          page,
-        }) => {
-          const item = page.getByTestId("room-member-item").nth(index);
+      test("hides member checkboxes and actions", async ({ page }) => {
+        for (const index of [0, 1, 2]) {
+          await test.step(`hides the checkbox and the buttons of member ${index}`, async () => {
+            const item = page.getByTestId("room-member-item").nth(index);
 
-          await expect(item.locator("input")).toHaveCount(0);
-          await expect(
-            item.getByTestId("room-members-edit-button"),
-          ).toHaveCount(0);
-          await expect(
-            item.getByTestId("room-members-delete-button"),
-          ).toHaveCount(0);
-        });
-      }
+            await expect(item.locator("input")).toHaveCount(0);
+            await expect(
+              item.getByTestId("room-members-edit-button"),
+            ).toHaveCount(0);
+            await expect(
+              item.getByTestId("room-members-delete-button"),
+            ).toHaveCount(0);
+          });
+        }
+      });
     });
 
     test.describe("with rooms.manage permission", () => {
@@ -1189,21 +1173,21 @@ test.describe("Rooms view members", () => {
         ).toBeVisible();
       });
 
-      for (const index of [0, 1, 2]) {
-        test(`shows the checkbox and the buttons of member ${index}`, async ({
-          page,
-        }) => {
-          const item = page.getByTestId("room-member-item").nth(index);
+      test("shows the member checkboxes and actions", async ({ page }) => {
+        for (const index of [0, 1, 2]) {
+          await test.step(`shows the checkbox and the buttons of member ${index}`, async () => {
+            const item = page.getByTestId("room-member-item").nth(index);
 
-          await expect(item.locator("input")).toBeEnabled();
-          await expect(
-            item.getByTestId("room-members-edit-button"),
-          ).toBeVisible();
-          await expect(
-            item.getByTestId("room-members-delete-button"),
-          ).toBeVisible();
-        });
-      }
+            await expect(item.locator("input")).toBeEnabled();
+            await expect(
+              item.getByTestId("room-members-edit-button"),
+            ).toBeVisible();
+            await expect(
+              item.getByTestId("room-members-delete-button"),
+            ).toBeVisible();
+          });
+        }
+      });
 
       test("shows the bulk buttons after selecting all members", async ({
         page,

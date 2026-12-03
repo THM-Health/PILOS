@@ -47,7 +47,7 @@ test.describe("Admin server pools index", () => {
   });
 
   test.describe("load server pools", () => {
-    test("loading state", async ({
+    test("shows initial server pools loading state", async ({
       page,
       serverPoolsResponse,
       getServerPoolsApiMock,
@@ -70,107 +70,108 @@ test.describe("Admin server pools index", () => {
       await expect(page.getByTestId("server-pools-add-button")).toHaveCount(0);
       await expect(page.getByTestId("overlay")).toBeVisible();
 
-      const response = getServerPoolsApiMock.waitForNextResponse();
-      getServerPoolsApiMock.release();
-      await response;
+      await getServerPoolsApiMock.release();
 
-      // Check that loading is over
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(
+        page.getByTestId("server-pool-search").locator("input"),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId("server-pool-search").locator("button"),
+      ).toBeEnabled();
+    });
+
+    test("renders the server pool list", async ({ page }) => {
+      await page.goto("/admin/server_pools");
+      const search = page.getByTestId("server-pool-search");
+
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeEnabled();
       await expect(search.locator("button")).toBeEnabled();
       await expect(page.getByTestId("server-pools-add-button")).toHaveCount(0);
       await expect(page.getByTestId("server-pool-item")).toHaveCount(2);
-    });
 
-    test("breadcrumb", async ({ page }) => {
-      await page.goto("/admin/server_pools");
+      await test.step("breadcrumb", async () => {
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.server_pools.index",
+        );
+      });
 
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.server_pools.index",
-      );
-    });
+      await test.step("headers", async () => {
+        const headers = ["app.model_name", "admin.server_pools.server_count"];
+        await expect(page.getByTestId("server-pool-header-cell")).toHaveCount(
+          headers.length,
+        );
+        for (const [index, text] of headers.entries()) {
+          await expect(
+            page.getByTestId("server-pool-header-cell").nth(index),
+          ).toHaveText(text);
+        }
+      });
 
-    test("headers", async ({ page }) => {
-      await page.goto("/admin/server_pools");
+      await test.step("server pools are displayed correctly", async () => {
+        const items = page.getByTestId("server-pool-item");
+        await expect(items).toHaveCount(2);
 
-      const headers = ["app.model_name", "admin.server_pools.server_count"];
-      await expect(page.getByTestId("server-pool-header-cell")).toHaveCount(
-        headers.length,
-      );
-      for (const [index, text] of headers.entries()) {
-        await expect(
-          page.getByTestId("server-pool-header-cell").nth(index),
-        ).toHaveText(text);
-      }
-    });
-
-    test("server pools are displayed correctly", async ({ page }) => {
-      await page.goto("/admin/server_pools");
-
-      const items = page.getByTestId("server-pool-item");
-      await expect(items).toHaveCount(2);
-
-      const expected = [
-        { name: "Test", servers: "2" },
-        { name: "Production", servers: "1" },
-      ];
-      for (const [index, { name, servers }] of expected.entries()) {
-        const cells = items.nth(index).getByTestId("server-pool-item-cell");
-        await expect(cells.nth(0)).toHaveText(name);
-        await expect(cells.nth(1)).toHaveText(servers);
-      }
+        const expected = [
+          { name: "Test", servers: "2" },
+          { name: "Production", servers: "1" },
+        ];
+        for (const [index, { name, servers }] of expected.entries()) {
+          const cells = items.nth(index).getByTestId("server-pool-item-cell");
+          await expect(cells.nth(0)).toHaveText(name);
+          await expect(cells.nth(1)).toHaveText(servers);
+        }
+      });
     });
   });
 
   test.describe("load server pools errors", () => {
-    test("error on initial load", async ({ page, getServerPoolsApiMock }) => {
-      getServerPoolsApiMock.respondWith(serverError());
-
-      await page.goto("/admin/server_pools");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      // Check that overlay is shown and the components are not disabled
-      const search = page.getByTestId("server-pool-search");
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(page.getByTestId("loading-retry-button")).toContainText(
-        "app.reload",
-      );
-    });
-
-    test("reload after error on initial load", async ({
+    test("shows the server pool list error and reloads successfully", async ({
       page,
-      serverPoolsResponse,
       getServerPoolsApiMock,
+      serverPoolsResponse,
     }) => {
-      getServerPoolsApiMock.respondWith(serverError());
-      await page.goto("/admin/server_pools");
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
+      await test.step("error on initial load", async () => {
+        getServerPoolsApiMock.respondWith(serverError());
 
-      getServerPoolsApiMock.respondWithPage({ currentPage: 1, lastPage: 2 });
-      getServerPoolsApiMock.respondWith({
-        json: serverPoolsResponse,
+        await page.goto("/admin/server_pools");
+
+        await expectToastAndClose(page, [
+          'app.flash.server_error.message_{"message":"Test"}',
+          'app.flash.server_error.error_code_{"statusCode":500}',
+        ]);
+
+        // Check that overlay is shown and the components are not disabled
+        const search = page.getByTestId("server-pool-search");
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(search.locator("input")).toBeVisible();
+        await expect(search.locator("button")).toBeVisible();
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
+        await expect(page.getByTestId("loading-retry-button")).toContainText(
+          "app.reload",
+        );
       });
 
-      const request = getServerPoolsApiMock.waitForNextRequest();
-      await page.getByTestId("loading-retry-button").click();
-      await request;
+      await test.step("reload after error on initial load", async () => {
+        getServerPoolsApiMock.respondWithPage({ currentPage: 1, lastPage: 2 });
+        getServerPoolsApiMock.respondWith({
+          json: serverPoolsResponse,
+        });
 
-      await expect(page.getByTestId("overlay")).toBeHidden();
-      await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
-      await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-      await expect(page.getByTestId("server-pool-item")).toContainText("Test");
+        const request = getServerPoolsApiMock.waitForNextRequest();
+        await page.getByTestId("loading-retry-button").click();
+        await request;
+
+        await expect(page.getByTestId("overlay")).toBeHidden();
+        await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
+        await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
+        await expect(page.getByTestId("server-pool-item")).toContainText(
+          "Test",
+        );
+      });
     });
 
     test.describe("error when changing the page", () => {
@@ -186,57 +187,49 @@ test.describe("Admin server pools index", () => {
         );
       });
 
-      test("shows error and overlay", async ({
+      test("shows page change errors and resets to the first page on retry", async ({
         page,
         getServerPoolsApiMock,
-      }) => {
-        getServerPoolsApiMock.respondWith(serverError());
-
-        const request = getServerPoolsApiMock.waitForNextRequest();
-        // there are two paginator components (first one for small devices, second one for larger devices)
-        await page.getByTestId("paginator-next-button").nth(1).click();
-        expect(getRequestQuery(await request).page).toBe("2");
-
-        await expectToastAndClose(page, [
-          'app.flash.server_error.message_{"message":"Test"}',
-          'app.flash.server_error.error_code_{"statusCode":500}',
-        ]);
-
-        const search = page.getByTestId("server-pool-search");
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        await expect(search.locator("input")).toBeVisible();
-        await expect(search.locator("button")).toBeVisible();
-        await expect(search.locator("input")).toBeEnabled();
-        await expect(search.locator("button")).toBeEnabled();
-      });
-
-      test("reload resets to the first page", async ({
-        page,
         serverPoolsResponse,
-        getServerPoolsApiMock,
       }) => {
-        getServerPoolsApiMock.respondWith(serverError());
-        await page.getByTestId("paginator-next-button").nth(1).click();
-        await expectToastAndClose(page, [
-          'app.flash.server_error.message_{"message":"Test"}',
-          'app.flash.server_error.error_code_{"statusCode":500}',
-        ]);
+        await test.step("shows error and overlay", async () => {
+          getServerPoolsApiMock.respondWith(serverError());
 
-        getServerPoolsApiMock.respondWith({
-          json: serverPoolsResponse,
+          const request = getServerPoolsApiMock.waitForNextRequest();
+          // there are two paginator components (first one for small devices, second one for larger devices)
+          await page.getByTestId("paginator-next-button").nth(1).click();
+          expect(getRequestQuery(await request).page).toBe("2");
+
+          await expectToastAndClose(page, [
+            'app.flash.server_error.message_{"message":"Test"}',
+            'app.flash.server_error.error_code_{"statusCode":500}',
+          ]);
+
+          const search = page.getByTestId("server-pool-search");
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(search.locator("input")).toBeVisible();
+          await expect(search.locator("button")).toBeVisible();
+          await expect(search.locator("input")).toBeEnabled();
+          await expect(search.locator("button")).toBeEnabled();
         });
 
-        const request = getServerPoolsApiMock.waitForNextRequest();
-        await page.getByTestId("loading-retry-button").click();
-        expect(getRequestQuery(await request).page).toBe("1");
+        await test.step("reload resets to the first page", async () => {
+          getServerPoolsApiMock.respondWith({
+            json: serverPoolsResponse,
+          });
 
-        await expect(page.getByTestId("overlay")).toBeHidden();
-        await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
-        await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-        await expect(page.getByTestId("server-pool-item")).toContainText(
-          "Test",
-        );
-        await expectActivePage(page, 0);
+          const request = getServerPoolsApiMock.waitForNextRequest();
+          await page.getByTestId("loading-retry-button").click();
+          expect(getRequestQuery(await request).page).toBe("1");
+
+          await expect(page.getByTestId("overlay")).toBeHidden();
+          await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
+          await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
+          await expect(page.getByTestId("server-pool-item")).toContainText(
+            "Test",
+          );
+          await expectActivePage(page, 0);
+        });
       });
 
       test("unauthenticated redirects to login", async ({

@@ -119,7 +119,7 @@ test.describe("Admin users edit", () => {
   });
 
   test.describe("visit edit user page", () => {
-    test("loading state hides buttons and tabs", async ({
+    test("hides buttons and tabs while loading", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -151,15 +151,23 @@ test.describe("Admin users edit", () => {
       }
 
       getUserApiMock.release();
-      await expect(page.getByTestId("base-tab-button")).toBeVisible();
       await expect(page.getByTestId("overlay")).toBeHidden();
+      for (const id of [
+        "base-tab-button",
+        "email-tab-button",
+        "security-tab-button",
+        "others-tab-button",
+        "users-cancel-edit-button",
+        "users-reset-password-button",
+        "user-tab-profile-save-button",
+      ]) {
+        await expect(page.getByTestId(id)).toBeVisible();
+        await expect(page.getByTestId(id)).toBeEnabled();
+      }
     });
 
-    test("buttons and tabs are shown", async ({ page }) => {
+    test("shows buttons, tabs and breadcrumbs", async ({ page }) => {
       await page.goto("/admin/users/2/edit");
-
-      await expect(page.getByTestId("base-tab-button")).toBeVisible();
-      await expect(page.getByTestId("overlay")).toBeHidden();
 
       const cancelButton = page.getByTestId("users-cancel-edit-button");
       await expect(cancelButton).toBeVisible();
@@ -186,10 +194,6 @@ test.describe("Admin users edit", () => {
       ]) {
         await expect(page.getByTestId(id)).toBeVisible();
       }
-    });
-
-    test("breadcrumbs", async ({ page }) => {
-      await page.goto("/admin/users/2/edit");
 
       await expectAdminBreadcrumbs(
         page,

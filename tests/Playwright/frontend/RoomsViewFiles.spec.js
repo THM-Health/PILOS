@@ -38,12 +38,15 @@ test.describe("Rooms view files", () => {
   });
 
   test.describe("load files", () => {
-    test("shows the loading state", async ({
+    test("shows the initial loading state", async ({
       page,
       roomFilesResponse,
       getRoomFilesApiMock,
     }) => {
-      getRoomFilesApiMock.respondWith({ json: roomFilesResponse, hold: true });
+      getRoomFilesApiMock.respondWith({
+        json: roomFilesResponse,
+        hold: true,
+      });
 
       await page.goto("/rooms/abc-def-123");
       await page.locator("#tab-files").click();
@@ -80,71 +83,78 @@ test.describe("Rooms view files", () => {
       await expect(page.getByTestId("room-file-item")).toHaveCount(3);
     });
 
-    for (const [index, file] of [
-      {
-        name: "File1.pdf",
-        date: "Sep 21, 2020, 09:08",
-        download: "rooms.files.download_allowed",
-        useInMeeting: "rooms.files.not_available_in_next_meeting",
-        isStartFile: false,
-        url: "https://example.com/files/File1.pdf?signature=abc123",
-      },
-      {
-        name: "File2.pdf",
-        date: "Sep 21, 2020, 09:08",
-        download: "rooms.files.download_allowed",
-        useInMeeting: "rooms.files.available_in_next_meeting",
-        isStartFile: true,
-        url: "https://example.com/files/File2.pdf?signature=def456",
-      },
-      {
-        name: "File3.pdf",
-        date: "Sep 21, 2020, 09:09",
-        download: "rooms.files.download_not_allowed",
-        useInMeeting: "rooms.files.not_available_in_next_meeting",
-        isStartFile: false,
-        url: "https://example.com/files/File3.pdf?signature=ghi789",
-      },
-    ].entries()) {
-      test(`shows ${file.name}`, async ({ page }) => {
-        await page.goto("/rooms/abc-def-123#tab=files");
+    test("shows file details, availability and download links", async ({
+      page,
+    }) => {
+      await page.goto("/rooms/abc-def-123");
+      await page.locator("#tab-files").click();
+      await expect(page).toHaveURL(/\/rooms\/abc-def-123#tab=files/);
 
-        await expect(page.getByTestId("room-file-item")).toHaveCount(3);
-        const item = page.getByTestId("room-file-item").nth(index);
-        await expect(item).toContainText(file.name);
-        await expect(item).toContainText(file.date);
-        await expect(item).toContainText(file.download);
-        await expect(item).toContainText(file.useInMeeting);
-        await expect(
-          item.getByTestId("room-files-download-button"),
-        ).toBeEnabled();
-        await expect(
-          item.getByTestId("room-files-configure-button"),
-        ).toBeEnabled();
-        await expect(
-          item.getByTestId("room-files-delete-button"),
-        ).toBeEnabled();
+      await expect(page.getByTestId("room-file-item")).toHaveCount(3);
 
-        if (file.isStartFile) {
-          await expect(item).toContainText("rooms.files.start_file");
+      for (const [index, file] of [
+        {
+          name: "File1.pdf",
+          date: "Sep 21, 2020, 09:08",
+          download: "rooms.files.download_allowed",
+          useInMeeting: "rooms.files.not_available_in_next_meeting",
+          isStartFile: false,
+          url: "https://example.com/files/File1.pdf?signature=abc123",
+        },
+        {
+          name: "File2.pdf",
+          date: "Sep 21, 2020, 09:08",
+          download: "rooms.files.download_allowed",
+          useInMeeting: "rooms.files.available_in_next_meeting",
+          isStartFile: true,
+          url: "https://example.com/files/File2.pdf?signature=def456",
+        },
+        {
+          name: "File3.pdf",
+          date: "Sep 21, 2020, 09:09",
+          download: "rooms.files.download_not_allowed",
+          useInMeeting: "rooms.files.not_available_in_next_meeting",
+          isStartFile: false,
+          url: "https://example.com/files/File3.pdf?signature=ghi789",
+        },
+      ].entries()) {
+        await test.step(`shows ${file.name}`, async () => {
+          const item = page.getByTestId("room-file-item").nth(index);
+          await expect(item).toContainText(file.name);
+          await expect(item).toContainText(file.date);
+          await expect(item).toContainText(file.download);
+          await expect(item).toContainText(file.useInMeeting);
           await expect(
-            item.getByTestId("room-files-start-file-button"),
-          ).toHaveCount(0);
-        } else {
-          await expect(item).not.toContainText("rooms.files.start_file");
-          await expect(
-            item.getByTestId("room-files-start-file-button"),
+            item.getByTestId("room-files-download-button"),
           ).toBeEnabled();
-        }
+          await expect(
+            item.getByTestId("room-files-configure-button"),
+          ).toBeEnabled();
+          await expect(
+            item.getByTestId("room-files-delete-button"),
+          ).toBeEnabled();
 
-        const anchor = item.locator(
-          'a[data-test="room-files-download-button"]',
-        );
-        await expect(anchor).toHaveAttribute("href", file.url);
-        await expect(anchor).toHaveAttribute("rel", "opener");
-        await expect(anchor).toHaveAttribute("target", "_blank");
-      });
-    }
+          if (file.isStartFile) {
+            await expect(item).toContainText("rooms.files.start_file");
+            await expect(
+              item.getByTestId("room-files-start-file-button"),
+            ).toHaveCount(0);
+          } else {
+            await expect(item).not.toContainText("rooms.files.start_file");
+            await expect(
+              item.getByTestId("room-files-start-file-button"),
+            ).toBeEnabled();
+          }
+
+          const anchor = item.locator(
+            'a[data-test="room-files-download-button"]',
+          );
+          await expect(anchor).toHaveAttribute("href", file.url);
+          await expect(anchor).toHaveAttribute("rel", "opener");
+          await expect(anchor).toHaveAttribute("target", "_blank");
+        });
+      }
+    });
 
     test("shows the system default presentation", async ({ page }) => {
       await page.goto("/rooms/abc-def-123#tab=files");
@@ -273,41 +283,28 @@ test.describe("Rooms view files", () => {
         await expect(
           item.locator('button[data-test="room-files-delete-button"]'),
         ).toBeDisabled();
-      });
 
-      test("enables the buttons and hides the overlay after reloading", async ({
-        page,
-        roomFilesResponse,
-        getRoomFilesApiMock,
-      }) => {
-        getRoomFilesApiMock.respondWith({
-          json: roomFilesResponse,
-          hold: true,
-        });
-
-        await page.getByTestId("room-files-reload-button").click();
-        await expect(page.getByTestId("overlay")).toBeVisible();
-
-        getRoomFilesApiMock.release();
-
+        await getRoomFilesApiMock.release();
         await expect(page.getByTestId("overlay")).toBeHidden();
 
-        const item = page.getByTestId("room-file-item").first();
-        await expect(
-          item.locator('a[data-test="room-files-download-button"]'),
-        ).toHaveAttribute(
-          "href",
-          "https://example.com/files/File1.pdf?signature=abc123",
-        );
-        await expect(
-          item.getByTestId("room-files-start-file-button"),
-        ).toBeEnabled();
-        await expect(
-          item.getByTestId("room-files-configure-button"),
-        ).toBeEnabled();
-        await expect(
-          item.locator('button[data-test="room-files-delete-button"]'),
-        ).toBeEnabled();
+        await test.step("restores file actions after reloading", async () => {
+          const item = page.getByTestId("room-file-item").first();
+          await expect(
+            item.locator('a[data-test="room-files-download-button"]'),
+          ).toHaveAttribute(
+            "href",
+            "https://example.com/files/File1.pdf?signature=abc123",
+          );
+          await expect(
+            item.getByTestId("room-files-start-file-button"),
+          ).toBeEnabled();
+          await expect(
+            item.getByTestId("room-files-configure-button"),
+          ).toBeEnabled();
+          await expect(
+            item.locator('button[data-test="room-files-delete-button"]'),
+          ).toBeEnabled();
+        });
       });
     });
   });
@@ -347,60 +344,62 @@ test.describe("Rooms view files", () => {
       await expect(page.getByTestId("room-file-system-default")).toHaveCount(0);
     });
 
-    for (const [index, file] of [
-      {
-        name: "File1.pdf",
-        date: "Sep 21, 2020, 09:08",
-        url: "https://example.com/files/File1.pdf?signature=abc123",
-      },
-      {
-        name: "File2.pdf",
-        date: "Sep 21, 2020, 09:08",
-        url: "https://example.com/files/File2.pdf?signature=def456",
-      },
-    ].entries()) {
-      test(`shows ${file.name} with the room auth token in the download link`, async ({
-        page,
-      }) => {
-        await page.goto("/rooms/abc-def-123#accessCode=123456789");
+    test("includes the room auth token in file download links", async ({
+      page,
+    }) => {
+      await page.goto("/rooms/abc-def-123#accessCode=123456789");
+      await expect(page.getByTestId("room-file-item")).toHaveCount(2);
 
-        await expect(page.getByTestId("room-file-item")).toHaveCount(2);
-        const item = page.getByTestId("room-file-item").nth(index);
-        await expect(item).toContainText(file.name);
-        await expect(item).toContainText(file.date);
-        await expect(
-          item.getByTestId("room-files-download-button"),
-        ).toBeEnabled();
-        for (const text of [
-          "rooms.files.download_allowed",
-          "rooms.files.download_not_allowed",
-          "rooms.files.available_in_next_meeting",
-          "rooms.files.not_available_in_next_meeting",
-          "rooms.files.start_file",
-        ]) {
-          await expect(item).not.toContainText(text);
-        }
-        await expect(
-          item.getByTestId("room-files-configure-button"),
-        ).toHaveCount(0);
-        await expect(item.getByTestId("room-files-delete-button")).toHaveCount(
-          0,
-        );
-        await expect(
-          item.getByTestId("room-files-start-file-button"),
-        ).toHaveCount(0);
+      for (const [index, file] of [
+        {
+          name: "File1.pdf",
+          date: "Sep 21, 2020, 09:08",
+          url: "https://example.com/files/File1.pdf?signature=abc123",
+        },
+        {
+          name: "File2.pdf",
+          date: "Sep 21, 2020, 09:08",
+          url: "https://example.com/files/File2.pdf?signature=def456",
+        },
+      ].entries()) {
+        await test.step(`shows ${file.name} with the room auth token in the download link`, async () => {
+          const item = page.getByTestId("room-file-item").nth(index);
+          await expect(item).toContainText(file.name);
+          await expect(item).toContainText(file.date);
+          await expect(
+            item.getByTestId("room-files-download-button"),
+          ).toBeEnabled();
+          for (const text of [
+            "rooms.files.download_allowed",
+            "rooms.files.download_not_allowed",
+            "rooms.files.available_in_next_meeting",
+            "rooms.files.not_available_in_next_meeting",
+            "rooms.files.start_file",
+          ]) {
+            await expect(item).not.toContainText(text);
+          }
+          await expect(
+            item.getByTestId("room-files-configure-button"),
+          ).toHaveCount(0);
+          await expect(
+            item.getByTestId("room-files-delete-button"),
+          ).toHaveCount(0);
+          await expect(
+            item.getByTestId("room-files-start-file-button"),
+          ).toHaveCount(0);
 
-        const anchor = item.locator(
-          'a[data-test="room-files-download-button"]',
-        );
-        await expect(anchor).toHaveAttribute(
-          "href",
-          file.url + "&room_auth_token=roomAuthToken&room_auth_token_type=0",
-        );
-        await expect(anchor).toHaveAttribute("rel", "opener");
-        await expect(anchor).toHaveAttribute("target", "_blank");
-      });
-    }
+          const anchor = item.locator(
+            'a[data-test="room-files-download-button"]',
+          );
+          await expect(anchor).toHaveAttribute(
+            "href",
+            file.url + "&room_auth_token=roomAuthToken&room_auth_token_type=0",
+          );
+          await expect(anchor).toHaveAttribute("rel", "opener");
+          await expect(anchor).toHaveAttribute("target", "_blank");
+        });
+      }
+    });
 
     test("resets the room auth token and shows an error on an invalid token", async ({
       page,
@@ -523,62 +522,65 @@ test.describe("Rooms view files", () => {
         );
       });
 
-      for (const [index, file] of [
-        {
-          name: "File1.pdf",
-          date: "Sep 21, 2020, 03:08",
-          url: "https://example.com/files/File1.pdf?signature=abc123",
-        },
-        {
-          name: "File2.pdf",
-          date: "Sep 21, 2020, 03:08",
-          url: "https://example.com/files/File2.pdf?signature=def456",
-        },
-      ].entries()) {
-        test(`shows ${file.name} with the room auth token in the download link`, async ({
-          page,
-        }) => {
-          await page.goto(
-            "/rooms/abc-def-123#personalizedLink=xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
-          );
+      test("includes the room auth token in file download links", async ({
+        page,
+      }) => {
+        await page.goto(
+          "/rooms/abc-def-123#personalizedLink=xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
+        );
+        await expect(page.getByTestId("room-file-item")).toHaveCount(2);
 
-          await expect(page.getByTestId("room-file-item")).toHaveCount(2);
-          const item = page.getByTestId("room-file-item").nth(index);
-          await expect(item).toContainText(file.name);
-          await expect(item).toContainText(file.date);
-          await expect(
-            item.getByTestId("room-files-download-button"),
-          ).toBeEnabled();
-          for (const text of [
-            "rooms.files.download_allowed",
-            "rooms.files.download_not_allowed",
-            "rooms.files.available_in_next_meeting",
-            "rooms.files.not_available_in_next_meeting",
-            "rooms.files.start_file",
-          ]) {
-            await expect(item).not.toContainText(text);
-          }
-          await expect(
-            item.getByTestId("room-files-configure-button"),
-          ).toHaveCount(0);
-          await expect(
-            item.getByTestId("room-files-delete-button"),
-          ).toHaveCount(0);
-          await expect(
-            item.getByTestId("room-files-start-file-button"),
-          ).toHaveCount(0);
+        for (const [index, file] of [
+          {
+            name: "File1.pdf",
+            date: "Sep 21, 2020, 03:08",
+            url: "https://example.com/files/File1.pdf?signature=abc123",
+          },
+          {
+            name: "File2.pdf",
+            date: "Sep 21, 2020, 03:08",
+            url: "https://example.com/files/File2.pdf?signature=def456",
+          },
+        ].entries()) {
+          await test.step(`shows ${file.name} with the room auth token in the download link`, async () => {
+            const item = page.getByTestId("room-file-item").nth(index);
+            await expect(item).toContainText(file.name);
+            await expect(item).toContainText(file.date);
+            await expect(
+              item.getByTestId("room-files-download-button"),
+            ).toBeEnabled();
+            for (const text of [
+              "rooms.files.download_allowed",
+              "rooms.files.download_not_allowed",
+              "rooms.files.available_in_next_meeting",
+              "rooms.files.not_available_in_next_meeting",
+              "rooms.files.start_file",
+            ]) {
+              await expect(item).not.toContainText(text);
+            }
+            await expect(
+              item.getByTestId("room-files-configure-button"),
+            ).toHaveCount(0);
+            await expect(
+              item.getByTestId("room-files-delete-button"),
+            ).toHaveCount(0);
+            await expect(
+              item.getByTestId("room-files-start-file-button"),
+            ).toHaveCount(0);
 
-          const anchor = item.locator(
-            'a[data-test="room-files-download-button"]',
-          );
-          await expect(anchor).toHaveAttribute(
-            "href",
-            file.url + "&room_auth_token=roomAuthToken&room_auth_token_type=1",
-          );
-          await expect(anchor).toHaveAttribute("rel", "opener");
-          await expect(anchor).toHaveAttribute("target", "_blank");
-        });
-      }
+            const anchor = item.locator(
+              'a[data-test="room-files-download-button"]',
+            );
+            await expect(anchor).toHaveAttribute(
+              "href",
+              file.url +
+                "&room_auth_token=roomAuthToken&room_auth_token_type=1",
+            );
+            await expect(anchor).toHaveAttribute("rel", "opener");
+            await expect(anchor).toHaveAttribute("target", "_blank");
+          });
+        }
+      });
     });
 
     test("shows an error and redirects if the personalized link is invalid", async ({
@@ -636,44 +638,10 @@ test.describe("Rooms view files", () => {
   });
 
   test.describe("load errors", () => {
-    test("shows the overlay and the error on a server error", async ({
+    test("shows the overlay and the error on a server error and recovers on retry", async ({
       page,
       getRoomFilesApiMock,
-    }) => {
-      getRoomFilesApiMock.respondWith(serverError());
-
-      await page.goto("/rooms/abc-def-123#tab=files");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("loading-retry-button")).toContainText(
-        "app.reload",
-      );
-
-      const search = page.getByTestId("room-files-search");
-      const sortGroup = page.getByTestId("sorting-type-inputgroup");
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(
-        page.getByTestId("filter-dropdown").locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
-      await expect(
-        sortGroup
-          .getByTestId("sorting-type-dropdown")
-          .locator(".p-select-label"),
-      ).not.toHaveAttribute("aria-disabled", "true");
-      await expect(sortGroup.locator("button")).toBeEnabled();
-      await expect(page.getByTestId("room-files-reload-button")).toBeEnabled();
-    });
-
-    test("reloads the files after a server error", async ({
-      page,
       roomFilesResponse,
-      getRoomFilesApiMock,
     }) => {
       getRoomFilesApiMock.respondWithOnce(serverError());
 
@@ -682,6 +650,30 @@ test.describe("Rooms view files", () => {
         'app.flash.server_error.message_{"message":"Test"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
+
+      await test.step("shows the error state", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.getByTestId("loading-retry-button")).toContainText(
+          "app.reload",
+        );
+
+        const search = page.getByTestId("room-files-search");
+        const sortGroup = page.getByTestId("sorting-type-inputgroup");
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
+        await expect(
+          page.getByTestId("filter-dropdown").locator(".p-select-label"),
+        ).not.toHaveAttribute("aria-disabled", "true");
+        await expect(
+          sortGroup
+            .getByTestId("sorting-type-dropdown")
+            .locator(".p-select-label"),
+        ).not.toHaveAttribute("aria-disabled", "true");
+        await expect(sortGroup.locator("button")).toBeEnabled();
+        await expect(
+          page.getByTestId("room-files-reload-button"),
+        ).toBeEnabled();
+      });
 
       // The reload is answered with the first of three pages
       roomFilesResponse.meta.per_page = 1;
@@ -717,33 +709,34 @@ test.describe("Rooms view files", () => {
         },
       );
 
-      test("shows the overlay and the error on a server error", async ({
+      test("shows the overlay and the error on a server error and recovers on retry", async ({
         page,
+        getRoomFilesApiMock,
       }) => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        await expect(page.getByTestId("loading-retry-button")).toContainText(
-          "app.reload",
-        );
+        await test.step("shows the error state", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(page.getByTestId("loading-retry-button")).toContainText(
+            "app.reload",
+          );
 
-        const search = page.getByTestId("room-files-search");
-        const sortGroup = page.getByTestId("sorting-type-inputgroup");
-        await expect(search.locator("input")).toBeEnabled();
-        await expect(search.locator("button")).toBeEnabled();
-        await expect(
-          page.getByTestId("filter-dropdown").locator(".p-select-label"),
-        ).not.toHaveAttribute("aria-disabled", "true");
-        await expect(
-          sortGroup
-            .getByTestId("sorting-type-dropdown")
-            .locator(".p-select-label"),
-        ).not.toHaveAttribute("aria-disabled", "true");
-        await expect(sortGroup.locator("button")).toBeEnabled();
-        await expect(
-          page.getByTestId("room-files-reload-button"),
-        ).toBeEnabled();
-      });
+          const search = page.getByTestId("room-files-search");
+          const sortGroup = page.getByTestId("sorting-type-inputgroup");
+          await expect(search.locator("input")).toBeEnabled();
+          await expect(search.locator("button")).toBeEnabled();
+          await expect(
+            page.getByTestId("filter-dropdown").locator(".p-select-label"),
+          ).not.toHaveAttribute("aria-disabled", "true");
+          await expect(
+            sortGroup
+              .getByTestId("sorting-type-dropdown")
+              .locator(".p-select-label"),
+          ).not.toHaveAttribute("aria-disabled", "true");
+          await expect(sortGroup.locator("button")).toBeEnabled();
+          await expect(
+            page.getByTestId("room-files-reload-button"),
+          ).toBeEnabled();
+        });
 
-      test("reloads the first page", async ({ page, getRoomFilesApiMock }) => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         const filesRequest = getRoomFilesApiMock.waitForNextRequest();
         await page.getByTestId("loading-retry-button").click();
@@ -1184,68 +1177,70 @@ test.describe("Rooms view files", () => {
         ).toBeEnabled();
       });
 
-      for (const [index, file] of [
-        {
-          name: "File1.pdf",
-          date: "Sep 21, 2020, 09:08",
-          download: "rooms.files.download_allowed",
-          useInMeeting: "rooms.files.not_available_in_next_meeting",
-          isStartFile: false,
-          url: "https://example.com/files/File1.pdf?signature=abc123",
-        },
-        {
-          name: "File2.pdf",
-          date: "Sep 21, 2020, 09:08",
-          download: "rooms.files.download_allowed",
-          useInMeeting: "rooms.files.available_in_next_meeting",
-          isStartFile: true,
-          url: "https://example.com/files/File2.pdf?signature=def456",
-        },
-        {
-          name: "File3.pdf",
-          date: "Sep 21, 2020, 09:09",
-          download: "rooms.files.download_not_allowed",
-          useInMeeting: "rooms.files.not_available_in_next_meeting",
-          isStartFile: false,
-          url: "https://example.com/files/File3.pdf?signature=ghi789",
-        },
-      ].entries()) {
-        test(`shows ${file.name} with all buttons`, async ({ page }) => {
-          const item = page.getByTestId("room-file-item").nth(index);
-          await expect(item).toContainText(file.name);
-          await expect(item).toContainText(file.date);
-          await expect(item).toContainText(file.download);
-          await expect(item).toContainText(file.useInMeeting);
-          await expect(
-            item.getByTestId("room-files-download-button"),
-          ).toBeEnabled();
-          await expect(
-            item.getByTestId("room-files-configure-button"),
-          ).toBeEnabled();
-          await expect(
-            item.getByTestId("room-files-delete-button"),
-          ).toBeEnabled();
-
-          if (file.isStartFile) {
-            await expect(item).toContainText("rooms.files.start_file");
+      test("shows file details and all actions", async ({ page }) => {
+        for (const [index, file] of [
+          {
+            name: "File1.pdf",
+            date: "Sep 21, 2020, 09:08",
+            download: "rooms.files.download_allowed",
+            useInMeeting: "rooms.files.not_available_in_next_meeting",
+            isStartFile: false,
+            url: "https://example.com/files/File1.pdf?signature=abc123",
+          },
+          {
+            name: "File2.pdf",
+            date: "Sep 21, 2020, 09:08",
+            download: "rooms.files.download_allowed",
+            useInMeeting: "rooms.files.available_in_next_meeting",
+            isStartFile: true,
+            url: "https://example.com/files/File2.pdf?signature=def456",
+          },
+          {
+            name: "File3.pdf",
+            date: "Sep 21, 2020, 09:09",
+            download: "rooms.files.download_not_allowed",
+            useInMeeting: "rooms.files.not_available_in_next_meeting",
+            isStartFile: false,
+            url: "https://example.com/files/File3.pdf?signature=ghi789",
+          },
+        ].entries()) {
+          await test.step(`shows ${file.name} with all buttons`, async () => {
+            const item = page.getByTestId("room-file-item").nth(index);
+            await expect(item).toContainText(file.name);
+            await expect(item).toContainText(file.date);
+            await expect(item).toContainText(file.download);
+            await expect(item).toContainText(file.useInMeeting);
             await expect(
-              item.getByTestId("room-files-start-file-button"),
-            ).toHaveCount(0);
-          } else {
-            await expect(item).not.toContainText("rooms.files.start_file");
-            await expect(
-              item.getByTestId("room-files-start-file-button"),
+              item.getByTestId("room-files-download-button"),
             ).toBeEnabled();
-          }
+            await expect(
+              item.getByTestId("room-files-configure-button"),
+            ).toBeEnabled();
+            await expect(
+              item.getByTestId("room-files-delete-button"),
+            ).toBeEnabled();
 
-          const anchor = item.locator(
-            'a[data-test="room-files-download-button"]',
-          );
-          await expect(anchor).toHaveAttribute("href", file.url);
-          await expect(anchor).toHaveAttribute("rel", "opener");
-          await expect(anchor).toHaveAttribute("target", "_blank");
-        });
-      }
+            if (file.isStartFile) {
+              await expect(item).toContainText("rooms.files.start_file");
+              await expect(
+                item.getByTestId("room-files-start-file-button"),
+              ).toHaveCount(0);
+            } else {
+              await expect(item).not.toContainText("rooms.files.start_file");
+              await expect(
+                item.getByTestId("room-files-start-file-button"),
+              ).toBeEnabled();
+            }
+
+            const anchor = item.locator(
+              'a[data-test="room-files-download-button"]',
+            );
+            await expect(anchor).toHaveAttribute("href", file.url);
+            await expect(anchor).toHaveAttribute("rel", "opener");
+            await expect(anchor).toHaveAttribute("target", "_blank");
+          });
+        }
+      });
     });
 
     test.describe("with rooms.manage permission", () => {
@@ -1295,68 +1290,70 @@ test.describe("Rooms view files", () => {
         ).toBeEnabled();
       });
 
-      for (const [index, file] of [
-        {
-          name: "File1.pdf",
-          date: "Sep 21, 2020, 09:08",
-          download: "rooms.files.download_allowed",
-          useInMeeting: "rooms.files.not_available_in_next_meeting",
-          isStartFile: false,
-          url: "https://example.com/files/File1.pdf?signature=abc123",
-        },
-        {
-          name: "File2.pdf",
-          date: "Sep 21, 2020, 09:08",
-          download: "rooms.files.download_allowed",
-          useInMeeting: "rooms.files.available_in_next_meeting",
-          isStartFile: true,
-          url: "https://example.com/files/File2.pdf?signature=def456",
-        },
-        {
-          name: "File3.pdf",
-          date: "Sep 21, 2020, 09:09",
-          download: "rooms.files.download_not_allowed",
-          useInMeeting: "rooms.files.not_available_in_next_meeting",
-          isStartFile: false,
-          url: "https://example.com/files/File3.pdf?signature=ghi789",
-        },
-      ].entries()) {
-        test(`shows ${file.name} with all buttons`, async ({ page }) => {
-          const item = page.getByTestId("room-file-item").nth(index);
-          await expect(item).toContainText(file.name);
-          await expect(item).toContainText(file.date);
-          await expect(item).toContainText(file.download);
-          await expect(item).toContainText(file.useInMeeting);
-          await expect(
-            item.getByTestId("room-files-download-button"),
-          ).toBeEnabled();
-          await expect(
-            item.getByTestId("room-files-configure-button"),
-          ).toBeEnabled();
-          await expect(
-            item.getByTestId("room-files-delete-button"),
-          ).toBeEnabled();
-
-          if (file.isStartFile) {
-            await expect(item).toContainText("rooms.files.start_file");
+      test("shows file details and all actions", async ({ page }) => {
+        for (const [index, file] of [
+          {
+            name: "File1.pdf",
+            date: "Sep 21, 2020, 09:08",
+            download: "rooms.files.download_allowed",
+            useInMeeting: "rooms.files.not_available_in_next_meeting",
+            isStartFile: false,
+            url: "https://example.com/files/File1.pdf?signature=abc123",
+          },
+          {
+            name: "File2.pdf",
+            date: "Sep 21, 2020, 09:08",
+            download: "rooms.files.download_allowed",
+            useInMeeting: "rooms.files.available_in_next_meeting",
+            isStartFile: true,
+            url: "https://example.com/files/File2.pdf?signature=def456",
+          },
+          {
+            name: "File3.pdf",
+            date: "Sep 21, 2020, 09:09",
+            download: "rooms.files.download_not_allowed",
+            useInMeeting: "rooms.files.not_available_in_next_meeting",
+            isStartFile: false,
+            url: "https://example.com/files/File3.pdf?signature=ghi789",
+          },
+        ].entries()) {
+          await test.step(`shows ${file.name} with all buttons`, async () => {
+            const item = page.getByTestId("room-file-item").nth(index);
+            await expect(item).toContainText(file.name);
+            await expect(item).toContainText(file.date);
+            await expect(item).toContainText(file.download);
+            await expect(item).toContainText(file.useInMeeting);
             await expect(
-              item.getByTestId("room-files-start-file-button"),
-            ).toHaveCount(0);
-          } else {
-            await expect(item).not.toContainText("rooms.files.start_file");
-            await expect(
-              item.getByTestId("room-files-start-file-button"),
+              item.getByTestId("room-files-download-button"),
             ).toBeEnabled();
-          }
+            await expect(
+              item.getByTestId("room-files-configure-button"),
+            ).toBeEnabled();
+            await expect(
+              item.getByTestId("room-files-delete-button"),
+            ).toBeEnabled();
 
-          const anchor = item.locator(
-            'a[data-test="room-files-download-button"]',
-          );
-          await expect(anchor).toHaveAttribute("href", file.url);
-          await expect(anchor).toHaveAttribute("rel", "opener");
-          await expect(anchor).toHaveAttribute("target", "_blank");
-        });
-      }
+            if (file.isStartFile) {
+              await expect(item).toContainText("rooms.files.start_file");
+              await expect(
+                item.getByTestId("room-files-start-file-button"),
+              ).toHaveCount(0);
+            } else {
+              await expect(item).not.toContainText("rooms.files.start_file");
+              await expect(
+                item.getByTestId("room-files-start-file-button"),
+              ).toBeEnabled();
+            }
+
+            const anchor = item.locator(
+              'a[data-test="room-files-download-button"]',
+            );
+            await expect(anchor).toHaveAttribute("href", file.url);
+            await expect(anchor).toHaveAttribute("rel", "opener");
+            await expect(anchor).toHaveAttribute("target", "_blank");
+          });
+        }
+      });
     });
   });
 

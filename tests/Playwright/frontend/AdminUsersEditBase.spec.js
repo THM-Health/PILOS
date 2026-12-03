@@ -40,7 +40,7 @@ test.describe("Admin users edit base", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("view base data", async ({ page }) => {
+  test("shows base data", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
 
     await expect(page.getByTestId("base-tab-button")).toContainText(
@@ -78,7 +78,7 @@ test.describe("Admin users edit base", () => {
     await expect(authenticator.locator("#authenticator")).toBeDisabled();
   });
 
-  test("view profile image", async ({ page }) => {
+  test("shows profile image controls", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
 
     const imageField = page.getByTestId("profile-image-field");
@@ -309,7 +309,7 @@ test.describe("Admin users edit base", () => {
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
     });
 
-    test("loading state while saving", async ({
+    test("disables the form, sends changes and redirects to the view page", async ({
       page,
       userResponse,
       baseURL,
@@ -360,26 +360,6 @@ test.describe("Admin users edit base", () => {
 
       postUserApiMock.release();
       await expect(page).toHaveURL(/\/admin\/users\/2#tab=base/);
-    });
-
-    test("sends the changes and redirects to the view page", async ({
-      page,
-      userResponse,
-      baseURL,
-    }) => {
-      Object.assign(userResponse.data, {
-        firstname: "Juan",
-        lastname: "Walter",
-        user_locale: "de",
-        timezone: "Europe/Berlin",
-        image: baseURL + "/test.jpg",
-        updated_at: "2024-09-13T14:22:26.000000Z",
-      });
-      const postUserApiMock = await mockApiRequest(page, "POST", "users/2", {
-        json: userResponse,
-      });
-
-      await page.getByTestId("user-tab-profile-save-button").click();
 
       const requestFormData = await getRequestFormData(
         await postUserApiMock.waitForRequest(),
@@ -734,27 +714,41 @@ test.describe("Admin users edit base", () => {
     }
   });
 
+  test("disables timezone selection and saving while loading", async ({
+    page,
+    timezonesResponse,
+    getTimezonesApiMock,
+  }) => {
+    getTimezonesApiMock.respondWith({ json: timezonesResponse, hold: true });
+    await page.goto("/admin/users/2/edit");
+    await expect(
+      page.getByTestId("user-tab-profile-save-button"),
+    ).toBeDisabled();
+    await expect(
+      page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+    ).toHaveAttribute("aria-disabled", "true");
+
+    getTimezonesApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(
+      page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+    ).not.toHaveAttribute("aria-disabled", "true");
+    await expect(
+      page.getByTestId("user-tab-profile-save-button"),
+    ).toBeEnabled();
+  });
+
   test.describe("load timezones error", () => {
-    test("loading state and server error (500)", async ({
+    test("shows timezone errors and recovers on retry", async ({
       page,
       getTimezonesApiMock,
     }) => {
-      const getTimezonesRequestsAfterChange = getTimezonesApiMock.respondWith(
-        serverError({ hold: true }),
-      );
+      getTimezonesApiMock.respondWith(serverError());
 
       await page.goto("/admin/users/2/edit");
-      await getTimezonesRequestsAfterChange.waitForRequest();
-
-      await expect(
-        page.getByTestId("user-tab-profile-save-button"),
-      ).toBeDisabled();
       const label = page
         .getByTestId("timezone-dropdown")
         .locator(".p-select-label");
-      await expect(label).toHaveAttribute("aria-disabled", "true");
-
-      getTimezonesApiMock.release();
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',
@@ -765,16 +759,6 @@ test.describe("Admin users edit base", () => {
         "admin.users.timezone",
       );
       await expect(label).toHaveAttribute("aria-disabled", "true");
-    });
-
-    test("reload timezones", async ({ page, getTimezonesApiMock }) => {
-      getTimezonesApiMock.respondWith(serverError());
-
-      await page.goto("/admin/users/2/edit");
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
 
       getTimezonesApiMock.respondWith({
         path: "tests/Playwright/fixtures/timezones.json",

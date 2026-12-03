@@ -32,7 +32,10 @@ test.describe("Admin room types index", () => {
   });
 
   test.describe("load room types", () => {
-    test("loading state", async ({ page, getRoomTypesApiMock }) => {
+    test("shows initial room types loading state", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
       getRoomTypesApiMock.respondWith({
         json: getRoomTypesApiMock.json,
         hold: true,
@@ -52,9 +55,20 @@ test.describe("Admin room types index", () => {
       await expect(page.getByTestId("room-types-add-button")).toHaveCount(0);
       await expect(page.getByTestId("overlay")).toBeVisible();
 
-      const response = getRoomTypesApiMock.waitForNextResponse();
-      getRoomTypesApiMock.release();
-      await response;
+      await getRoomTypesApiMock.release();
+
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(
+        page.getByTestId("room-type-search").locator("input"),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId("room-type-search").locator("button"),
+      ).toBeEnabled();
+    });
+
+    test("renders the room type list", async ({ page }) => {
+      await page.goto("/admin/room_types");
+      const search = page.getByTestId("room-type-search");
 
       // Check that loading is over
       await expect(page.getByTestId("overlay")).toBeHidden();
@@ -62,29 +76,28 @@ test.describe("Admin room types index", () => {
       await expect(search.locator("button")).toBeEnabled();
       await expect(page.getByTestId("room-types-add-button")).toHaveCount(0);
       await expect(page.getByTestId("room-type-item")).toHaveCount(2);
-    });
 
-    test("breadcrumb", async ({ page }) => {
-      await page.goto("/admin/room_types");
+      await test.step("breadcrumb", async () => {
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.room_types.index",
+        );
+      });
 
-      await expectAdminBreadcrumbs(page, "admin.breadcrumbs.room_types.index");
-    });
+      await test.step("table headers and room types", async () => {
+        const headers = page.getByTestId("room-type-header-cell");
+        await expect(headers).toHaveCount(1);
+        await expect(headers.nth(0)).toHaveText("app.model_name");
 
-    test("table headers and room types", async ({ page }) => {
-      await page.goto("/admin/room_types");
-
-      const headers = page.getByTestId("room-type-header-cell");
-      await expect(headers).toHaveCount(1);
-      await expect(headers.nth(0)).toHaveText("app.model_name");
-
-      const items = page.getByTestId("room-type-item");
-      await expect(items).toContainText(["Exam", "Lecture"]);
-      await expect(
-        items.nth(0).getByTestId("room-type-item-cell").nth(0),
-      ).toHaveText("Exam");
-      await expect(
-        items.nth(1).getByTestId("room-type-item-cell").nth(0),
-      ).toHaveText("Lecture");
+        const items = page.getByTestId("room-type-item");
+        await expect(items).toContainText(["Exam", "Lecture"]);
+        await expect(
+          items.nth(0).getByTestId("room-type-item-cell").nth(0),
+        ).toHaveText("Exam");
+        await expect(
+          items.nth(1).getByTestId("room-type-item-cell").nth(0),
+        ).toHaveText("Lecture");
+      });
     });
 
     test("no data", async ({ page, getRoomTypesApiMock }) => {
@@ -98,56 +111,51 @@ test.describe("Admin room types index", () => {
   });
 
   test.describe("load room types errors", () => {
-    test("server error shows toast and overlay", async ({
+    test("shows the room type error and reloads successfully", async ({
       page,
       getRoomTypesApiMock,
     }) => {
-      getRoomTypesApiMock.respondWith(serverError());
+      await test.step("server error shows toast and overlay", async () => {
+        getRoomTypesApiMock.respondWith(serverError());
 
-      await page.goto("/admin/room_types");
+        await page.goto("/admin/room_types");
 
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
+        await expectToastAndClose(page, [
+          'app.flash.server_error.message_{"message":"Test"}',
+          'app.flash.server_error.error_code_{"statusCode":500}',
+        ]);
 
-      // Check that overlay is shown and the components are not disabled
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      const search = page.getByTestId("room-type-search");
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
+        // Check that overlay is shown and the components are not disabled
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        const search = page.getByTestId("room-type-search");
+        await expect(search.locator("input")).toBeVisible();
+        await expect(search.locator("button")).toBeVisible();
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
 
-      const retryButton = page.getByTestId("loading-retry-button");
-      await expect(retryButton).toBeVisible();
-      await expect(retryButton).toHaveText("app.reload");
-    });
-
-    test("reload after error", async ({ page, getRoomTypesApiMock }) => {
-      getRoomTypesApiMock.respondWith(serverError());
-      await page.goto("/admin/room_types");
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      getRoomTypesApiMock.respondWith({
-        json: getRoomTypesApiMock.json,
+        const retryButton = page.getByTestId("loading-retry-button");
+        await expect(retryButton).toBeVisible();
+        await expect(retryButton).toHaveText("app.reload");
       });
 
-      const request = getRoomTypesApiMock.waitForNextRequest();
-      await page.getByTestId("loading-retry-button").click();
-      await request;
+      await test.step("reload after error", async () => {
+        getRoomTypesApiMock.respondWith({
+          json: getRoomTypesApiMock.json,
+        });
 
-      // Check that overlay is not shown anymore
-      await expect(page.getByTestId("overlay")).toBeHidden();
-      await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
+        const request = getRoomTypesApiMock.waitForNextRequest();
+        await page.getByTestId("loading-retry-button").click();
+        await request;
 
-      await expect(page.getByTestId("room-type-item")).toContainText([
-        "Exam",
-        "Lecture",
-      ]);
+        // Check that overlay is not shown anymore
+        await expect(page.getByTestId("overlay")).toBeHidden();
+        await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
+
+        await expect(page.getByTestId("room-type-item")).toContainText([
+          "Exam",
+          "Lecture",
+        ]);
+      });
     });
 
     test("unauthenticated redirects to login", async ({
@@ -399,71 +407,66 @@ test.describe("Admin room types index", () => {
       },
     );
 
-    test("components are disabled while reloading", async ({
+    test("disables controls during reload and enables them after loading", async ({
       page,
       getRoomTypesApiMock,
     }) => {
-      getRoomTypesApiMock.respondWith({
-        json: getRoomTypesApiMock.json,
-        hold: true,
+      await test.step("disables controls during reload", async () => {
+        getRoomTypesApiMock.respondWith({
+          json: getRoomTypesApiMock.json,
+          hold: true,
+        });
+
+        await page
+          .getByTestId("room-types-delete-dialog")
+          .getByTestId("dialog-continue-button")
+          .click();
+
+        await deleteRoomTypeApiMock.waitForRequest();
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        const search = page.getByTestId("room-type-search");
+        await expect(search.locator("input")).toBeVisible();
+        await expect(search.locator("button")).toBeVisible();
+        await expect(search.locator("input")).toBeDisabled();
+        await expect(search.locator("button")).toBeDisabled();
+        await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
+
+        const item = page.getByTestId("room-type-item").nth(0);
+        await expect(
+          item.locator('button[data-test="room-types-view-button"]'),
+        ).toBeDisabled();
+        await expect(
+          item.locator('button[data-test="room-types-edit-button"]'),
+        ).toBeDisabled();
+        await expect(
+          item.getByTestId("room-types-delete-button"),
+        ).toBeDisabled();
+
+        getRoomTypesApiMock.release();
+
+        await expect(page.getByTestId("overlay")).toBeHidden();
       });
 
-      await page
-        .getByTestId("room-types-delete-dialog")
-        .getByTestId("dialog-continue-button")
-        .click();
+      await test.step("enables controls after reload", async () => {
+        await expect(page.getByTestId("overlay")).toBeHidden();
+        const search = page.getByTestId("room-type-search");
+        await expect(search.locator("input")).toBeVisible();
+        await expect(search.locator("button")).toBeVisible();
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
+        await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
 
-      await deleteRoomTypeApiMock.waitForRequest();
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      const search = page.getByTestId("room-type-search");
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("input")).toBeDisabled();
-      await expect(search.locator("button")).toBeDisabled();
-      await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
-
-      const item = page.getByTestId("room-type-item").nth(0);
-      await expect(
-        item.locator('button[data-test="room-types-view-button"]'),
-      ).toBeDisabled();
-      await expect(
-        item.locator('button[data-test="room-types-edit-button"]'),
-      ).toBeDisabled();
-      await expect(item.getByTestId("room-types-delete-button")).toBeDisabled();
-
-      getRoomTypesApiMock.release();
-
-      await expect(page.getByTestId("overlay")).toBeHidden();
-    });
-
-    test("components are enabled after reloading", async ({
-      page,
-      getRoomTypesApiMock,
-    }) => {
-      const reloadRequest = getRoomTypesApiMock.waitForNextResponse();
-      await page
-        .getByTestId("room-types-delete-dialog")
-        .getByTestId("dialog-continue-button")
-        .click();
-      await reloadRequest;
-      await deleteRoomTypeApiMock.waitForRequest();
-
-      await expect(page.getByTestId("overlay")).toBeHidden();
-      const search = page.getByTestId("room-type-search");
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
-
-      const item = page.getByTestId("room-type-item").nth(0);
-      await expect(
-        item.locator('a[data-test="room-types-view-button"]'),
-      ).toHaveAttribute("href", "/admin/room_types/3");
-      await expect(
-        item.locator('a[data-test="room-types-edit-button"]'),
-      ).toHaveAttribute("href", "/admin/room_types/3/edit");
-      await expect(item.getByTestId("room-types-delete-button")).toBeEnabled();
+        const item = page.getByTestId("room-type-item").nth(0);
+        await expect(
+          item.locator('a[data-test="room-types-view-button"]'),
+        ).toHaveAttribute("href", "/admin/room_types/3");
+        await expect(
+          item.locator('a[data-test="room-types-edit-button"]'),
+        ).toHaveAttribute("href", "/admin/room_types/3/edit");
+        await expect(
+          item.getByTestId("room-types-delete-button"),
+        ).toBeEnabled();
+      });
     });
   });
 });

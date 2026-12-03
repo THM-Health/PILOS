@@ -62,7 +62,7 @@ test.describe("Admin users index user actions", () => {
       await expect(page.getByTestId("user-item")).toHaveCount(4);
     });
 
-    test("confirm deletes the user and reloads the list", async ({
+    test("deletes the user, reloads the list and opens the dialog for another user", async ({
       page,
       usersResponse,
       getUsersApiMock,
@@ -103,24 +103,6 @@ test.describe("Admin users index user actions", () => {
       // Check that user was deleted and the dialog is closed
       await expect(page.getByTestId("user-item")).toHaveCount(3);
       await expect(page.getByTestId("users-delete-dialog")).toHaveCount(0);
-    });
-
-    test("dialog of another user shows its name after a delete", async ({
-      page,
-      usersResponse,
-    }) => {
-      await mockApiRequest(page, "DELETE", "users/3", { status: 204 });
-      usersResponse.data = usersResponse.data.filter((user) => user.id !== 3);
-      Object.assign(usersResponse.meta, {
-        to: 3,
-        total: 3,
-        total_no_filter: 3,
-      });
-
-      await page.getByTestId("dialog-continue-button").click();
-      await expect(page.getByTestId("user-item")).toHaveCount(3);
-      await expect(page.getByTestId("users-delete-dialog")).toHaveCount(0);
-
       await page
         .getByTestId("user-item")
         .nth(1)
@@ -155,7 +137,7 @@ test.describe("Admin users index user actions", () => {
       ]);
     });
 
-    test("user not found (404) reloads the list and closes the dialog", async ({
+    test("reloads after a missing user and opens the dialog for another user", async ({
       page,
       usersResponse,
       getUsersApiMock,
@@ -186,29 +168,6 @@ test.describe("Admin users index user actions", () => {
 
       // Check that user is not in list anymore
       await expect(page.getByTestId("user-item")).toHaveCount(3);
-    });
-
-    test("the dialog can be opened for another user after a 404", async ({
-      page,
-      usersResponse,
-    }) => {
-      usersResponse.data = usersResponse.data.filter((user) => user.id !== 3);
-      Object.assign(usersResponse.meta, {
-        to: 3,
-        total: 3,
-        total_no_filter: 3,
-      });
-      await mockApiRequest(
-        page,
-        "DELETE",
-        "users/3",
-        modelNotFound("user", [3]),
-      );
-
-      await page.getByTestId("dialog-continue-button").click();
-      await expectToastAndClose(page, "app.flash.model_not_found.title_");
-      await expect(page.getByTestId("user-item")).toHaveCount(3);
-
       await page
         .getByTestId("user-item")
         .nth(1)
@@ -253,15 +212,15 @@ test.describe("Admin users index user actions", () => {
       ).toBeVisible();
     });
 
-    test("dialog shows the user name", async ({ page }) => {
+    test("shows the user and resets the password on confirmation", async ({
+      page,
+    }) => {
       const dialog = page.getByTestId("users-reset-password-dialog");
       await expect(dialog).toContainText("admin.users.reset_password.title");
       await expect(dialog).toContainText(
         'admin.users.reset_password.confirm_{"firstname":"Laura","lastname":"Rivera"}',
       );
-    });
 
-    test("confirm resets the password", async ({ page }) => {
       const postUserResetPasswordApiMock = await mockApiRequest(
         page,
         "POST",

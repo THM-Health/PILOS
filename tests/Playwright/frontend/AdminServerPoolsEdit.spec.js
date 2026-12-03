@@ -58,12 +58,15 @@ test.describe("Admin server pools edit", () => {
     await expect(page.locator("h1")).toContainText("home.title");
   });
 
-  test("shows loading state while the server pool is loading", async ({
+  test("shows initial server pool loading state", async ({
     page,
     serverPoolResponse,
     getServerPoolApiMock,
   }) => {
-    getServerPoolApiMock.respondWith({ hold: true, json: serverPoolResponse });
+    getServerPoolApiMock.respondWith({
+      hold: true,
+      json: serverPoolResponse,
+    });
 
     await page.goto("/admin/server_pools/1/edit");
     await expect(
@@ -78,15 +81,18 @@ test.describe("Admin server pools edit", () => {
     await expect(page.getByTestId("server-pools-delete-button")).toHaveCount(0);
     await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
 
-    getServerPoolApiMock.release();
+    await getServerPoolApiMock.release();
 
-    await expect(page.locator("#name")).toHaveValue("Test");
     await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("server-pools-save-button")).toBeEnabled();
   });
 
-  test("shows buttons and breadcrumbs", async ({ page }) => {
+  test("shows buttons and breadcrumbs for the loaded server pool", async ({
+    page,
+  }) => {
     await page.goto("/admin/server_pools/1/edit");
 
+    await expect(page.locator("#name")).toHaveValue("Test");
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("server-pools-save-button")).toBeEnabled();
 
@@ -296,6 +302,8 @@ test.describe("Admin server pools edit", () => {
 
     await page.goto("/admin/server_pools/1/edit");
 
+    await expect(page.getByTestId("overlay")).toBeHidden();
+
     await page.locator("#name").fill("Server Pool 1");
     await page.locator("#description").fill("Server Pool 1 description");
 
@@ -322,6 +330,7 @@ test.describe("Admin server pools edit", () => {
       "PUT",
       "serverPools/1",
       {
+        hold: true,
         json: serverPoolResponse,
       },
     );
@@ -333,46 +342,6 @@ test.describe("Admin server pools edit", () => {
       ...serverPoolResponse.data,
       servers: [1, 3, 4],
     });
-
-    await expect(page).toHaveURL(/\/admin\/server_pools\/1$/);
-    await expectAdminBreadcrumbs(
-      page,
-      "admin.breadcrumbs.server_pools.index",
-      'admin.breadcrumbs.server_pools.view_{"name":"Server Pool 1"}',
-    );
-  });
-
-  test("shows loading state while saving", async ({
-    page,
-    serverPoolResponse,
-    getServersApiMock,
-  }) => {
-    getServersApiMock.respondWithPage({
-      currentPage: 1,
-      lastPage: 2,
-      perPage: 2,
-    });
-
-    await page.goto("/admin/server_pools/1/edit");
-    await expect(page.getByTestId("overlay")).toBeHidden();
-
-    serverPoolResponse.data.name = "Server Pool 1";
-    serverPoolResponse.data.description = "Server Pool 1 description";
-    serverPoolResponse.data.servers = serverPoolResponse.data.servers.slice(
-      0,
-      1,
-    );
-    const putServerPoolApiMock = await mockApiRequest(
-      page,
-      "PUT",
-      "serverPools/1",
-      {
-        hold: true,
-        json: serverPoolResponse,
-      },
-    );
-
-    await page.getByTestId("server-pools-save-button").click();
 
     await expect(page.getByTestId("overlay")).toBeVisible();
     await expect(page.locator("#name")).toBeDisabled();
@@ -389,6 +358,11 @@ test.describe("Admin server pools edit", () => {
     putServerPoolApiMock.release();
 
     await expect(page).toHaveURL(/\/admin\/server_pools\/1$/);
+    await expectAdminBreadcrumbs(
+      page,
+      "admin.breadcrumbs.server_pools.index",
+      'admin.breadcrumbs.server_pools.view_{"name":"Server Pool 1"}',
+    );
   });
 
   test.describe("save changes errors", () => {
@@ -518,36 +492,43 @@ test.describe("Admin server pools edit", () => {
         await page.getByTestId("server-pools-save-button").click();
       });
 
-      test("shows stale dialog", async ({ page }) => {
-        const dialog = page.getByTestId("stale-server-pool-dialog");
-        await expect(dialog).toBeVisible();
-        await expect(dialog).toContainText("app.errors.stale_error");
-        await expect(dialog).toContainText(
-          'app.errors.stale_model_{"model":"app.model.server_pool"}',
-        );
-        await expect(
-          dialog.getByTestId("stale-dialog-reject-button"),
-        ).toHaveText("app.reload");
-        await expect(
-          dialog.getByTestId("stale-dialog-accept-button"),
-        ).toHaveText("app.overwrite");
-      });
+      test("shows the stale server pool dialog and reloads the current values", async ({
+        page,
+        serverSelect,
+      }) => {
+        await test.step("shows stale dialog", async () => {
+          const dialog = page.getByTestId("stale-server-pool-dialog");
+          await expect(dialog).toBeVisible();
+          await expect(dialog).toContainText("app.errors.stale_error");
+          await expect(dialog).toContainText(
+            'app.errors.stale_model_{"model":"app.model.server_pool"}',
+          );
+          await expect(
+            dialog.getByTestId("stale-dialog-reject-button"),
+          ).toHaveText("app.reload");
+          await expect(
+            dialog.getByTestId("stale-dialog-accept-button"),
+          ).toHaveText("app.overwrite");
+        });
 
-      test("reload shows the new data", async ({ page, serverSelect }) => {
-        await page.getByTestId("stale-dialog-reject-button").click();
+        await test.step("reload shows the new data", async () => {
+          await page.getByTestId("stale-dialog-reject-button").click();
 
-        await expect(page.getByTestId("stale-server-pool-dialog")).toBeHidden();
-        await expectAdminBreadcrumbs(
-          page,
-          "admin.breadcrumbs.server_pools.index",
-          'admin.breadcrumbs.server_pools.edit_{"name":"Server Pool 1"}',
-        );
-        await expect(page.locator("#name")).toHaveValue("Server Pool 1");
-        await expect(page.locator("#description")).toHaveValue(
-          "Server Pool 1 description",
-        );
-        await expect(serverSelect.chips).toContainText(["Server 01"]);
-        await expect(serverSelect.visibleRemoveButtons).toHaveCount(1);
+          await expect(
+            page.getByTestId("stale-server-pool-dialog"),
+          ).toBeHidden();
+          await expectAdminBreadcrumbs(
+            page,
+            "admin.breadcrumbs.server_pools.index",
+            'admin.breadcrumbs.server_pools.edit_{"name":"Server Pool 1"}',
+          );
+          await expect(page.locator("#name")).toHaveValue("Server Pool 1");
+          await expect(page.locator("#description")).toHaveValue(
+            "Server Pool 1 description",
+          );
+          await expect(serverSelect.chips).toContainText(["Server 01"]);
+          await expect(serverSelect.visibleRemoveButtons).toHaveCount(1);
+        });
       });
 
       test("reload and a second stale error shows the dialog again", async ({
@@ -727,6 +708,32 @@ test.describe("Admin server pools edit", () => {
     });
   });
 
+  test("shows initial servers loading state", async ({
+    page,
+    serversResponse,
+    serverSelect,
+    getServersApiMock,
+  }) => {
+    getServersApiMock.respondWithPage({
+      currentPage: 1,
+      lastPage: 2,
+      perPage: 2,
+    });
+    getServersApiMock.respondWith({ json: serversResponse, hold: true });
+
+    await page.goto("/admin/server_pools/1/edit");
+
+    await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
+    await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
+
+    await getServersApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("server-pools-save-button")).toBeEnabled();
+    await expect(serverSelect.dropdown).not.toHaveClass(
+      /multiselect--disabled/,
+    );
+  });
+
   test.describe("load servers errors", () => {
     test("500 error disables the form until the servers are reloaded", async ({
       page,
@@ -739,14 +746,9 @@ test.describe("Admin server pools edit", () => {
         lastPage: 2,
         perPage: 2,
       });
-      getServersApiMock.respondWith(serverError({ hold: true }));
+      getServersApiMock.respondWith(serverError());
 
       await page.goto("/admin/server_pools/1/edit");
-
-      await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
-      await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
-
-      getServersApiMock.release();
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',

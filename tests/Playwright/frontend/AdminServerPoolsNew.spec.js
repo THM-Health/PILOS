@@ -158,6 +158,8 @@ test.describe("Admin server pools new", () => {
       createdServerPoolResponse,
       serverSelect,
     }) => {
+      await expect(page.getByTestId("overlay")).toBeHidden();
+
       await page.locator("#name").fill("Server Pool 1");
       await page.locator("#description").fill("Server Pool 1 description");
 
@@ -175,6 +177,7 @@ test.describe("Admin server pools new", () => {
         "serverPools",
         {
           status: 201,
+          hold: true,
           json: createdServerPoolResponse,
         },
       );
@@ -187,30 +190,6 @@ test.describe("Admin server pools new", () => {
         description: "Server Pool 1 description",
         servers: [2],
       });
-
-      await expect(page).toHaveURL(/\/admin\/server_pools\/20$/);
-      await expect(page.getByTestId("overlay")).toBeHidden();
-    });
-
-    test("shows loading state while saving", async ({
-      page,
-      createdServerPoolResponse,
-    }) => {
-      await expect(page.getByTestId("overlay")).toBeHidden();
-
-      await page.locator("#name").fill("Server Pool 1");
-      const postServerPoolsApiMock = await mockApiRequest(
-        page,
-        "POST",
-        "serverPools",
-        {
-          status: 201,
-          json: createdServerPoolResponse,
-          hold: true,
-        },
-      );
-
-      await page.getByTestId("server-pools-save-button").click();
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(page.locator("#name")).toBeDisabled();
@@ -239,7 +218,15 @@ test.describe("Admin server pools new", () => {
       await expect(serverSelect.content).toBeVisible();
     });
 
-    test("shows the options of the first page", async ({ serverSelect }) => {
+    test("shows the options of the first page", async ({
+      page,
+      serverSelect,
+    }) => {
+      await expect(serverSelect.dropdown).not.toHaveClass(
+        /multiselect--disabled/,
+      );
+      await expect(page.getByTestId("server-pools-save-button")).toBeEnabled();
+
       await expect(serverSelect.previousPageButton).toContainText(
         "app.previous_page",
       );
@@ -462,36 +449,37 @@ test.describe("Admin server pools new", () => {
     });
   });
 
-  test.describe("load servers errors", () => {
-    test("shows loading state while loading servers", async ({
-      page,
-      serversResponse,
-      serverSelect,
-      getServersApiMock,
-    }) => {
-      getServersApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 2,
-        perPage: 2,
-      });
-      getServersApiMock.respondWith({
-        json: serversResponse,
-        hold: true,
-      });
-
-      await page.goto("/admin/server_pools/new");
-
-      await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
-      await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
-
-      getServersApiMock.release();
-
-      await expect(serverSelect.dropdown).not.toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.getByTestId("server-pools-save-button")).toBeEnabled();
+  test("shows initial servers loading state", async ({
+    page,
+    serversResponse,
+    serverSelect,
+    getServersApiMock,
+  }) => {
+    getServersApiMock.respondWithPage({
+      currentPage: 1,
+      lastPage: 2,
+      perPage: 2,
+    });
+    getServersApiMock.respondWith({
+      json: serversResponse,
+      hold: true,
     });
 
+    await page.goto("/admin/server_pools/new");
+
+    await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
+    await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
+
+    await getServersApiMock.release();
+
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("server-pools-save-button")).toBeEnabled();
+    await expect(page.getByTestId("server-dropdown")).not.toHaveClass(
+      /multiselect--disabled/,
+    );
+  });
+
+  test.describe("load servers errors", () => {
     test.describe("500 error when loading", () => {
       test.beforeEach(async ({ page, getServersApiMock }) => {
         getServersApiMock.respondWith(serverError());
@@ -502,44 +490,46 @@ test.describe("Admin server pools new", () => {
         ]);
       });
 
-      test("keeps the form disabled", async ({ page, serverSelect }) => {
-        await expect(serverSelect.reloadButton).toBeVisible();
-        await expect(serverSelect.dropdown).toHaveClass(
-          /multiselect--disabled/,
-        );
-        await expect(
-          page.getByTestId("server-pools-save-button"),
-        ).toBeDisabled();
-      });
-
-      test("reload servers without errors", async ({
+      test("keeps the form disabled on error and reloads the servers", async ({
         page,
-        serversResponse,
         serverSelect,
+        serversResponse,
         getServersApiMock,
       }) => {
-        getServersApiMock.respondWithPage({
-          currentPage: 1,
-          lastPage: 2,
-          perPage: 2,
+        await test.step("keeps the form disabled", async () => {
+          await expect(serverSelect.reloadButton).toBeVisible();
+          await expect(serverSelect.dropdown).toHaveClass(
+            /multiselect--disabled/,
+          );
+          await expect(
+            page.getByTestId("server-pools-save-button"),
+          ).toBeDisabled();
         });
-        getServersApiMock.respondWith({
-          json: serversResponse,
+
+        await test.step("reload servers without errors", async () => {
+          getServersApiMock.respondWithPage({
+            currentPage: 1,
+            lastPage: 2,
+            perPage: 2,
+          });
+          getServersApiMock.respondWith({
+            json: serversResponse,
+          });
+
+          await serverSelect.reloadButton.click();
+
+          await expect(serverSelect.reloadButton).toHaveCount(0);
+          await expect(serverSelect.dropdown).not.toHaveClass(
+            /multiselect--disabled/,
+          );
+          await expect(
+            page.getByTestId("server-pools-save-button"),
+          ).toBeEnabled();
+
+          await serverSelect.open();
+          await expect(serverSelect.content).toBeVisible();
+          await expect(serverSelect.options).toHaveCount(4);
         });
-
-        await serverSelect.reloadButton.click();
-
-        await expect(serverSelect.reloadButton).toHaveCount(0);
-        await expect(serverSelect.dropdown).not.toHaveClass(
-          /multiselect--disabled/,
-        );
-        await expect(
-          page.getByTestId("server-pools-save-button"),
-        ).toBeEnabled();
-
-        await serverSelect.open();
-        await expect(serverSelect.content).toBeVisible();
-        await expect(serverSelect.options).toHaveCount(4);
       });
 
       test("401 error when reloading redirects to the login page", async ({

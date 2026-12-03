@@ -59,6 +59,18 @@ test.describe("Admin settings general", () => {
     await expect(page.getByTestId("settings-save-button")).toHaveCount(0);
 
     getSettingsApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("application-name-field")).toBeVisible();
+    await expect(page.locator("#application-name")).toBeDisabled();
+    await expect(page.getByTestId("settings-save-button")).toHaveCount(0);
+  });
+
+  test("shows breadcrumbs and hides saving with view permission only", async ({
+    page,
+    currentUserResponse,
+  }) => {
+    currentUserResponse.data.permissions = ["admin.view", "settings.viewAny"];
+    await page.goto("/admin/settings");
 
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expectAdminBreadcrumbs(page, "admin.breadcrumbs.settings");
@@ -84,49 +96,47 @@ test.describe("Admin settings general", () => {
     );
 
     getSettingsApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.locator("#application-name")).toBeEnabled();
+    await expect(page.getByTestId("settings-save-button")).toBeEnabled();
+  });
+
+  test("shows breadcrumbs with edit permission", async ({ page }) => {
+    await page.goto("/admin/settings");
 
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expectAdminBreadcrumbs(page, "admin.breadcrumbs.settings");
   });
 
   test.describe("load settings errors", () => {
-    test("server error shows toast, overlay and retry button", async ({
+    test("shows the settings error and reloads successfully", async ({
       page,
       getSettingsApiMock,
-    }) => {
-      getSettingsApiMock.respondWith(serverError());
-
-      await page.goto("/admin/settings");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("loading-retry-button")).toHaveText(
-        "app.reload",
-      );
-    });
-
-    test("retry after server error loads the settings", async ({
-      page,
       settingsResponse,
-      getSettingsApiMock,
     }) => {
-      getSettingsApiMock.respondWith(serverError());
+      await test.step("server error shows toast, overlay and retry button", async () => {
+        getSettingsApiMock.respondWith(serverError());
 
-      await page.goto("/admin/settings");
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
+        await page.goto("/admin/settings");
 
-      getSettingsApiMock.respondWith({ json: settingsResponse });
-      await page.getByTestId("loading-retry-button").click();
+        await expectToastAndClose(page, [
+          'app.flash.server_error.message_{"message":"Test"}',
+          'app.flash.server_error.error_code_{"statusCode":500}',
+        ]);
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.getByTestId("loading-retry-button")).toHaveText(
+          "app.reload",
+        );
+      });
 
-      await expect(page.getByTestId("overlay")).toBeHidden();
-      await expect(page.getByTestId("loading-retry-button")).toBeHidden();
-      await expect(page.getByTestId("settings-save-button")).toBeEnabled();
+      await test.step("retry after server error loads the settings", async () => {
+        getSettingsApiMock.respondWith({ json: settingsResponse });
+        await page.getByTestId("loading-retry-button").click();
+
+        await expect(page.getByTestId("overlay")).toBeHidden();
+        await expect(page.getByTestId("loading-retry-button")).toBeHidden();
+        await expect(page.getByTestId("settings-save-button")).toBeEnabled();
+      });
     });
 
     test("unauthenticated redirects to login", async ({
@@ -142,69 +152,50 @@ test.describe("Admin settings general", () => {
   });
 
   test.describe("load timezones errors", () => {
-    test("loading state and server error", async ({
+    test("shows timezone errors and reloads successfully", async ({
       page,
       getTimezonesApiMock,
-    }) => {
-      getTimezonesApiMock.respondWith({ ...serverError(), hold: true });
-
-      await page.goto("/admin/settings");
-
-      // Check loading
-      await expect(page.getByTestId("settings-save-button")).toBeDisabled();
-      const dropdown = page.getByTestId("timezone-dropdown");
-      await expect(dropdown.locator(".p-select-label")).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-
-      getTimezonesApiMock.release();
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      await expect(dropdown).toHaveText("admin.settings.default_timezone");
-      await expect(dropdown.locator(".p-select-label")).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-    });
-
-    test("reload timezones after error", async ({
-      page,
       timezonesResponse,
-      getTimezonesApiMock,
     }) => {
-      getTimezonesApiMock.respondWith(serverError());
+      await test.step("server error disables timezone selection", async () => {
+        getTimezonesApiMock.respondWith(serverError());
+        await page.goto("/admin/settings");
+        const dropdown = page.getByTestId("timezone-dropdown");
 
-      await page.goto("/admin/settings");
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
+        await expectToastAndClose(page, [
+          'app.flash.server_error.message_{"message":"Test"}',
+          'app.flash.server_error.error_code_{"statusCode":500}',
+        ]);
 
-      getTimezonesApiMock.respondWith({ json: timezonesResponse });
-      await page.getByTestId("timezone-reload-button").click();
+        await expect(dropdown).toHaveText("admin.settings.default_timezone");
+        await expect(dropdown.locator(".p-select-label")).toHaveAttribute(
+          "aria-disabled",
+          "true",
+        );
+      });
 
-      const dropdown = page.getByTestId("timezone-dropdown");
-      await expect(dropdown).toHaveText("UTC");
-      await expect(dropdown.locator(".p-select-label")).not.toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
+      await test.step("reload timezones after error", async () => {
+        getTimezonesApiMock.respondWith({ json: timezonesResponse });
+        await page.getByTestId("timezone-reload-button").click();
 
-      await dropdown.click();
+        const dropdown = page.getByTestId("timezone-dropdown");
+        await expect(dropdown).toHaveText("UTC");
+        await expect(dropdown.locator(".p-select-label")).not.toHaveAttribute(
+          "aria-disabled",
+          "true",
+        );
 
-      const options = page.getByTestId("timezone-dropdown-option");
-      await expect(options).toHaveText([
-        "America/New_York",
-        "Australia/Sydney",
-        "Europe/Berlin",
-        "UTC",
-      ]);
-      await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
+        await dropdown.click();
+
+        const options = page.getByTestId("timezone-dropdown-option");
+        await expect(options).toHaveText([
+          "America/New_York",
+          "Australia/Sydney",
+          "Europe/Berlin",
+          "UTC",
+        ]);
+        await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
+      });
     });
 
     test("unauthenticated redirects to login", async ({

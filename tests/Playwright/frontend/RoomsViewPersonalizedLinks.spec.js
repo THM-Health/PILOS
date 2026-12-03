@@ -37,7 +37,7 @@ test.use({ authenticated: true });
 
 test.describe("Rooms view personalized links", () => {
   test.describe("load personalized links", () => {
-    test("shows the loading state", async ({
+    test("shows the initial loading state", async ({
       page,
       personalizedLinksResponse,
       getRoomPersonalizedLinksApiMock,
@@ -87,92 +87,60 @@ test.describe("Rooms view personalized links", () => {
       );
     });
 
-    for (const [index, link] of [
-      {
-        name: "John Doe",
-        role: "rooms.roles.participant",
-        lastUsed:
-          'rooms.personalized_links.last_used_at_{"date":"09/17/2021, 16:36"}',
-        expires:
-          'rooms.personalized_links.expires_at_{"date":"10/17/2021, 14:21"}',
-      },
-      { name: "Max Doe", role: "rooms.roles.moderator" },
-      {
-        name: "Tammy Law",
-        role: "rooms.roles.moderator",
-        lastUsed:
-          'rooms.personalized_links.last_used_at_{"date":"10/03/2021, 19:24"}',
-        expires:
-          'rooms.personalized_links.expires_at_{"date":"10/20/2021, 11:17"}',
-      },
-    ].entries()) {
-      test(`shows ${link.name}`, async ({ page }) => {
-        await page.goto("/rooms/abc-def-123#tab=tokens");
+    test("shows personalized links with their roles and expiry dates", async ({
+      page,
+    }) => {
+      await page.goto("/rooms/abc-def-123#tab=tokens");
+      await expect(page.getByTestId("room-personalized-link-item")).toHaveCount(
+        3,
+      );
 
-        await expect(
-          page.getByTestId("room-personalized-link-item"),
-        ).toHaveCount(3);
-        const item = page.getByTestId("room-personalized-link-item").nth(index);
-        await expect(item).toContainText(link.name);
-        await expect(item).toContainText(link.role);
-        if (link.lastUsed) {
-          await expect(item).toContainText(link.lastUsed);
-          await expect(item).toContainText(link.expires);
-        } else {
-          await expect(item).not.toContainText(
-            "rooms.personalized_links.last_used_at",
-          );
-          await expect(item).not.toContainText(
-            "rooms.personalized_links.expires_at",
-          );
-        }
-      });
-    }
+      for (const [index, link] of [
+        {
+          name: "John Doe",
+          role: "rooms.roles.participant",
+          lastUsed:
+            'rooms.personalized_links.last_used_at_{"date":"09/17/2021, 16:36"}',
+          expires:
+            'rooms.personalized_links.expires_at_{"date":"10/17/2021, 14:21"}',
+        },
+        { name: "Max Doe", role: "rooms.roles.moderator" },
+        {
+          name: "Tammy Law",
+          role: "rooms.roles.moderator",
+          lastUsed:
+            'rooms.personalized_links.last_used_at_{"date":"10/03/2021, 19:24"}',
+          expires:
+            'rooms.personalized_links.expires_at_{"date":"10/20/2021, 11:17"}',
+        },
+      ].entries()) {
+        await test.step(`shows ${link.name}`, async () => {
+          const item = page
+            .getByTestId("room-personalized-link-item")
+            .nth(index);
+          await expect(item).toContainText(link.name);
+          await expect(item).toContainText(link.role);
+          if (link.lastUsed) {
+            await expect(item).toContainText(link.lastUsed);
+            await expect(item).toContainText(link.expires);
+          } else {
+            await expect(item).not.toContainText(
+              "rooms.personalized_links.last_used_at",
+            );
+            await expect(item).not.toContainText(
+              "rooms.personalized_links.expires_at",
+            );
+          }
+        });
+      }
+    });
   });
 
   test.describe("load errors", () => {
-    test("shows the overlay and the error on a server error", async ({
+    test("shows the overlay and the error on a server error and recovers on retry", async ({
       page,
       getRoomPersonalizedLinksApiMock,
-    }) => {
-      getRoomPersonalizedLinksApiMock.respondWith(serverError());
-
-      await page.goto("/rooms/abc-def-123#tab=tokens");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("loading-retry-button")).toContainText(
-        "app.reload",
-      );
-      const search = page.getByTestId("room-personalized-links-search");
-      const filterLabel = page
-        .getByTestId("filter-dropdown")
-        .locator(".p-select-label");
-      const sortGroup = page.getByTestId("sorting-type-inputgroup");
-      const sortLabel = sortGroup
-        .getByTestId("sorting-type-dropdown")
-        .locator(".p-select-label");
-      const addButton = page.getByTestId("room-personalized-links-add-button");
-      const reloadButton = page.getByTestId(
-        "room-personalized-links-reload-button",
-      );
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(filterLabel).not.toHaveAttribute("aria-disabled", "true");
-      await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
-      await expect(sortGroup.locator("button")).toBeEnabled();
-      await expect(addButton).toBeEnabled();
-      await expect(reloadButton).toBeEnabled();
-    });
-
-    test("reloads the personalized links after a server error", async ({
-      page,
       personalizedLinksResponse,
-      getRoomPersonalizedLinksApiMock,
     }) => {
       getRoomPersonalizedLinksApiMock.respondWith(serverError());
 
@@ -181,6 +149,34 @@ test.describe("Rooms view personalized links", () => {
         'app.flash.server_error.message_{"message":"Test"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
+
+      await test.step("shows the error state", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.getByTestId("loading-retry-button")).toContainText(
+          "app.reload",
+        );
+        const search = page.getByTestId("room-personalized-links-search");
+        const filterLabel = page
+          .getByTestId("filter-dropdown")
+          .locator(".p-select-label");
+        const sortGroup = page.getByTestId("sorting-type-inputgroup");
+        const sortLabel = sortGroup
+          .getByTestId("sorting-type-dropdown")
+          .locator(".p-select-label");
+        const addButton = page.getByTestId(
+          "room-personalized-links-add-button",
+        );
+        const reloadButton = page.getByTestId(
+          "room-personalized-links-reload-button",
+        );
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
+        await expect(filterLabel).not.toHaveAttribute("aria-disabled", "true");
+        await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
+        await expect(sortGroup.locator("button")).toBeEnabled();
+        await expect(addButton).toBeEnabled();
+        await expect(reloadButton).toBeEnabled();
+      });
 
       personalizedLinksResponse.meta.per_page = 1;
       personalizedLinksResponse.meta.last_page = 3;
@@ -224,40 +220,41 @@ test.describe("Rooms view personalized links", () => {
         },
       );
 
-      test("shows the overlay and the error on a server error", async ({
-        page,
-      }) => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        await expect(page.getByTestId("loading-retry-button")).toContainText(
-          "app.reload",
-        );
-        const search = page.getByTestId("room-personalized-links-search");
-        const filterLabel = page
-          .getByTestId("filter-dropdown")
-          .locator(".p-select-label");
-        const sortGroup = page.getByTestId("sorting-type-inputgroup");
-        const sortLabel = sortGroup
-          .getByTestId("sorting-type-dropdown")
-          .locator(".p-select-label");
-        const addButton = page.getByTestId(
-          "room-personalized-links-add-button",
-        );
-        const reloadButton = page.getByTestId(
-          "room-personalized-links-reload-button",
-        );
-        await expect(search.locator("input")).toBeEnabled();
-        await expect(search.locator("button")).toBeEnabled();
-        await expect(filterLabel).not.toHaveAttribute("aria-disabled", "true");
-        await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
-        await expect(sortGroup.locator("button")).toBeEnabled();
-        await expect(addButton).toBeEnabled();
-        await expect(reloadButton).toBeEnabled();
-      });
-
-      test("reloads the first page", async ({
+      test("shows the overlay and the error on a server error and recovers on retry", async ({
         page,
         getRoomPersonalizedLinksApiMock,
       }) => {
+        await test.step("shows the error state", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(page.getByTestId("loading-retry-button")).toContainText(
+            "app.reload",
+          );
+          const search = page.getByTestId("room-personalized-links-search");
+          const filterLabel = page
+            .getByTestId("filter-dropdown")
+            .locator(".p-select-label");
+          const sortGroup = page.getByTestId("sorting-type-inputgroup");
+          const sortLabel = sortGroup
+            .getByTestId("sorting-type-dropdown")
+            .locator(".p-select-label");
+          const addButton = page.getByTestId(
+            "room-personalized-links-add-button",
+          );
+          const reloadButton = page.getByTestId(
+            "room-personalized-links-reload-button",
+          );
+          await expect(search.locator("input")).toBeEnabled();
+          await expect(search.locator("button")).toBeEnabled();
+          await expect(filterLabel).not.toHaveAttribute(
+            "aria-disabled",
+            "true",
+          );
+          await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
+          await expect(sortGroup.locator("button")).toBeEnabled();
+          await expect(addButton).toBeEnabled();
+          await expect(reloadButton).toBeEnabled();
+        });
+
         getRoomPersonalizedLinksApiMock.respondWithDefault();
 
         const linksRequest =

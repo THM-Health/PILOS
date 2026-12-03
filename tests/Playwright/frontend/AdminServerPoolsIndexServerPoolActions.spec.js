@@ -31,117 +31,84 @@ test.describe("Admin server pools index server pool actions", () => {
   });
 
   test.describe("delete server pool", () => {
-    test("dialog shows server pool", async ({ page }) => {
-      await page
-        .getByTestId("server-pool-item")
-        .nth(0)
-        .getByTestId("server-pools-delete-button")
-        .click();
-
-      const dialog = page.getByTestId("server-pools-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("admin.server_pools.delete.title");
-      await expect(dialog).toContainText(
-        'admin.server_pools.delete.confirm_{"name":"Test"}',
-      );
-    });
-
-    test("delete shows loading state and removes server pool", async ({
+    test("deletes the confirmed server pool and can reopen the dialog for another pool", async ({
       page,
       serverPoolsResponse,
     }) => {
-      await page
-        .getByTestId("server-pool-item")
-        .nth(0)
-        .getByTestId("server-pools-delete-button")
-        .click();
-      await expect(
-        page.getByTestId("server-pools-delete-dialog"),
-      ).toBeVisible();
+      await test.step("dialog shows server pool", async () => {
+        await page
+          .getByTestId("server-pool-item")
+          .nth(0)
+          .getByTestId("server-pools-delete-button")
+          .click();
 
-      const deleteServerPoolApiMock = await mockApiRequest(
-        page,
-        "DELETE",
-        "serverPools/1",
-        { status: 204, hold: true },
-      );
-      serverPoolsResponse.data = serverPoolsResponse.data.filter(
-        (serverPool) => serverPool.id !== 1,
-      );
-      Object.assign(serverPoolsResponse.meta, {
-        to: 1,
-        total: 1,
-        total_no_filter: 1,
+        const dialog = page.getByTestId("server-pools-delete-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText("admin.server_pools.delete.title");
+        await expect(dialog).toContainText(
+          'admin.server_pools.delete.confirm_{"name":"Test"}',
+        );
       });
 
-      const continueButton = page.getByTestId("dialog-continue-button");
-      await expect(continueButton).toHaveText("app.yes");
-      await continueButton.click();
+      await test.step("delete shows loading state and removes server pool", async () => {
+        const deleteServerPoolApiMock = await mockApiRequest(
+          page,
+          "DELETE",
+          "serverPools/1",
+          { status: 204, hold: true },
+        );
+        serverPoolsResponse.data = serverPoolsResponse.data.filter(
+          (serverPool) => serverPool.id !== 1,
+        );
+        Object.assign(serverPoolsResponse.meta, {
+          to: 1,
+          total: 1,
+          total_no_filter: 1,
+        });
 
-      // Check loading
-      await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
-        "app.no",
-      );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(continueButton).toBeDisabled();
+        const continueButton = page.getByTestId("dialog-continue-button");
+        await expect(continueButton).toHaveText("app.yes");
+        await continueButton.click();
 
-      deleteServerPoolApiMock.release();
-      await deleteServerPoolApiMock.waitForRequest();
+        // Check loading
+        await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
+          "app.no",
+        );
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(continueButton).toBeDisabled();
 
-      // Check that server pool was deleted and dialog is closed
-      await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-      await expect(page.getByTestId("server-pool-item")).toContainText(
-        "Production",
-      );
-      await expect(page.getByTestId("server-pools-delete-dialog")).toBeHidden();
-    });
+        deleteServerPoolApiMock.release();
+        await deleteServerPoolApiMock.waitForRequest();
 
-    test("dialog can be opened for another server pool after deletion", async ({
-      page,
-      serverPoolsResponse,
-    }) => {
-      await page
-        .getByTestId("server-pool-item")
-        .nth(0)
-        .getByTestId("server-pools-delete-button")
-        .click();
-      await expect(
-        page.getByTestId("server-pools-delete-dialog"),
-      ).toBeVisible();
-
-      await mockApiRequest(page, "DELETE", "serverPools/1", {
-        status: 204,
+        // Check that server pool was deleted and dialog is closed
+        await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
+        await expect(page.getByTestId("server-pool-item")).toContainText(
+          "Production",
+        );
+        await expect(
+          page.getByTestId("server-pools-delete-dialog"),
+        ).toBeHidden();
       });
-      serverPoolsResponse.data = serverPoolsResponse.data.filter(
-        (serverPool) => serverPool.id !== 1,
-      );
-      Object.assign(serverPoolsResponse.meta, {
-        to: 1,
-        total: 1,
-        total_no_filter: 1,
+
+      await test.step("dialog can be opened for another server pool after deletion", async () => {
+        // Reopen dialog for different server pool
+        await page
+          .getByTestId("server-pool-item")
+          .nth(0)
+          .getByTestId("server-pools-delete-button")
+          .click();
+
+        const dialog = page.getByTestId("server-pools-delete-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText("admin.server_pools.delete.title");
+        await expect(dialog).toContainText(
+          'admin.server_pools.delete.confirm_{"name":"Production"}',
+        );
+
+        // Cancel delete of server pool
+        await page.getByTestId("dialog-cancel-button").click();
+        await expect(dialog).toBeHidden();
       });
-      await page.getByTestId("dialog-continue-button").click();
-
-      await expect(page.getByTestId("server-pools-delete-dialog")).toBeHidden();
-      await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-
-      // Reopen dialog for different server pool
-      await page
-        .getByTestId("server-pool-item")
-        .nth(0)
-        .getByTestId("server-pools-delete-button")
-        .click();
-
-      const dialog = page.getByTestId("server-pools-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("admin.server_pools.delete.title");
-      await expect(dialog).toContainText(
-        'admin.server_pools.delete.confirm_{"name":"Production"}',
-      );
-
-      // Cancel delete of server pool
-      await page.getByTestId("dialog-cancel-button").click();
-      await expect(dialog).toBeHidden();
     });
 
     test.describe("with opened dialog", () => {

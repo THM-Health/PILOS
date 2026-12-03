@@ -79,8 +79,10 @@ export const test = base.extend({
       const errors = [];
       page.on("pageerror", (error) => errors.push(error));
 
+      // Playwright runs the test while this fixture waits at use().
       await use();
 
+      // Final state check: no unmocked API requests, no unexpected toasts, no uncaught page errors.
       expect(unmockedRequests, "API requests that were not mocked").toEqual([]);
 
       // Only check while on our own origin, a test may end on an external page

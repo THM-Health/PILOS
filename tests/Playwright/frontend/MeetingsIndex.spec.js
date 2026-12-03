@@ -67,13 +67,10 @@ test.describe("Meetings index", () => {
       await expect(page.getByTestId("overlay")).toBeVisible();
 
       getMeetingsApiMock.release();
-
-      // Check that loading is over
-      await expect(page.getByTestId("meeting-item")).toHaveCount(3);
+      await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeEnabled();
       await expect(search.getByRole("button")).toBeEnabled();
       await expect(page.getByTestId("meetings-reload-button")).toBeEnabled();
-      await expect(page.getByTestId("overlay")).toBeHidden();
     });
 
     test("loading state during reload", async ({
@@ -122,99 +119,113 @@ test.describe("Meetings index", () => {
       await expect(page.getByTestId("meeting-item")).toHaveCount(3);
     });
 
-    test("header cells", async ({ page }) => {
-      const headers = page.getByTestId("meeting-header-cell");
-      await expect(headers).toHaveCount(9);
+    test("shows headers and meeting data with and without statistics", async ({
+      page,
+    }) => {
+      const search = page.getByTestId("meeting-search");
 
-      await expect(headers.nth(0)).toHaveText("meetings.start");
-      await expect(headers.nth(1)).toHaveText("rooms.name");
-      await expect(headers.nth(2)).toHaveText("meetings.owner");
-      await expect(headers.nth(3)).toHaveText("app.server");
-      await expect(headers.nth(8)).toHaveText("app.actions");
+      await expect(page.getByTestId("meeting-item")).toHaveCount(3);
+      await expect(search.locator("input")).toBeEnabled();
+      await expect(search.getByRole("button")).toBeEnabled();
+      await expect(page.getByTestId("meetings-reload-button")).toBeEnabled();
+      await expect(page.getByTestId("overlay")).toBeHidden();
 
-      const iconHeaders = [
-        [4, "fa-users", "meetings.participant_count"],
-        [5, "fa-headphones", "meetings.listener_count"],
-        [6, "fa-microphone", "meetings.voice_participant_count"],
-        [7, "fa-video", "meetings.video_count"],
-      ];
-      for (const [index, icon, label] of iconHeaders) {
-        const icons = headers.nth(index).locator(`.${icon}`);
-        await expect(icons).toBeVisible();
-        await expect(icons).toHaveAttribute("aria-hidden", "true");
-        await expect(headers.nth(index).locator(".sr-only")).toHaveText(label);
-      }
-    });
+      await test.step("headers", async () => {
+        const headers = page.getByTestId("meeting-header-cell");
+        await expect(headers).toHaveCount(9);
 
-    test("meeting with participants", async ({ page }) => {
-      const cells = page
-        .getByTestId("meeting-item")
-        .nth(0)
-        .getByTestId("meeting-item-cell");
-      await expect(cells).toHaveCount(9);
-      await expect(cells).toHaveText([
-        "02/12/2021, 19:09",
-        "Meeting One",
-        "John Doe",
-        "Server 01",
-        "10",
-        "5",
-        "5",
-        "3",
-        "",
-      ]);
-      await expect(
-        cells.nth(8).getByTestId("meeting-view-room-button"),
-      ).toBeVisible();
-      await expect(
-        cells.nth(8).getByTestId("meeting-view-room-button"),
-      ).toHaveAttribute("href", "/rooms/abc-def-123");
-    });
+        await expect(headers.nth(0)).toHaveText("meetings.start");
+        await expect(headers.nth(1)).toHaveText("rooms.name");
+        await expect(headers.nth(2)).toHaveText("meetings.owner");
+        await expect(headers.nth(3)).toHaveText("app.server");
+        await expect(headers.nth(8)).toHaveText("app.actions");
 
-    test("second meeting", async ({ page }) => {
-      const cells = page
-        .getByTestId("meeting-item")
-        .nth(1)
-        .getByTestId("meeting-item-cell");
-      await expect(cells).toHaveCount(9);
-      await expect(cells).toHaveText([
-        "02/12/2021, 19:10",
-        "Meeting Two",
-        "Max Doe",
-        "Server 02",
-        "50",
-        "30",
-        "20",
-        "10",
-        "",
-      ]);
-      await expect(
-        cells.nth(8).getByTestId("meeting-view-room-button"),
-      ).toBeVisible();
-      await expect(
-        cells.nth(8).getByTestId("meeting-view-room-button"),
-      ).toHaveAttribute("href", "/rooms/def-abc-123");
-    });
+        const iconHeaders = [
+          [4, "fa-users", "meetings.participant_count"],
+          [5, "fa-headphones", "meetings.listener_count"],
+          [6, "fa-microphone", "meetings.voice_participant_count"],
+          [7, "fa-video", "meetings.video_count"],
+        ];
+        for (const [index, icon, label] of iconHeaders) {
+          const icons = headers.nth(index).locator(`.${icon}`);
+          await expect(icons).toBeVisible();
+          await expect(icons).toHaveAttribute("aria-hidden", "true");
+          await expect(headers.nth(index).locator(".sr-only")).toHaveText(
+            label,
+          );
+        }
+      });
 
-    test("meeting without statistics", async ({ page }) => {
-      const cells = page
-        .getByTestId("meeting-item")
-        .nth(2)
-        .getByTestId("meeting-item-cell");
-      await expect(cells).toHaveCount(9);
-      await expect(cells.nth(0)).toHaveText("02/12/2021, 18:14");
-      await expect(cells.nth(1)).toHaveText("Meeting Three");
-      await expect(cells.nth(2)).toHaveText("John Doe");
-      await expect(cells.nth(3)).toHaveText("Server 01");
-      for (const index of [4, 5, 6, 7]) {
-        await expect(cells.nth(index)).toContainText("---");
-      }
-      await expect(
-        cells.nth(8).getByTestId("meeting-view-room-button"),
-      ).toBeVisible();
-      await expect(
-        cells.nth(8).getByTestId("meeting-view-room-button"),
-      ).toHaveAttribute("href", "/rooms/def-abc-456");
+      await test.step("Meeting One", async () => {
+        const cells = page
+          .getByTestId("meeting-item")
+          .nth(0)
+          .getByTestId("meeting-item-cell");
+        await expect(cells).toHaveCount(9);
+        await expect(cells).toHaveText([
+          "02/12/2021, 19:09",
+          "Meeting One",
+          "John Doe",
+          "Server 01",
+          "10",
+          "5",
+          "5",
+          "3",
+          "",
+        ]);
+        await expect(
+          cells.nth(8).getByTestId("meeting-view-room-button"),
+        ).toBeVisible();
+        await expect(
+          cells.nth(8).getByTestId("meeting-view-room-button"),
+        ).toHaveAttribute("href", "/rooms/abc-def-123");
+      });
+
+      await test.step("Meeting Two", async () => {
+        const cells = page
+          .getByTestId("meeting-item")
+          .nth(1)
+          .getByTestId("meeting-item-cell");
+        await expect(cells).toHaveCount(9);
+        await expect(cells).toHaveText([
+          "02/12/2021, 19:10",
+          "Meeting Two",
+          "Max Doe",
+          "Server 02",
+          "50",
+          "30",
+          "20",
+          "10",
+          "",
+        ]);
+        await expect(
+          cells.nth(8).getByTestId("meeting-view-room-button"),
+        ).toBeVisible();
+        await expect(
+          cells.nth(8).getByTestId("meeting-view-room-button"),
+        ).toHaveAttribute("href", "/rooms/def-abc-123");
+      });
+
+      await test.step("Meeting Three without statistics", async () => {
+        const cells = page
+          .getByTestId("meeting-item")
+          .nth(2)
+          .getByTestId("meeting-item-cell");
+        await expect(cells).toHaveCount(9);
+        await expect(cells.nth(0)).toHaveText("02/12/2021, 18:14");
+        await expect(cells.nth(1)).toHaveText("Meeting Three");
+        await expect(cells.nth(2)).toHaveText("John Doe");
+        await expect(cells.nth(3)).toHaveText("Server 01");
+        for (const index of [4, 5, 6, 7]) {
+          await expect(cells.nth(index)).toContainText("---");
+        }
+        await expect(
+          cells.nth(8).getByTestId("meeting-view-room-button"),
+        ).toBeVisible();
+        await expect(
+          cells.nth(8).getByTestId("meeting-view-room-button"),
+        ).toHaveAttribute("href", "/rooms/def-abc-456");
+      });
     });
 
     test("view room of meeting", async ({ page }) => {

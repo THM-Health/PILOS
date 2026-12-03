@@ -39,57 +39,59 @@ test.describe("Admin server pools view", () => {
       await page.getByTestId("server-pools-delete-button").click();
     });
 
-    test("dialog shows the server pool", async ({ page }) => {
-      const dialog = page.getByTestId("server-pools-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("admin.server_pools.delete.title");
-      await expect(dialog).toContainText(
-        'admin.server_pools.delete.confirm_{"name":"Test"}',
-      );
-    });
-
-    test("delete the server pool and redirect to the index", async ({
+    test("shows the server pool confirmation and deletes it with a redirect", async ({
       page,
       serverPoolsResponse,
     }) => {
-      const deleteServerPoolApiMock = await mockApiRequest(
-        page,
-        "DELETE",
-        "serverPools/1",
-        {
-          status: 204,
-          hold: true,
-        },
-      );
-
-      serverPoolsResponse.data = serverPoolsResponse.data.slice(1, 2);
-      Object.assign(serverPoolsResponse.meta, {
-        to: 1,
-        total: 1,
-        total_no_filter: 1,
+      await test.step("dialog shows the server pool", async () => {
+        const dialog = page.getByTestId("server-pools-delete-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText("admin.server_pools.delete.title");
+        await expect(dialog).toContainText(
+          'admin.server_pools.delete.confirm_{"name":"Test"}',
+        );
       });
 
-      const dialog = page.getByTestId("server-pools-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(page.getByTestId("dialog-continue-button")).toHaveText(
-        "app.yes",
-      );
-      await page.getByTestId("dialog-continue-button").click();
+      await test.step("delete the server pool and redirect to the index", async () => {
+        const deleteServerPoolApiMock = await mockApiRequest(
+          page,
+          "DELETE",
+          "serverPools/1",
+          {
+            status: 204,
+            hold: true,
+          },
+        );
 
-      // Check loading
-      await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
-        "app.no",
-      );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+        serverPoolsResponse.data = serverPoolsResponse.data.slice(1, 2);
+        Object.assign(serverPoolsResponse.meta, {
+          to: 1,
+          total: 1,
+          total_no_filter: 1,
+        });
 
-      deleteServerPoolApiMock.release();
-      await deleteServerPoolApiMock.waitForRequest();
+        const dialog = page.getByTestId("server-pools-delete-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(page.getByTestId("dialog-continue-button")).toHaveText(
+          "app.yes",
+        );
+        await page.getByTestId("dialog-continue-button").click();
 
-      // Check that redirect worked
-      await expect(page).toHaveURL(/\/admin\/server_pools$/);
-      await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-      await expect(dialog).toHaveCount(0);
+        // Check loading
+        await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
+          "app.no",
+        );
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+
+        deleteServerPoolApiMock.release();
+        await deleteServerPoolApiMock.waitForRequest();
+
+        // Check that redirect worked
+        await expect(page).toHaveURL(/\/admin\/server_pools$/);
+        await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
+        await expect(dialog).toHaveCount(0);
+      });
     });
 
     test("server pool attached to room types (428) shows the room types", async ({

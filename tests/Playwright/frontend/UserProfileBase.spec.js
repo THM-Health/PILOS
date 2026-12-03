@@ -55,7 +55,54 @@ test.describe("User profile base", () => {
     });
   });
 
-  test("view base data", async ({ page }) => {
+  test("disables timezone selection and saving while loading", async ({
+    page,
+    getTimezonesApiMock,
+    timezonesResponse,
+  }) => {
+    getTimezonesApiMock.respondWith({ json: timezonesResponse, hold: true });
+    await page.goto("/profile");
+
+    await expect(page.getByTestId("timezone-dropdown")).toBeVisible();
+    await expect(
+      page.getByTestId("user-tab-profile-save-button"),
+    ).toBeDisabled();
+    await expect(
+      page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+    ).toHaveAttribute("aria-disabled", "true");
+
+    getTimezonesApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(
+      page.getByTestId("user-tab-profile-save-button"),
+    ).toBeEnabled();
+    await expect(
+      page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+    ).not.toHaveAttribute("aria-disabled", "true");
+  });
+
+  test("shows the current timezone and available options", async ({ page }) => {
+    await page.goto("/profile");
+    await expect(page.getByTestId("timezone-dropdown-items")).toHaveCount(0);
+    const field = page.getByTestId("timezone-field");
+    await expect(field).toBeVisible();
+    await expect(field).toContainText("admin.users.timezone");
+    await expect(field.getByTestId("timezone-dropdown")).toHaveText("UTC");
+    await field.getByTestId("timezone-dropdown").click();
+
+    const items = page.getByTestId("timezone-dropdown-items");
+    await expect(items).toBeVisible();
+    const options = items.getByTestId("timezone-dropdown-option");
+    await expect(options).toHaveText([
+      "America/New_York",
+      "Australia/Sydney",
+      "Europe/Berlin",
+      "UTC",
+    ]);
+    await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("shows base data", async ({ page }) => {
     await page.goto("/profile");
 
     await expect(
@@ -86,7 +133,7 @@ test.describe("User profile base", () => {
     await expect(authenticator.locator("#authenticator")).toBeDisabled();
   });
 
-  test("view profile image", async ({ page }) => {
+  test("shows profile image controls", async ({ page }) => {
     await page.goto("/profile");
 
     const imageField = page.getByTestId("profile-image-field");
@@ -296,7 +343,7 @@ test.describe("User profile base", () => {
       });
     });
 
-    test("shows an error and disables saving for an invalid image", async ({
+    test("shows the invalid image error and allows a valid upload after closing it", async ({
       page,
     }) => {
       const dialog = page.getByTestId("crop-image-dialog");
@@ -312,11 +359,6 @@ test.describe("User profile base", () => {
       await expect(page.getByTestId("dialog-save-button")).toBeDisabled();
       await expect(page.getByTestId("dialog-cancel-button")).toBeFocused();
       await expect(page.getByTestId("dialog-cancel-button")).toBeEnabled();
-    });
-
-    test("allows to upload a valid image after closing the dialog", async ({
-      page,
-    }) => {
       await page.getByTestId("dialog-cancel-button").click();
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
 
@@ -325,7 +367,6 @@ test.describe("User profile base", () => {
         .getByTestId("upload-file-input")
         .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
 
-      const dialog = page.getByTestId("crop-image-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("admin.users.image.crop");
       await expect(dialog).not.toContainText("admin.users.image.cropper_error");
@@ -369,24 +410,9 @@ test.describe("User profile base", () => {
   test("change timezone", async ({ page }) => {
     await page.goto("/profile");
 
-    await expect(page.getByTestId("timezone-dropdown-items")).toHaveCount(0);
-    const field = page.getByTestId("timezone-field");
-    await expect(field).toBeVisible();
-    await expect(field).toContainText("admin.users.timezone");
-    await expect(field.getByTestId("timezone-dropdown")).toHaveText("UTC");
-    await field.getByTestId("timezone-dropdown").click();
-
+    await page.getByTestId("timezone-dropdown").click();
     const items = page.getByTestId("timezone-dropdown-items");
-    await expect(items).toBeVisible();
     const options = items.getByTestId("timezone-dropdown-option");
-    await expect(options).toHaveText([
-      "America/New_York",
-      "Australia/Sydney",
-      "Europe/Berlin",
-      "UTC",
-    ]);
-    await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
-
     await options.nth(2).click();
 
     await expect(items).toHaveCount(0);
@@ -441,7 +467,10 @@ test.describe("User profile base", () => {
       },
     );
 
-    test("loading state while saving", async ({ page }) => {
+    test("disables the form, sends changes and displays the saved profile", async ({
+      page,
+      baseURL,
+    }) => {
       const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
         json: savedUser,
         hold: true,
@@ -470,14 +499,6 @@ test.describe("User profile base", () => {
 
       postUserApiMock.release();
       await expect(page.locator("#firstname")).toBeEnabled();
-    });
-
-    test("sends the changes", async ({ page }) => {
-      const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
-        json: savedUser,
-      });
-
-      await page.getByTestId("user-tab-profile-save-button").click();
 
       const requestFormData = await getRequestFormData(
         await postUserApiMock.waitForRequest(),
@@ -498,15 +519,7 @@ test.describe("User profile base", () => {
         "profile-image-preview.jpg",
         IMAGE_SNAPSHOT_OPTIONS,
       );
-    });
 
-    test("shows the saved changes", async ({ page, baseURL }) => {
-      const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
-        json: savedUser,
-      });
-
-      await page.getByTestId("user-tab-profile-save-button").click();
-      await postUserApiMock.waitForRequest();
       await getCurrentUserApiMock.waitForRequest(2);
 
       await expect(page.locator("#firstname")).toHaveValue("Laura");
@@ -759,13 +772,13 @@ test.describe("User profile base", () => {
         await postUserApiMock.waitForRequest();
       });
 
-      test("shows the stale dialog", async ({ page }) => {
+      test("shows the stale dialog and loads the new data on reload", async ({
+        page,
+      }) => {
         await expect(page.getByTestId("stale-user-dialog")).toContainText(
           'app.errors.stale_model_{"model":"app.model.user"}',
         );
-      });
 
-      test("reload shows the new data", async ({ page }) => {
         await expect(page.getByTestId("stale-user-dialog")).toBeVisible();
         await page.getByTestId("stale-dialog-reload-button").click();
 
@@ -888,33 +901,14 @@ test.describe("User profile base", () => {
   });
 
   test.describe("load timezones error", () => {
-    test("loading state", async ({ page, getTimezonesApiMock }) => {
-      getTimezonesApiMock.respondWith(serverError({ hold: true }));
-
-      await page.goto("/profile");
-
-      await expect(
-        page.getByTestId("user-tab-profile-save-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("timezone-dropdown")).toBeVisible();
-      await expect(
-        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-
-      getTimezonesApiMock.release();
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-    });
-
-    test("error shows a reload button and keeps the dropdown disabled", async ({
+    test("shows timezone errors and recovers on retry", async ({
       page,
+      timezonesResponse,
       getTimezonesApiMock,
     }) => {
       getTimezonesApiMock.respondWith(serverError());
-
       await page.goto("/profile");
+
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
@@ -927,20 +921,6 @@ test.describe("User profile base", () => {
         "aria-disabled",
         "true",
       );
-    });
-
-    test("reload timezones without error", async ({
-      page,
-      timezonesResponse,
-      getTimezonesApiMock,
-    }) => {
-      getTimezonesApiMock.respondWith(serverError());
-
-      await page.goto("/profile");
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
 
       const getTimezonesRequestsAfterChange = getTimezonesApiMock.respondWith({
         json: timezonesResponse,
@@ -948,7 +928,6 @@ test.describe("User profile base", () => {
       await page.getByTestId("timezone-reload-button").click();
       await getTimezonesRequestsAfterChange.waitForRequest();
 
-      const timezone = page.getByTestId("timezone-dropdown");
       await expect(timezone).toHaveText("UTC");
       await expect(timezone.locator(".p-select-label")).not.toHaveAttribute(
         "aria-disabled",

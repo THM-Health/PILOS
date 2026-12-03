@@ -169,7 +169,12 @@ test.describe("Admin room types new", () => {
       );
     });
 
-    test("server pool options", async ({ page }) => {
+    test("server pool options and selection", async ({ page }) => {
+      await expect(page.getByTestId("server-pool-dropdown")).not.toHaveClass(
+        /multiselect--disabled/,
+      );
+      await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+
       const content = page.locator(".multiselect__content");
       await expect(content).toBeHidden();
 
@@ -237,9 +242,7 @@ test.describe("Admin room types new", () => {
       ).toBeEnabled();
     });
 
-    test("default room settings are shown with the initial values", async ({
-      page,
-    }) => {
+    test("shows default room settings headings", async ({ page }) => {
       await expect(
         page.getByText("admin.room_types.default_room_settings.title"),
       ).toBeVisible();
@@ -261,85 +264,118 @@ test.describe("Admin room types new", () => {
       await expect(
         page.getByText("rooms.settings.advanced.title"),
       ).toBeVisible();
-
-      const fields = [
-        ["has-access-code", "rooms.settings.general.has_access_code", true],
-        ["allow-guests", "rooms.settings.general.allow_guests", false],
-        [
-          "everyone-can-start",
-          "rooms.settings.video_conference.everyone_can_start",
-          false,
-        ],
-        [
-          "mute-on-start",
-          "rooms.settings.video_conference.mute_on_start",
-          false,
-        ],
-        [
-          "record-attendance",
-          "rooms.settings.recordings.record_attendance",
-          false,
-        ],
-        ["record", "rooms.settings.recordings.record_video_conference", false],
-        [
-          "auto-start-recording",
-          "rooms.settings.recordings.auto_start_recording",
-          false,
-        ],
-        [
-          "disable-cam",
-          "rooms.settings.restrictions.lock_settings_disable_cam",
-          false,
-        ],
-        [
-          "webcams-only-for-moderator",
-          "rooms.settings.restrictions.webcams_only_for_moderator",
-          false,
-        ],
-        [
-          "disable-mic",
-          "rooms.settings.restrictions.lock_settings_disable_mic",
-          false,
-        ],
-        [
-          "disable-public-chat",
-          "rooms.settings.restrictions.lock_settings_disable_public_chat",
-          false,
-        ],
-        [
-          "disable-private-chat",
-          "rooms.settings.restrictions.lock_settings_disable_private_chat",
-          false,
-        ],
-        [
-          "disable-note",
-          "rooms.settings.restrictions.lock_settings_disable_note",
-          false,
-        ],
-        [
-          "hide-user-list",
-          "rooms.settings.restrictions.lock_settings_hide_user_list",
-          false,
-        ],
-        [
-          "allow-membership",
-          "rooms.settings.participants.allow_membership",
-          false,
-        ],
-      ];
-      for (const [field, text, value] of fields) {
-        const fieldLocator = page.getByTestId(`${field}-field`);
-        await expect(fieldLocator).toBeVisible();
-        await expect(fieldLocator).toContainText(text);
-        await roomTypeCheckDefaultRoomSettingCheckboxField(
-          page,
-          field,
-          value,
-          false,
-          false,
-        );
-      }
     });
+
+    const sections = [
+      [
+        "general",
+        [
+          ["has-access-code", "rooms.settings.general.has_access_code", true],
+          ["allow-guests", "rooms.settings.general.allow_guests", false],
+        ],
+      ],
+      [
+        "video_conference",
+        [
+          [
+            "everyone-can-start",
+            "rooms.settings.video_conference.everyone_can_start",
+            false,
+          ],
+          [
+            "mute-on-start",
+            "rooms.settings.video_conference.mute_on_start",
+            false,
+          ],
+        ],
+      ],
+      [
+        "recordings",
+        [
+          [
+            "record-attendance",
+            "rooms.settings.recordings.record_attendance",
+            false,
+          ],
+          [
+            "record",
+            "rooms.settings.recordings.record_video_conference",
+            false,
+          ],
+          [
+            "auto-start-recording",
+            "rooms.settings.recordings.auto_start_recording",
+            false,
+          ],
+        ],
+      ],
+      [
+        "restrictions",
+        [
+          [
+            "disable-cam",
+            "rooms.settings.restrictions.lock_settings_disable_cam",
+            false,
+          ],
+          [
+            "webcams-only-for-moderator",
+            "rooms.settings.restrictions.webcams_only_for_moderator",
+            false,
+          ],
+          [
+            "disable-mic",
+            "rooms.settings.restrictions.lock_settings_disable_mic",
+            false,
+          ],
+          [
+            "disable-public-chat",
+            "rooms.settings.restrictions.lock_settings_disable_public_chat",
+            false,
+          ],
+          [
+            "disable-private-chat",
+            "rooms.settings.restrictions.lock_settings_disable_private_chat",
+            false,
+          ],
+          [
+            "disable-note",
+            "rooms.settings.restrictions.lock_settings_disable_note",
+            false,
+          ],
+          [
+            "hide-user-list",
+            "rooms.settings.restrictions.lock_settings_hide_user_list",
+            false,
+          ],
+        ],
+      ],
+      [
+        "participants",
+        [
+          [
+            "allow-membership",
+            "rooms.settings.participants.allow_membership",
+            false,
+          ],
+        ],
+      ],
+    ];
+    for (const [section, fields] of sections) {
+      test(`shows default ${section} settings`, async ({ page }) => {
+        for (const [field, text, value] of fields) {
+          const fieldLocator = page.getByTestId(`${field}-field`);
+          await expect(fieldLocator).toBeVisible();
+          await expect(fieldLocator).toContainText(text);
+          await roomTypeCheckDefaultRoomSettingCheckboxField(
+            page,
+            field,
+            value,
+            false,
+            false,
+          );
+        }
+      });
+    }
 
     test("default lobby setting", async ({ page }) => {
       const lobbyField = page.getByTestId("lobby-field");
@@ -379,7 +415,7 @@ test.describe("Admin room types new", () => {
       );
     });
 
-    test("default role and visibility settings", async ({ page }) => {
+    test("default role setting", async ({ page }) => {
       const roleField = page.getByTestId("default-role-field");
       await expect(roleField).toBeVisible();
       await expect(roleField).toContainText(
@@ -400,7 +436,9 @@ test.describe("Admin room types new", () => {
       await expect(roleField.getByTestId("default-role-enforced")).toHaveText(
         "admin.room_types.default_room_settings.default",
       );
+    });
 
+    test("default visibility setting", async ({ page }) => {
       const visibilityField = page.getByTestId("visibility-field");
       await expect(visibilityField).toBeVisible();
       await expect(visibilityField).toContainText(
@@ -528,10 +566,17 @@ test.describe("Admin room types new", () => {
         );
     });
 
-    test("shows the loading state while saving", async ({
+    test("saves the new room type and shows its saved values", async ({
       page,
       roomTypeResponse,
     }) => {
+      const getCreatedRoomTypeApiMock = await mockApiRequest(
+        page,
+        "GET",
+        "roomTypes/30",
+        { json: roomTypeResponse },
+      );
+
       const postRoomTypesApiMock = await mockApiRequest(
         page,
         "POST",
@@ -618,24 +663,6 @@ test.describe("Admin room types new", () => {
       ).toBeVisible();
       await expect(page.getByTestId("clear-max-duration-button")).toBeVisible();
 
-      postRoomTypesApiMock.release();
-      await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
-      await expect(page.getByTestId("overlay")).toBeHidden();
-    });
-
-    test("sends the entered data", async ({ page, roomTypeResponse }) => {
-      const postRoomTypesApiMock = await mockApiRequest(
-        page,
-        "POST",
-        "roomTypes",
-        {
-          status: 201,
-          json: roomTypeResponse,
-        },
-      );
-
-      await page.getByTestId("room-types-save-button").click();
-
       const expectedRequestBody = {
         ...roomTypeResponse.data,
         server_pool: roomTypeResponse.data.server_pool.id,
@@ -646,25 +673,10 @@ test.describe("Admin room types new", () => {
       await expect(postRoomTypesApiMock).toHaveReceivedRequest({
         json: expectedRequestBody,
       });
+
+      postRoomTypesApiMock.release();
       await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
-    });
-
-    test("shows the new room type after saving", async ({
-      page,
-      roomTypeResponse,
-    }) => {
-      await mockApiRequest(page, "POST", "roomTypes", {
-        status: 201,
-        json: roomTypeResponse,
-      });
-
-      const getCreatedRoomTypeApiMock = await mockApiRequest(
-        page,
-        "GET",
-        "roomTypes/30",
-        { json: roomTypeResponse },
-      );
-      await page.getByTestId("room-types-save-button").click();
+      await expect(page.getByTestId("overlay")).toBeHidden();
       await getCreatedRoomTypeApiMock.waitForRequest();
 
       await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
@@ -686,30 +698,6 @@ test.describe("Admin room types new", () => {
       await expect(restrictField.locator("#restrict")).not.toBeChecked();
       await expect(restrictField.locator("#restrict")).toBeEnabled();
       await page.locator("#restrict").click();
-    });
-
-    test("shows the roles and the role options", async ({ page }) => {
-      const content = page.locator(".multiselect__content");
-      await expect(content).toBeHidden();
-      const roleField = page.getByTestId("role-field");
-      await expect(roleField).toBeVisible();
-      const dropdown = roleField.getByTestId("role-dropdown");
-      await expect(dropdown.locator(".multiselect__tags")).toContainText(
-        "admin.roles.select_roles",
-      );
-      await expect(dropdown.getByTestId("role-chip")).toHaveCount(0);
-
-      await dropdown.locator(".multiselect__tags").click();
-
-      await expect(content).toBeVisible();
-      await expectMultiselectOptions(
-        content,
-        ["Superuser", "Staff", "Students"],
-        "admin.roles.no_data",
-      );
-      await expect(
-        content.locator(".multiselect__option").nth(0),
-      ).toContainText("admin.roles.superuser");
     });
 
     test("loads the next page of roles", async ({
@@ -995,27 +983,67 @@ test.describe("Admin room types new", () => {
     });
   });
 
+  test("shows initial roles loading state", async ({
+    page,
+    getRolesApiMock,
+    rolesResponse,
+  }) => {
+    getRolesApiMock.respondWith({ json: rolesResponse, hold: true });
+    await page.goto("/admin/room_types/new");
+    await expect(page.locator("#room-type-name")).toBeVisible();
+    const restrictField = page.getByTestId("restrict-field");
+    await expect(restrictField).toContainText("admin.room_types.restrict");
+    await expect(restrictField.locator("#restrict")).not.toBeChecked();
+    await expect(restrictField.locator("#restrict")).toBeEnabled();
+    await page.locator("#restrict").click();
+
+    await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
+    await expect(page.getByTestId("role-dropdown")).toHaveClass(
+      /multiselect--disabled/,
+    );
+
+    await getRolesApiMock.release();
+
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+    await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+      /multiselect--disabled/,
+    );
+  });
+
+  test("shows the selected roles and options", async ({ page }) => {
+    await page.goto("/admin/room_types/new");
+    await page.locator("#restrict").click();
+
+    await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+      /multiselect--disabled/,
+    );
+    await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+
+    const content = page.locator(".multiselect__content");
+    await expect(content).toBeHidden();
+    const roleField = page.getByTestId("role-field");
+    await expect(roleField).toBeVisible();
+    const dropdown = roleField.getByTestId("role-dropdown");
+    await expect(dropdown.locator(".multiselect__tags")).toContainText(
+      "admin.roles.select_roles",
+    );
+    await expect(dropdown.getByTestId("role-chip")).toHaveCount(0);
+
+    await dropdown.locator(".multiselect__tags").click();
+
+    await expect(content).toBeVisible();
+    await expectMultiselectOptions(
+      content,
+      ["Superuser", "Staff", "Students"],
+      "admin.roles.no_data",
+    );
+    await expect(content.locator(".multiselect__option").nth(0)).toContainText(
+      "admin.roles.superuser",
+    );
+  });
+
   test.describe("load roles errors", () => {
-    test("disables the dropdown and saving while the roles are loading", async ({
-      page,
-      getRolesApiMock,
-    }) => {
-      getRolesApiMock.respondWith({ ...serverError(), hold: true });
-      await page.goto("/admin/room_types/new");
-      await page.locator("#restrict").click();
-
-      await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-
-      getRolesApiMock.release();
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-    });
-
     test.describe("500 error", () => {
       test.beforeEach(async ({ page, getRolesApiMock }) => {
         getRolesApiMock.respondWith(serverError());
@@ -1027,36 +1055,40 @@ test.describe("Admin room types new", () => {
         ]);
       });
 
-      test("keeps the dropdown disabled and allows saving", async ({
-        page,
-      }) => {
-        await expect(page.getByTestId("role-dropdown")).toHaveClass(
-          /multiselect--disabled/,
-        );
-        await expect(page.getByTestId("roles-reload-button")).toBeVisible();
-        await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
-      });
-
-      test("reloads the roles", async ({
+      test("keeps the failed role dropdown disabled until retry succeeds", async ({
         page,
         rolesResponse,
         getRolesApiMock,
       }) => {
-        getRolesApiMock.respondWith({
-          json: rolesResponse,
+        await test.step("keeps the dropdown disabled and allows saving", async () => {
+          await expect(page.getByTestId("role-dropdown")).toHaveClass(
+            /multiselect--disabled/,
+          );
+          await expect(page.getByTestId("roles-reload-button")).toBeVisible();
+          await expect(
+            page.getByTestId("room-types-save-button"),
+          ).toBeEnabled();
         });
-        await page.getByTestId("roles-reload-button").click();
 
-        await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
-          /multiselect--disabled/,
-        );
-        await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
-        await expect(page.getByTestId("roles-reload-button")).toBeHidden();
+        await test.step("reloads the roles", async () => {
+          getRolesApiMock.respondWith({
+            json: rolesResponse,
+          });
+          await page.getByTestId("roles-reload-button").click();
 
-        await page.getByTestId("role-dropdown").click();
-        const content = page.locator(".multiselect__content");
-        await expect(content).toBeVisible();
-        await expect(content.locator(".multiselect__option")).toHaveCount(5);
+          await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+            /multiselect--disabled/,
+          );
+          await expect(
+            page.getByTestId("room-types-save-button"),
+          ).toBeEnabled();
+          await expect(page.getByTestId("roles-reload-button")).toBeHidden();
+
+          await page.getByTestId("role-dropdown").click();
+          const content = page.locator(".multiselect__content");
+          await expect(content).toBeVisible();
+          await expect(content.locator(".multiselect__option")).toHaveCount(5);
+        });
       });
     });
 
@@ -1112,26 +1144,32 @@ test.describe("Admin room types new", () => {
     });
   });
 
-  test.describe("load server pools errors", () => {
-    test("disables the dropdown and saving while the server pools are loading", async ({
-      page,
-      getServerPoolsApiMock,
-    }) => {
-      getServerPoolsApiMock.respondWith({ ...serverError(), hold: true });
-      await page.goto("/admin/room_types/new");
-
-      await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
-      await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-
-      getServerPoolsApiMock.release();
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
+  test("shows initial server pools loading state", async ({
+    page,
+    getServerPoolsApiMock,
+    serverPoolsResponse,
+  }) => {
+    getServerPoolsApiMock.respondWith({
+      json: serverPoolsResponse,
+      hold: true,
     });
+    await page.goto("/admin/room_types/new");
 
+    await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
+    await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
+      /multiselect--disabled/,
+    );
+
+    await getServerPoolsApiMock.release();
+
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+    await expect(page.getByTestId("server-pool-dropdown")).not.toHaveClass(
+      /multiselect--disabled/,
+    );
+  });
+
+  test.describe("load server pools errors", () => {
     test.describe("500 error", () => {
       test.beforeEach(async ({ page, getServerPoolsApiMock }) => {
         getServerPoolsApiMock.respondWith(serverError());
@@ -1142,39 +1180,43 @@ test.describe("Admin room types new", () => {
         ]);
       });
 
-      test("keeps the dropdown disabled and disables saving", async ({
-        page,
-      }) => {
-        await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
-          /multiselect--disabled/,
-        );
-        await expect(
-          page.getByTestId("server-pools-reload-button"),
-        ).toBeVisible();
-        await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
-      });
-
-      test("reloads the server pools", async ({
+      test("disables saving after a server pool error until retry succeeds", async ({
         page,
         serverPoolsFirstPageResponse,
         getServerPoolsApiMock,
       }) => {
-        getServerPoolsApiMock.respondWith({
-          json: serverPoolsFirstPageResponse,
+        await test.step("keeps the dropdown disabled and disables saving", async () => {
+          await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
+            /multiselect--disabled/,
+          );
+          await expect(
+            page.getByTestId("server-pools-reload-button"),
+          ).toBeVisible();
+          await expect(
+            page.getByTestId("room-types-save-button"),
+          ).toBeDisabled();
         });
-        await page.getByTestId("server-pools-reload-button").click();
 
-        const dropdown = page.getByTestId("server-pool-dropdown");
-        await expect(dropdown).not.toHaveClass(/multiselect--disabled/);
-        await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
-        await expect(
-          page.getByTestId("server-pools-reload-button"),
-        ).toBeHidden();
+        await test.step("reloads the server pools", async () => {
+          getServerPoolsApiMock.respondWith({
+            json: serverPoolsFirstPageResponse,
+          });
+          await page.getByTestId("server-pools-reload-button").click();
 
-        await dropdown.click();
-        const content = page.locator(".multiselect__content");
-        await expect(content).toBeVisible();
-        await expect(content.locator(".multiselect__option")).toHaveCount(3);
+          const dropdown = page.getByTestId("server-pool-dropdown");
+          await expect(dropdown).not.toHaveClass(/multiselect--disabled/);
+          await expect(
+            page.getByTestId("room-types-save-button"),
+          ).toBeEnabled();
+          await expect(
+            page.getByTestId("server-pools-reload-button"),
+          ).toBeHidden();
+
+          await dropdown.click();
+          const content = page.locator(".multiselect__content");
+          await expect(content).toBeVisible();
+          await expect(content.locator(".multiselect__option")).toHaveCount(3);
+        });
       });
     });
 

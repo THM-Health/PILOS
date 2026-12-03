@@ -59,7 +59,7 @@ test.describe("guest with personalized link", () => {
     await expect(page.getByTestId("room-loading-spinner")).toBeHidden();
   });
 
-  test("authenticates with the link from the hash and loads the room with the token", async ({
+  test("authenticates from the hash, stores the link and shows the participant room", async ({
     page,
     getRoomApiMock,
     postRoomAuthApiMock,
@@ -68,76 +68,70 @@ test.describe("guest with personalized link", () => {
       "/rooms/abc-def-123#personalizedLink=xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
     );
 
-    await expect(page).toHaveTitle("Meeting One - PILOS Test");
-    await expect(postRoomAuthApiMock).toHaveReceivedRequest({
-      json: {
-        personalized_link_token:
-          "xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
-        type: 1,
-      },
+    await test.step("authenticates with the link from the hash and loads the room with the token", async () => {
+      await expect(page).toHaveTitle("Meeting One - PILOS Test");
+      await expect(postRoomAuthApiMock).toHaveReceivedRequest({
+        json: {
+          personalized_link_token:
+            "xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
+          type: 1,
+        },
+      });
+
+      expectAuthToken(await getRoomApiMock.waitForRequest(), "1");
     });
 
-    expectAuthToken(await getRoomApiMock.waitForRequest(), "1");
-  });
+    await test.step("stores the link in the sessionStorage and removes it from the url", async () => {
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            window.sessionStorage.getItem("roomPersonalizedLink_abc-def-123"),
+          ),
+        )
+        .toBe(
+          "xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
+        );
 
-  test("stores the link in the sessionStorage and removes it from the url", async ({
-    page,
-  }) => {
-    await page.goto(
-      "/rooms/abc-def-123#personalizedLink=xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
-    );
-
-    await expect
-      .poll(() =>
-        page.evaluate(() =>
-          window.sessionStorage.getItem("roomPersonalizedLink_abc-def-123"),
-        ),
-      )
-      .toBe(
-        "xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
+      await expect(page).toHaveURL(
+        (url) => !url.href.includes("#personalizedLink"),
       );
+    });
 
-    await expect(page).toHaveURL(
-      (url) => !url.href.includes("#personalizedLink"),
-    );
-  });
-
-  test("shows the room as participant", async ({ page }) => {
-    await page.goto(
-      "/rooms/abc-def-123#personalizedLink=xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
-    );
-
-    await expect(page.getByText("Meeting One").first()).toBeVisible();
-    await expect(page.getByText("John Doe").first()).toBeVisible();
-    await expect(
-      page.getByText("rooms.index.room_component.never_started"),
-    ).toBeVisible();
-    await expect(
-      page.getByText("rooms.name_in_video_conference"),
-    ).toBeVisible();
-    await expect(page.getByText("Laura Rivera")).toBeVisible();
-    await expect(
-      page.getByTestId("change-participant-name-button"),
-    ).toHaveCount(0);
-    await expect(page.getByTestId("reload-room-button")).toBeVisible();
-    await expect(page.getByTestId("room-join-membership-button")).toHaveCount(
-      0,
-    );
-    await expect(page.getByTestId("room-end-membership-button")).toHaveCount(0);
-    await expect(page.getByTestId("room-favorites-button")).toHaveCount(0);
-    await expect(page.locator("#tab-files")).toBeVisible();
-    await expect(page.locator("#tab-recordings")).toBeVisible();
-    for (const tab of [
-      "description",
-      "members",
-      "tokens",
-      "history",
-      "settings",
-    ]) {
-      await expect(page.locator(`#tab-${tab}`)).toHaveCount(0);
-    }
-    await expect(page.getByText("rooms.files.title")).toBeVisible();
-    await expect(page.getByTestId("room-share-button")).toHaveCount(0);
+    await test.step("shows the room as participant", async () => {
+      await expect(page.getByText("Meeting One").first()).toBeVisible();
+      await expect(page.getByText("John Doe").first()).toBeVisible();
+      await expect(
+        page.getByText("rooms.index.room_component.never_started"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("rooms.name_in_video_conference"),
+      ).toBeVisible();
+      await expect(page.getByText("Laura Rivera")).toBeVisible();
+      await expect(
+        page.getByTestId("change-participant-name-button"),
+      ).toHaveCount(0);
+      await expect(page.getByTestId("reload-room-button")).toBeVisible();
+      await expect(page.getByTestId("room-join-membership-button")).toHaveCount(
+        0,
+      );
+      await expect(page.getByTestId("room-end-membership-button")).toHaveCount(
+        0,
+      );
+      await expect(page.getByTestId("room-favorites-button")).toHaveCount(0);
+      await expect(page.locator("#tab-files")).toBeVisible();
+      await expect(page.locator("#tab-recordings")).toBeVisible();
+      for (const tab of [
+        "description",
+        "members",
+        "tokens",
+        "history",
+        "settings",
+      ]) {
+        await expect(page.locator(`#tab-${tab}`)).toHaveCount(0);
+      }
+      await expect(page.getByText("rooms.files.title")).toBeVisible();
+      await expect(page.getByTestId("room-share-button")).toHaveCount(0);
+    });
   });
 
   test("shows the room as moderator", async ({

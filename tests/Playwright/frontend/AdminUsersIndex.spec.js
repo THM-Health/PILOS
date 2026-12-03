@@ -97,16 +97,12 @@ test.describe("Admin users index", () => {
       await expect(page.getByTestId("users-add-button")).toHaveCount(0);
     });
 
-    test("breadcrumb", async ({ page }) => {
+    test("shows breadcrumbs and table headers", async ({ page }) => {
       await page.goto("/admin/users");
 
       await expect(page.getByTestId("admin-breadcrumb")).toContainText(
         "admin.breadcrumbs.users.index",
       );
-    });
-
-    test("headers", async ({ page }) => {
-      await page.goto("/admin/users");
 
       const headers = [
         "app.id",
@@ -176,34 +172,35 @@ test.describe("Admin users index", () => {
       },
     ];
 
-    for (const user of expectedUsers) {
-      test(`user ${user.id} is displayed correctly`, async ({ page }) => {
-        await page.goto("/admin/users");
+    test("shows all users with their profile data", async ({ page }) => {
+      await page.goto("/admin/users");
+      await expect(page.getByTestId("user-item")).toHaveCount(4);
+      for (const user of expectedUsers) {
+        await test.step(`${user.firstname} ${user.lastname}`, async () => {
+          const cells = page
+            .getByTestId("user-item")
+            .nth(user.index)
+            .getByTestId("user-item-cell");
+          await expect(cells).toHaveCount(9);
 
-        await expect(page.getByTestId("user-item")).toHaveCount(4);
-        const cells = page
-          .getByTestId("user-item")
-          .nth(user.index)
-          .getByTestId("user-item-cell");
-        await expect(cells).toHaveCount(9);
-
-        await expect(cells.nth(0)).toHaveText(user.id);
-        if (user.avatar === "img") {
-          await expect(cells.nth(1).locator("img")).toHaveAttribute(
-            "src",
-            "test.jpg",
-          );
-        } else {
-          await expect(cells.nth(1)).toContainText(user.avatar);
-        }
-        await expect(cells.nth(2)).toHaveText(user.firstname);
-        await expect(cells.nth(3)).toHaveText(user.lastname);
-        await expect(cells.nth(4)).toHaveText(user.email);
-        await expect(cells.nth(5)).toHaveText(user.authenticator);
-        await expect(cells.nth(6)).toHaveText(user.lastLogin);
-        await expect(cells.nth(7)).toHaveText(user.roles);
-      });
-    }
+          await expect(cells.nth(0)).toHaveText(user.id);
+          if (user.avatar === "img") {
+            await expect(cells.nth(1).locator("img")).toHaveAttribute(
+              "src",
+              "test.jpg",
+            );
+          } else {
+            await expect(cells.nth(1)).toContainText(user.avatar);
+          }
+          await expect(cells.nth(2)).toHaveText(user.firstname);
+          await expect(cells.nth(3)).toHaveText(user.lastname);
+          await expect(cells.nth(4)).toHaveText(user.email);
+          await expect(cells.nth(5)).toHaveText(user.authenticator);
+          await expect(cells.nth(6)).toHaveText(user.lastLogin);
+          await expect(cells.nth(7)).toHaveText(user.roles);
+        });
+      }
+    });
 
     test("only view and edit button of the current user are shown", async ({
       page,
@@ -302,7 +299,11 @@ test.describe("Admin users index", () => {
         ).toBe("2");
       });
 
-      test("shows error and components are not disabled", async ({ page }) => {
+      test("shows the error with enabled controls and reloads the first page on retry", async ({
+        page,
+        usersResponse,
+        getUsersApiMock,
+      }) => {
         await expectToastAndClose(page, [
           'app.flash.server_error.message_{"message":"Test"}',
           'app.flash.server_error.error_code_{"statusCode":500}',
@@ -320,18 +321,6 @@ test.describe("Admin users index", () => {
         await expect(
           page.getByTestId("role-dropdown").locator(".multiselect__tags"),
         ).toContainText("admin.users.role_filter");
-      });
-
-      test("retry reloads the first page", async ({
-        page,
-        usersResponse,
-        getUsersApiMock,
-      }) => {
-        await expectToastAndClose(page, [
-          'app.flash.server_error.message_{"message":"Test"}',
-          'app.flash.server_error.error_code_{"statusCode":500}',
-        ]);
-
         getUsersApiMock.respondWithPage({ currentPage: 1, lastPage: 4 });
         const getUsersRequestsAfterChange = getUsersApiMock.respondWith({
           json: usersResponse,
@@ -449,12 +438,13 @@ test.describe("Admin users index", () => {
     await expectActivePage(page, 0);
   });
 
-  test.describe("load roles errors", () => {
+  test.describe("load roles", () => {
     test("roles are disabled while loading", async ({
       page,
+      rolesResponse,
       getRolesApiMock,
     }) => {
-      getRolesApiMock.respondWith({ ...serverError(), hold: true });
+      getRolesApiMock.respondWith({ json: rolesResponse, hold: true });
 
       await page.goto("/admin/users");
 
@@ -465,18 +455,16 @@ test.describe("Admin users index", () => {
       );
 
       getRolesApiMock.release();
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
         /multiselect--disabled/,
       );
       await expect(
-        page.getByTestId("role-dropdown").locator(".multiselect__tags"),
-      ).toContainText("admin.users.role_filter");
+        page.getByTestId("user-search").locator("input"),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId("user-search").locator("button"),
+      ).toBeEnabled();
     });
 
     test("reload roles after error", async ({
@@ -495,6 +483,10 @@ test.describe("Admin users index", () => {
       await expect(page.getByTestId("role-dropdown")).toHaveClass(
         /multiselect--disabled/,
       );
+
+      await expect(
+        page.getByTestId("role-dropdown").locator(".multiselect__tags"),
+      ).toContainText("admin.users.role_filter");
 
       const getRolesRequestsAfterChange = getRolesApiMock.respondWith({
         json: rolesResponse,
@@ -534,8 +526,9 @@ test.describe("Admin users index", () => {
         );
       });
 
-      test("closes and disables the dropdown", async ({
+      test("closes and disables the dropdown on error and reloads roles on retry", async ({
         page,
+        rolesResponse,
         getRolesApiMock,
       }) => {
         const getRolesRequestsAfterChange =
@@ -559,28 +552,6 @@ test.describe("Admin users index", () => {
         await expect(page.getByTestId("role-dropdown")).toHaveClass(
           /multiselect--disabled/,
         );
-      });
-
-      test("reload roles after error", async ({
-        page,
-        rolesResponse,
-        getRolesApiMock,
-      }) => {
-        const getRolesRequestsAfterChange1 =
-          getRolesApiMock.respondWith(serverError());
-        await page
-          .locator(".multiselect__content")
-          .getByTestId("next-page-button")
-          .click();
-        await getRolesRequestsAfterChange1.waitForRequest();
-        await expectToastAndClose(page, [
-          'app.flash.server_error.message_{"message":"Test"}',
-          'app.flash.server_error.error_code_{"statusCode":500}',
-        ]);
-        await expect(page.getByTestId("role-dropdown")).toHaveClass(
-          /multiselect--disabled/,
-        );
-
         const getRolesRequestsAfterChange2 = getRolesApiMock.respondWith({
           json: rolesResponse,
         });
@@ -942,7 +913,7 @@ test.describe("Admin users index", () => {
         );
       });
 
-      test("loading state of the role pagination", async ({
+      test("disables pagination while loading and shows the next page of roles", async ({
         page,
         rolesSecondPageResponse,
         getRolesApiMock,
@@ -978,25 +949,8 @@ test.describe("Admin users index", () => {
         await expect(content).toBeVisible();
         await expect(content.getByTestId("previous-page-button")).toBeEnabled();
         await expect(content.getByTestId("next-page-button")).toBeDisabled();
-      });
-
-      test("shows the roles of the next page", async ({
-        page,
-        rolesSecondPageResponse,
-        getRolesApiMock,
-      }) => {
-        const getRolesRequestsAfterChange = getRolesApiMock.respondWith({
-          json: rolesSecondPageResponse,
-        });
-        await page
-          .locator(".multiselect__content")
-          .getByTestId("next-page-button")
-          .click();
-        await getRolesRequestsAfterChange.waitForRequest();
-
-        await expect(page.locator(".multiselect__content")).toBeVisible();
         await expectMultiselectOptions(
-          page.locator(".multiselect__content"),
+          content,
           ["Dean", "Faculty", "Manager"],
           "admin.roles.no_data",
         );

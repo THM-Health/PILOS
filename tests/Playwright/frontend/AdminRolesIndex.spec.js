@@ -43,7 +43,11 @@ test.describe("Admin roles index", () => {
   });
 
   test.describe("load roles", () => {
-    test("loading state", async ({ page, rolesResponse, getRolesApiMock }) => {
+    test("shows initial roles loading state", async ({
+      page,
+      rolesResponse,
+      getRolesApiMock,
+    }) => {
       getRolesApiMock.respondWith({
         json: rolesResponse,
         hold: true,
@@ -51,62 +55,62 @@ test.describe("Admin roles index", () => {
 
       await page.goto("/admin/roles");
 
-      await expect(
-        page.getByRole("heading", { name: "admin.title" }),
-      ).toBeVisible();
-
       const search = page.getByTestId("role-search");
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("input")).toBeDisabled();
-      await expect(search.locator("button")).toBeDisabled();
-      await expect(page.getByTestId("roles-add-button")).toHaveCount(0);
-      await expect(page.getByTestId("overlay")).toBeVisible();
 
-      const response = getRolesApiMock.waitForNextResponse();
-      getRolesApiMock.release();
-      await response;
+      await test.step("shows the loading state", async () => {
+        await expect(
+          page.getByRole("heading", { name: "admin.title" }),
+        ).toBeVisible();
+        await expect(search.locator("input")).toBeVisible();
+        await expect(search.locator("button")).toBeVisible();
+        await expect(search.locator("input")).toBeDisabled();
+        await expect(search.locator("button")).toBeDisabled();
+        await expect(page.getByTestId("roles-add-button")).toHaveCount(0);
+        await expect(page.getByTestId("overlay")).toBeVisible();
+      });
+
+      await getRolesApiMock.release();
 
       await expect(page.getByTestId("overlay")).toBeHidden();
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(page.getByTestId("role-item")).toHaveCount(3);
-      await expect(page.getByTestId("roles-add-button")).toHaveCount(0);
+      await expect(
+        page.getByTestId("role-search").locator("input"),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId("role-search").locator("button"),
+      ).toBeEnabled();
     });
 
-    test("breadcrumb", async ({ page }) => {
+    test("renders breadcrumbs, headers and roles", async ({ page }) => {
       await page.goto("/admin/roles");
+      const search = page.getByTestId("role-search");
 
-      await expect(page.getByTestId("admin-breadcrumb")).toBeVisible();
-      await expect(page.getByTestId("admin-breadcrumb")).toContainText(
-        "admin.breadcrumbs.roles.index",
-      );
-    });
+      await test.step("renders breadcrumbs, headers and roles", async () => {
+        await expect(page.getByTestId("overlay")).toBeHidden();
+        await expect(search.locator("input")).toBeEnabled();
+        await expect(search.locator("button")).toBeEnabled();
+        await expect(page.getByTestId("roles-add-button")).toHaveCount(0);
 
-    test("table headers", async ({ page }) => {
-      await page.goto("/admin/roles");
+        await expect(page.getByTestId("admin-breadcrumb")).toBeVisible();
+        await expect(page.getByTestId("admin-breadcrumb")).toContainText(
+          "admin.breadcrumbs.roles.index",
+        );
 
-      await expect(page.getByTestId("role-header-cell")).toHaveCount(1);
-      await expect(page.getByTestId("role-header-cell").nth(0)).toHaveText(
-        "app.model_name",
-      );
-    });
+        await expect(page.getByTestId("role-header-cell")).toHaveCount(1);
+        await expect(page.getByTestId("role-header-cell").nth(0)).toHaveText(
+          "app.model_name",
+        );
 
-    test("roles are displayed", async ({ page }) => {
-      await page.goto("/admin/roles");
+        const items = page.getByTestId("role-item");
+        await expect(items).toHaveCount(3);
 
-      const items = page.getByTestId("role-item");
-      await expect(items).toHaveCount(3);
-
-      const cell = (index) => items.nth(index).getByTestId("role-item-cell");
-      await expect(cell(0)).toContainText("Superuser");
-      await expect(cell(0)).toContainText("admin.roles.superuser");
-      await expect(cell(1)).toContainText("Staff");
-      await expect(cell(1)).not.toContainText("admin.roles.superuser");
-      await expect(cell(2)).toContainText("Students");
-      await expect(cell(2)).not.toContainText("admin.roles.superuser");
+        const cell = (index) => items.nth(index).getByTestId("role-item-cell");
+        await expect(cell(0)).toContainText("Superuser");
+        await expect(cell(0)).toContainText("admin.roles.superuser");
+        await expect(cell(1)).toContainText("Staff");
+        await expect(cell(1)).not.toContainText("admin.roles.superuser");
+        await expect(cell(2)).toContainText("Students");
+        await expect(cell(2)).not.toContainText("admin.roles.superuser");
+      });
     });
   });
 
@@ -159,61 +163,58 @@ test.describe("Admin roles index", () => {
         getRolesApiMock.respondWith(serverError());
       });
 
-      test("error is shown and loading can be retried", async ({
+      test("shows page change errors and resets to the first page on retry", async ({
         page,
         getRolesApiMock,
-      }) => {
-        const request = getRolesApiMock.waitForNextRequest();
-        await page.getByTestId("paginator-next-button").nth(1).click();
-        expect(getRequestQuery(await request)).toMatchObject({ page: "2" });
-
-        await expectToastAndClose(page, [
-          'app.flash.server_error.message_{"message":"Test"}',
-          'app.flash.server_error.error_code_{"statusCode":500}',
-        ]);
-
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        const search = page.getByTestId("role-search");
-        await expect(search.locator("input")).toBeVisible();
-        await expect(search.locator("button")).toBeVisible();
-        await expect(search.locator("input")).toBeEnabled();
-        await expect(search.locator("button")).toBeEnabled();
-
-        await expect(page.getByTestId("loading-retry-button")).toBeVisible();
-      });
-
-      test("retry resets to the first page", async ({
-        page,
         rolesResponse,
-        getRolesApiMock,
       }) => {
-        await page.getByTestId("paginator-next-button").nth(1).click();
-        await expectToastAndClose(page, [
-          'app.flash.server_error.message_{"message":"Test"}',
-          'app.flash.server_error.error_code_{"statusCode":500}',
-        ]);
+        await test.step("error is shown and loading can be retried", async () => {
+          const request = getRolesApiMock.waitForNextRequest();
+          await page.getByTestId("paginator-next-button").nth(1).click();
+          expect(getRequestQuery(await request)).toMatchObject({ page: "2" });
 
-        rolesResponse.data = rolesResponse.data.slice(0, 1);
-        Object.assign(rolesResponse.meta, { last_page: 1, per_page: 1, to: 1 });
-        getRolesApiMock.respondWith({ json: rolesResponse });
+          await expectToastAndClose(page, [
+            'app.flash.server_error.message_{"message":"Test"}',
+            'app.flash.server_error.error_code_{"statusCode":500}',
+          ]);
 
-        const retryButton = page.getByTestId("loading-retry-button");
-        await expect(retryButton).toHaveText("app.reload");
-        const request = getRolesApiMock.waitForNextRequest();
-        await retryButton.click();
-        expect(getRequestQuery(await request)).toMatchObject({ page: "1" });
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          const search = page.getByTestId("role-search");
+          await expect(search.locator("input")).toBeVisible();
+          await expect(search.locator("button")).toBeVisible();
+          await expect(search.locator("input")).toBeEnabled();
+          await expect(search.locator("button")).toBeEnabled();
 
-        await expect(page.getByTestId("overlay")).toBeHidden();
-        await expect(retryButton).toHaveCount(0);
+          await expect(page.getByTestId("loading-retry-button")).toBeVisible();
+        });
 
-        await expect(page.getByTestId("role-item")).toHaveCount(1);
-        await expect(page.getByTestId("role-item").nth(0)).toContainText(
-          "Superuser",
-        );
-        await expect(page.getByTestId("role-item").nth(0)).toContainText(
-          "admin.roles.superuser",
-        );
-        await expectActivePage(page, 0);
+        await test.step("retry resets to the first page", async () => {
+          rolesResponse.data = rolesResponse.data.slice(0, 1);
+          Object.assign(rolesResponse.meta, {
+            last_page: 1,
+            per_page: 1,
+            to: 1,
+          });
+          getRolesApiMock.respondWith({ json: rolesResponse });
+
+          const retryButton = page.getByTestId("loading-retry-button");
+          await expect(retryButton).toHaveText("app.reload");
+          const request = getRolesApiMock.waitForNextRequest();
+          await retryButton.click();
+          expect(getRequestQuery(await request)).toMatchObject({ page: "1" });
+
+          await expect(page.getByTestId("overlay")).toBeHidden();
+          await expect(retryButton).toHaveCount(0);
+
+          await expect(page.getByTestId("role-item")).toHaveCount(1);
+          await expect(page.getByTestId("role-item").nth(0)).toContainText(
+            "Superuser",
+          );
+          await expect(page.getByTestId("role-item").nth(0)).toContainText(
+            "admin.roles.superuser",
+          );
+          await expectActivePage(page, 0);
+        });
       });
 
       test("401 on page change redirects to login", async ({

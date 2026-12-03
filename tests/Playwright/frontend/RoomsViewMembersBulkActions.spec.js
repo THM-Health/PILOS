@@ -238,31 +238,12 @@ test.describe("Rooms view members bulk actions", () => {
             page.getByTestId("room-member-item").nth(index).locator("input"),
           ).toBeChecked();
         }
-      });
 
-      test("hides the validation error when the dialog is opened again", async ({
-        page,
-      }) => {
-        const dialog = page.getByTestId("room-members-bulk-edit-dialog");
-        await mockApiRequest(
-          page,
-          "PUT",
-          "rooms/abc-def-123/member/bulk",
-          validationErrors(
-            { role: ["The Role field is required."] },
-            "The Role field is required.",
-          ),
-        );
-
-        await dialog.getByTestId("dialog-save-button").click();
-        await expect(dialog).toContainText("The Role field is required.");
-
-        await dialog.getByTestId("dialog-cancel-button").click();
-        await expect(dialog).toHaveCount(0);
-
-        await page.getByTestId("room-members-bulk-edit-button").click();
-        await expect(dialog).toBeVisible();
-        await expect(dialog).not.toContainText("The Role field is required.");
+        await test.step("clears the validation error when reopening the dialog", async () => {
+          await page.getByTestId("room-members-bulk-edit-button").click();
+          await expect(dialog).toBeVisible();
+          await expect(dialog).not.toContainText("The Role field is required.");
+        });
       });
 
       test("shows the validation error if a user is not a member", async ({

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectImageToMatchScreenshot } from "./utils.js";
 
 const FILES_DIR = "tests/Playwright/fixtures/files/";
 
@@ -170,7 +171,7 @@ async function checkUploadedImagePreview(root, originalSrc) {
 
   // The same image is used by several settings with different preview sizes, so the name has to be per test
   const name = test.info().title.replace(/\W+/g, "-");
-  await expect(preview).toHaveScreenshot(`${name}.png`);
+  await expectImageToMatchScreenshot(preview, `${name}.png`);
 }
 
 /**

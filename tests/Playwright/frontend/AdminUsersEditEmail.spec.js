@@ -89,7 +89,7 @@ test.describe("Admin users edit email", () => {
       await page.locator("#email").fill("laura.rivera@example.com");
     });
 
-    test("sends the new email and redirects to the user view", async ({
+    test("disables controls, sends the new email and redirects to the user view", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -101,6 +101,7 @@ test.describe("Admin users edit email", () => {
         "users/2/email",
         {
           json: userResponse,
+          hold: true,
         },
       );
       const getUserRequestsAfterChange = getUserApiMock.respondWith({
@@ -110,34 +111,6 @@ test.describe("Admin users edit email", () => {
       await expect(page.getByTestId("user-tab-email-save-button")).toHaveText(
         "auth.change_email",
       );
-      await page.getByTestId("user-tab-email-save-button").click();
-
-      await expect(putUserEmailApiMock).toHaveReceivedRequest({
-        json: {
-          email: "laura.rivera@example.com",
-        },
-      });
-
-      await expect(page).toHaveURL(/\/admin\/users\/2#tab=email/);
-      await expect(page).not.toHaveURL(/\/edit/);
-      await getUserRequestsAfterChange.waitForRequest();
-    });
-
-    test("disables tabs, header buttons and fields while saving", async ({
-      page,
-      userResponse,
-    }) => {
-      userResponse.data.email = "laura.rivera@example.com";
-      const putUserEmailApiMock = await mockApiRequest(
-        page,
-        "PUT",
-        "users/2/email",
-        {
-          json: userResponse,
-          hold: true,
-        },
-      );
-
       await page.getByTestId("user-tab-email-save-button").click();
 
       await expect(page.getByTestId("base-tab-button")).toBeDisabled();
@@ -161,8 +134,15 @@ test.describe("Admin users edit email", () => {
 
       putUserEmailApiMock.release();
 
+      await expect(putUserEmailApiMock).toHaveReceivedRequest({
+        json: {
+          email: "laura.rivera@example.com",
+        },
+      });
+
       await expect(page).toHaveURL(/\/admin\/users\/2#tab=email/);
       await expect(page).not.toHaveURL(/\/edit/);
+      await getUserRequestsAfterChange.waitForRequest();
     });
   });
 

@@ -185,7 +185,11 @@ test.describe("Rooms view streaming", () => {
       }
     });
 
-    test("start streaming", async ({ page }) => {
+    test("starts streaming and reloads its progress until running", async ({
+      page,
+      roomStreamingStatusResponse,
+      getRoomStreamingStatusApiMock,
+    }) => {
       await mockApiRequest(page, "POST", "rooms/abc-def-123/streaming/start", {
         json: {
           data: {
@@ -206,6 +210,41 @@ test.describe("Rooms view streaming", () => {
       await expect(page.getByTestId("streaming-status")).toContainText(
         "rooms.streaming.queued",
       );
+
+      await test.step("reloads the starting and running status", async () => {
+        // queued -> starting
+        roomStreamingStatusResponse.data.status = "starting";
+        const startingRequest =
+          getRoomStreamingStatusApiMock.waitForNextRequest();
+        await page.getByTestId("streaming-reload-button").click();
+        await startingRequest;
+        await expect(page.getByTestId("streaming-status")).toContainText(
+          "rooms.streaming.starting",
+        );
+        for (const button of ["start", "stop", "pause", "resume"]) {
+          await expect(
+            page.getByTestId(`streaming-${button}-button`),
+          ).toBeDisabled();
+        }
+
+        // starting -> running
+        Object.assign(roomStreamingStatusResponse.data, {
+          status: "running",
+          fps: 30,
+        });
+        const runningRequest =
+          getRoomStreamingStatusApiMock.waitForNextRequest();
+        await page.getByTestId("streaming-reload-button").click();
+        await runningRequest;
+        await expect(page.getByTestId("streaming-status")).toContainText(
+          "rooms.streaming.running",
+        );
+        for (const button of ["start", "stop", "pause", "resume"]) {
+          await expect(
+            page.getByTestId(`streaming-${button}-button`),
+          ).toBeEnabled({ enabled: ["stop", "pause"].includes(button) });
+        }
+      });
     });
 
     test("start streaming fails", async ({ page }) => {
@@ -228,58 +267,6 @@ test.describe("Rooms view streaming", () => {
         await expect(
           page.getByTestId(`streaming-${button}-button`),
         ).toBeDisabled();
-      }
-    });
-
-    test("reload status after starting", async ({
-      page,
-      roomStreamingStatusResponse,
-      getRoomStreamingStatusApiMock,
-    }) => {
-      await mockApiRequest(page, "POST", "rooms/abc-def-123/streaming/start", {
-        json: {
-          data: {
-            enabled_for_current_meeting: true,
-            status: "queued",
-            fps: null,
-          },
-        },
-      });
-      await page.getByTestId("streaming-start-button").click();
-      await expect(page.getByTestId("streaming-status")).toContainText(
-        "rooms.streaming.queued",
-      );
-
-      // queued -> starting
-      roomStreamingStatusResponse.data.status = "starting";
-      const startingRequest =
-        getRoomStreamingStatusApiMock.waitForNextRequest();
-      await page.getByTestId("streaming-reload-button").click();
-      await startingRequest;
-      await expect(page.getByTestId("streaming-status")).toContainText(
-        "rooms.streaming.starting",
-      );
-      for (const button of ["start", "stop", "pause", "resume"]) {
-        await expect(
-          page.getByTestId(`streaming-${button}-button`),
-        ).toBeDisabled();
-      }
-
-      // starting -> running
-      Object.assign(roomStreamingStatusResponse.data, {
-        status: "running",
-        fps: 30,
-      });
-      const runningRequest = getRoomStreamingStatusApiMock.waitForNextRequest();
-      await page.getByTestId("streaming-reload-button").click();
-      await runningRequest;
-      await expect(page.getByTestId("streaming-status")).toContainText(
-        "rooms.streaming.running",
-      );
-      for (const button of ["start", "stop", "pause", "resume"]) {
-        await expect(
-          page.getByTestId(`streaming-${button}-button`),
-        ).toBeEnabled({ enabled: ["stop", "pause"].includes(button) });
       }
     });
 
@@ -325,7 +312,11 @@ test.describe("Rooms view streaming", () => {
         );
       });
 
-      test("stop streaming", async ({ page }) => {
+      test("stops streaming and reloads the stopped status", async ({
+        page,
+        roomStreamingStatusResponse,
+        getRoomStreamingStatusApiMock,
+      }) => {
         await mockApiRequest(page, "POST", "rooms/abc-def-123/streaming/stop", {
           json: {
             data: {
@@ -345,42 +336,26 @@ test.describe("Rooms view streaming", () => {
         await expect(page.getByTestId("streaming-status")).toContainText(
           "rooms.streaming.stopping",
         );
-      });
 
-      test("reload status after stopping", async ({
-        page,
-        roomStreamingStatusResponse,
-        getRoomStreamingStatusApiMock,
-      }) => {
-        await mockApiRequest(page, "POST", "rooms/abc-def-123/streaming/stop", {
-          json: {
-            data: {
-              enabled_for_current_meeting: true,
-              status: "stopping",
-              fps: 30,
-            },
-          },
-        });
-        await page.getByTestId("streaming-stop-button").click();
-        await expect(page.getByTestId("streaming-status")).toContainText(
-          "rooms.streaming.stopping",
-        );
+        await test.step("reloads the stopped status", async () => {
+          roomStreamingStatusResponse.data.status = "stopped";
+          const statusRequest =
+            getRoomStreamingStatusApiMock.waitForNextRequest();
+          await page.getByTestId("streaming-reload-button").click();
+          await statusRequest;
 
-        roomStreamingStatusResponse.data.status = "stopped";
-        const statusRequest =
-          getRoomStreamingStatusApiMock.waitForNextRequest();
-        await page.getByTestId("streaming-reload-button").click();
-        await statusRequest;
-
-        await expect(page.getByTestId("streaming-status")).toContainText(
-          "rooms.streaming.stopped",
-        );
-        await expect(page.getByTestId("streaming-start-button")).toBeEnabled();
-        for (const button of ["stop", "pause", "resume"]) {
+          await expect(page.getByTestId("streaming-status")).toContainText(
+            "rooms.streaming.stopped",
+          );
           await expect(
-            page.getByTestId(`streaming-${button}-button`),
-          ).toBeDisabled();
-        }
+            page.getByTestId("streaming-start-button"),
+          ).toBeEnabled();
+          for (const button of ["stop", "pause", "resume"]) {
+            await expect(
+              page.getByTestId(`streaming-${button}-button`),
+            ).toBeDisabled();
+          }
+        });
       });
     });
 
@@ -398,7 +373,11 @@ test.describe("Rooms view streaming", () => {
         }
       });
 
-      test("resume streaming", async ({ page }) => {
+      test("resumes streaming and reloads the running status", async ({
+        page,
+        roomStreamingStatusResponse,
+        getRoomStreamingStatusApiMock,
+      }) => {
         await mockApiRequest(
           page,
           "POST",
@@ -424,49 +403,26 @@ test.describe("Rooms view streaming", () => {
         await expect(page.getByTestId("streaming-status")).toContainText(
           "rooms.streaming.resuming",
         );
-      });
 
-      test("reload status after resuming", async ({
-        page,
-        roomStreamingStatusResponse,
-        getRoomStreamingStatusApiMock,
-      }) => {
-        await mockApiRequest(
-          page,
-          "POST",
-          "rooms/abc-def-123/streaming/resume",
-          {
-            json: {
-              data: {
-                enabled_for_current_meeting: true,
-                status: "resuming",
-                fps: 30,
-              },
-            },
-          },
-        );
-        await page.getByTestId("streaming-resume-button").click();
-        await expect(page.getByTestId("streaming-status")).toContainText(
-          "rooms.streaming.resuming",
-        );
+        await test.step("reloads the running status after resuming", async () => {
+          Object.assign(roomStreamingStatusResponse.data, {
+            status: "running",
+            fps: 30,
+          });
+          const statusRequest =
+            getRoomStreamingStatusApiMock.waitForNextRequest();
+          await page.getByTestId("streaming-reload-button").click();
+          await statusRequest;
 
-        Object.assign(roomStreamingStatusResponse.data, {
-          status: "running",
-          fps: 30,
+          await expect(page.getByTestId("streaming-status")).toContainText(
+            "rooms.streaming.running",
+          );
+          for (const button of ["start", "stop", "pause", "resume"]) {
+            await expect(
+              page.getByTestId(`streaming-${button}-button`),
+            ).toBeEnabled({ enabled: ["stop", "pause"].includes(button) });
+          }
         });
-        const statusRequest =
-          getRoomStreamingStatusApiMock.waitForNextRequest();
-        await page.getByTestId("streaming-reload-button").click();
-        await statusRequest;
-
-        await expect(page.getByTestId("streaming-status")).toContainText(
-          "rooms.streaming.running",
-        );
-        for (const button of ["start", "stop", "pause", "resume"]) {
-          await expect(
-            page.getByTestId(`streaming-${button}-button`),
-          ).toBeEnabled({ enabled: ["stop", "pause"].includes(button) });
-        }
       });
     });
   });

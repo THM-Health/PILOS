@@ -168,29 +168,7 @@ test.describe("Rooms view streaming config actions", () => {
       await page.getByTestId("streaming-config-button").click();
     });
 
-    test("server error disables the form and shows the error", async ({
-      page,
-    }) => {
-      const dialog = page.getByTestId("room-streaming-config-dialog");
-      await expect(dialog).toBeVisible();
-
-      await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
-      await expect(dialog.locator("#streaming-url")).toBeDisabled();
-      await expect(
-        dialog
-          .getByTestId("streaming-pause-image-field")
-          .getByTestId("file-input-input"),
-      ).toBeDisabled();
-      await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
-      await expect(dialog.getByTestId("overlay")).toBeVisible();
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Internal server error"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-    });
-
-    test("retry enables the form", async ({
+    test("server error disables the form and shows the error and recovers on retry", async ({
       page,
       roomStreamingConfigResponse,
       getRoomStreamingConfigApiMock,
@@ -199,6 +177,22 @@ test.describe("Rooms view streaming config actions", () => {
         'app.flash.server_error.message_{"message":"Internal server error"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
+
+      await test.step("shows the error state", async () => {
+        const dialog = page.getByTestId("room-streaming-config-dialog");
+        await expect(dialog).toBeVisible();
+
+        await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
+        await expect(dialog.locator("#streaming-url")).toBeDisabled();
+        await expect(
+          dialog
+            .getByTestId("streaming-pause-image-field")
+            .getByTestId("file-input-input"),
+        ).toBeDisabled();
+        await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
+        await expect(dialog.getByTestId("overlay")).toBeVisible();
+      });
+
       getRoomStreamingConfigApiMock.respondWith({
         json: roomStreamingConfigResponse,
       });
@@ -244,7 +238,7 @@ test.describe("Rooms view streaming config actions", () => {
   });
 
   test.describe("edit settings", () => {
-    test("upload pause image shows loading state while saving", async ({
+    test("disables controls while uploading the pause image and sends the new settings", async ({
       page,
       roomStreamingConfigResponse,
     }) => {
@@ -257,6 +251,13 @@ test.describe("Rooms view streaming config actions", () => {
         .fill("rtmps://streaming.example.com/stream/bbb");
       const field = dialog.getByTestId("streaming-pause-image-field");
       await checkSettingsFileSelector(page, field, "", "pause.jpg", true);
+
+      // Files selected by path are sent without content while the request is intercepted, so use a buffer
+      await dialog.getByTestId("file-input-input").setInputFiles({
+        name: "pause.jpg",
+        mimeType: "image/jpeg",
+        buffer: readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
+      });
 
       const postRoomStreamingConfigApiMock = await mockApiRequest(
         page,
@@ -281,54 +282,26 @@ test.describe("Rooms view streaming config actions", () => {
       postRoomStreamingConfigApiMock.release();
       await postRoomStreamingConfigApiMock.waitForRequest();
       await expect(dialog).toHaveCount(0);
-    });
 
-    test("upload pause image sends the new settings", async ({
-      page,
-      roomStreamingConfigResponse,
-    }) => {
-      const dialog = page.getByTestId("room-streaming-config-dialog");
-      await dialog.locator("#streaming-enabled").check();
-      await dialog
-        .locator("#streaming-url")
-        .fill("rtmps://streaming.example.com/stream/bbb");
-      await checkSettingsFileSelector(
-        page,
-        dialog.getByTestId("streaming-pause-image-field"),
-        "",
-        "pause.jpg",
-        true,
-      );
-      // Files selected by path are sent without content while the request is intercepted, so use a buffer
-      await dialog.getByTestId("file-input-input").setInputFiles({
-        name: "pause.jpg",
-        mimeType: "image/jpeg",
-        buffer: readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
+      await test.step("checks the submitted image and settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postRoomStreamingConfigApiMock.waitForRequest(),
+        );
+        const uploadedPauseImage = requestFormData.get("pause_image");
+        expect(uploadedPauseImage.name).toBe("pause.jpg");
+        expect(uploadedPauseImage.type).toBe("image/jpeg");
+        expect(
+          arrayBufferToBase64(await uploadedPauseImage.arrayBuffer()),
+        ).toBe(
+          readFileSync("tests/Playwright/fixtures/files/pause.jpg", "base64"),
+        );
+        expect(requestFormData.get("enabled")).toBe("1");
+        expect(requestFormData.get("url")).toBe(
+          "rtmps://streaming.example.com/stream/bbb",
+        );
+
+        await expect(dialog).toHaveCount(0);
       });
-
-      const postRoomStreamingConfigApiMock = await mockApiRequest(
-        page,
-        "POST",
-        "rooms/abc-def-123/streaming/config",
-        { json: roomStreamingConfigResponse },
-      );
-      await dialog.getByTestId("dialog-save-button").click();
-
-      const requestFormData = await getRequestFormData(
-        await postRoomStreamingConfigApiMock.waitForRequest(),
-      );
-      const uploadedPauseImage = requestFormData.get("pause_image");
-      expect(uploadedPauseImage.name).toBe("pause.jpg");
-      expect(uploadedPauseImage.type).toBe("image/jpeg");
-      expect(arrayBufferToBase64(await uploadedPauseImage.arrayBuffer())).toBe(
-        readFileSync("tests/Playwright/fixtures/files/pause.jpg", "base64"),
-      );
-      expect(requestFormData.get("enabled")).toBe("1");
-      expect(requestFormData.get("url")).toBe(
-        "rtmps://streaming.example.com/stream/bbb",
-      );
-
-      await expect(dialog).toHaveCount(0);
     });
 
     test.describe("with existing settings", () => {
@@ -371,7 +344,7 @@ test.describe("Rooms view streaming config actions", () => {
         await expect(dialog).toHaveCount(0);
       });
 
-      test("delete everything shows loading state while saving", async ({
+      test("disables controls while deleting the settings and sends the empty values", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-streaming-config-dialog");
@@ -404,34 +377,18 @@ test.describe("Rooms view streaming config actions", () => {
         postRoomStreamingConfigApiMock.release();
         await postRoomStreamingConfigApiMock.waitForRequest();
         await expect(dialog).toHaveCount(0);
-      });
 
-      test("delete everything sends the empty settings", async ({ page }) => {
-        const dialog = page.getByTestId("room-streaming-config-dialog");
-        await dialog.locator("#streaming-enabled").uncheck();
-        await dialog.locator("#streaming-url").clear();
-        await dialog
-          .getByTestId("streaming-pause-image-field")
-          .getByTestId("settings-file-delete-button")
-          .click();
+        await test.step("sends empty values for the deleted streaming settings", async () => {
+          const requestFormData = await getRequestFormData(
+            await postRoomStreamingConfigApiMock.waitForRequest(),
+          );
+          expect(requestFormData.has("pause_image")).toBe(true);
+          expect(requestFormData.get("pause_image")).toBe("");
+          expect(requestFormData.get("enabled")).toBe("0");
+          expect(requestFormData.get("url")).toBe("");
 
-        const postRoomStreamingConfigApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "rooms/abc-def-123/streaming/config",
-          { json: readFixture("roomStreamingConfig.json") },
-        );
-        await dialog.getByTestId("dialog-save-button").click();
-
-        const requestFormData = await getRequestFormData(
-          await postRoomStreamingConfigApiMock.waitForRequest(),
-        );
-        expect(requestFormData.has("pause_image")).toBe(true);
-        expect(requestFormData.get("pause_image")).toBe("");
-        expect(requestFormData.get("enabled")).toBe("0");
-        expect(requestFormData.get("url")).toBe("");
-
-        await expect(dialog).toHaveCount(0);
+          await expect(dialog).toHaveCount(0);
+        });
       });
     });
   });

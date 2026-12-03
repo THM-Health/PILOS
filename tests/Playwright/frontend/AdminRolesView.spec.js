@@ -115,9 +115,16 @@ test.describe("Admin roles view", () => {
           ["serverPools.delete", false, false],
         ],
       },
+      {
+        key: "streaming",
+        groups: [
+          ["streaming.viewAny", false, false],
+          ["streaming.update", false, false],
+        ],
+      },
     ];
 
-    test("loading state hides buttons until the role is loaded", async ({
+    test("shows initial role loading state", async ({
       page,
       roleResponse,
       getRoleApiMock,
@@ -138,7 +145,41 @@ test.describe("Admin roles view", () => {
       await expect(page.getByTestId("roles-delete-button")).toHaveCount(0);
       await expect(page.getByTestId("roles-save-button")).toHaveCount(0);
 
-      getRoleApiMock.release();
+      await getRoleApiMock.release();
+
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(page.getByTestId("roles-cancel-edit-button")).toHaveCount(0);
+      await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
+      await expect(page.getByTestId("roles-delete-button")).toHaveCount(0);
+      await expect(page.getByTestId("roles-save-button")).toHaveCount(0);
+    });
+
+    test("shows initial permissions loading state", async ({
+      page,
+      permissionsResponse,
+      getPermissionsApiMock,
+    }) => {
+      getPermissionsApiMock.respondWith({
+        json: permissionsResponse,
+        hold: true,
+      });
+
+      await page.goto("/admin/roles/2");
+
+      // Check loading
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      await expect(page.getByTestId("roles-cancel-edit-button")).toHaveCount(0);
+      await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
+      await expect(page.getByTestId("roles-delete-button")).toHaveCount(0);
+      await expect(page.getByTestId("roles-save-button")).toHaveCount(0);
+
+      await getPermissionsApiMock.release();
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(page.getByTestId("permission-list")).toBeVisible();
+    });
+
+    test("shows the read-only role data", async ({ page }) => {
+      await page.goto("/admin/roles/2");
 
       // Check that loading is done
       await expect(page.locator("#name")).toHaveValue("Staff");
@@ -149,54 +190,99 @@ test.describe("Admin roles view", () => {
       await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
       await expect(page.getByTestId("roles-delete-button")).toHaveCount(0);
       await expect(page.getByTestId("roles-save-button")).toHaveCount(0);
+
+      await test.step("shows breadcrumbs and role fields", async () => {
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.roles.index",
+          'admin.breadcrumbs.roles.view_{"name":"Staff"}',
+        );
+
+        const nameField = page.getByTestId("name-field");
+        await expect(nameField).toBeVisible();
+        await expect(nameField).toContainText("app.model_name");
+        await expect(nameField.locator("#name")).toHaveValue("Staff");
+        await expect(nameField.locator("#name")).toBeDisabled();
+
+        const roomLimit = page.getByTestId("room-limit-field");
+        await expect(roomLimit).toBeVisible();
+        await expect(roomLimit).toContainText("app.room_limit");
+
+        const defaultOption = roomLimit.getByTestId(
+          "room-limit-mode-default-field",
+        );
+        await expect(defaultOption).toBeVisible();
+        await expect(defaultOption).toContainText(
+          'admin.roles.room_limit.default_{"value":"app.unlimited"}',
+        );
+        await expect(defaultOption.locator("#default")).toBeChecked();
+        await expect(defaultOption.locator("#default")).toBeDisabled();
+
+        const unlimitedOption = roomLimit.getByTestId(
+          "room-limit-mode-unlimited-field",
+        );
+        await expect(unlimitedOption).toBeVisible();
+        await expect(unlimitedOption).toContainText("app.unlimited");
+        await expect(unlimitedOption.locator("#unlimited")).not.toBeChecked();
+        await expect(unlimitedOption.locator("#unlimited")).toBeDisabled();
+
+        const customOption = roomLimit.getByTestId(
+          "room-limit-mode-custom-field",
+        );
+        await expect(customOption).toBeVisible();
+        await expect(customOption).toContainText(
+          "admin.roles.room_limit.custom",
+        );
+        await expect(customOption.locator("#custom")).not.toBeChecked();
+        await expect(customOption.locator("#custom")).toBeDisabled();
+        await expect(page.locator("#room-limit")).toHaveCount(0);
+      });
     });
 
-    test("breadcrumbs and role data", async ({ page }) => {
+    test("shows permission list headers", async ({ page }) => {
       await page.goto("/admin/roles/2");
 
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.view_{"name":"Staff"}',
-      );
+      await expect(
+        page.getByText("admin.roles.permissions_title"),
+      ).toBeVisible();
 
-      const nameField = page.getByTestId("name-field");
-      await expect(nameField).toBeVisible();
-      await expect(nameField).toContainText("app.model_name");
-      await expect(nameField.locator("#name")).toHaveValue("Staff");
-      await expect(nameField.locator("#name")).toBeDisabled();
-
-      const roomLimit = page.getByTestId("room-limit-field");
-      await expect(roomLimit).toBeVisible();
-      await expect(roomLimit).toContainText("app.room_limit");
-
-      const defaultOption = roomLimit.getByTestId(
-        "room-limit-mode-default-field",
-      );
-      await expect(defaultOption).toBeVisible();
-      await expect(defaultOption).toContainText(
-        'admin.roles.room_limit.default_{"value":"app.unlimited"}',
-      );
-      await expect(defaultOption.locator("#default")).toBeChecked();
-      await expect(defaultOption.locator("#default")).toBeDisabled();
-
-      const unlimitedOption = roomLimit.getByTestId(
-        "room-limit-mode-unlimited-field",
-      );
-      await expect(unlimitedOption).toBeVisible();
-      await expect(unlimitedOption).toContainText("app.unlimited");
-      await expect(unlimitedOption.locator("#unlimited")).not.toBeChecked();
-      await expect(unlimitedOption.locator("#unlimited")).toBeDisabled();
-
-      const customOption = roomLimit.getByTestId(
-        "room-limit-mode-custom-field",
-      );
-      await expect(customOption).toBeVisible();
-      await expect(customOption).toContainText("admin.roles.room_limit.custom");
-      await expect(customOption.locator("#custom")).not.toBeChecked();
-      await expect(customOption.locator("#custom")).toBeDisabled();
-      await expect(page.locator("#room-limit")).toHaveCount(0);
+      const list = page.getByTestId("permission-list");
+      await expect(list).toBeVisible();
+      await expect(list).toContainText("admin.roles.permission_name");
+      await expect(list).toContainText("admin.roles.permission_explicit");
+      await expect(list).toContainText("admin.roles.permission_included");
+      await expect(list.getByTestId("permission-category")).toHaveCount(11);
     });
+
+    for (const [categoryIndex, category] of categories.entries()) {
+      test(`permissions of category ${category.key}`, async ({ page }) => {
+        await page.goto("/admin/roles/2");
+        const list = page.getByTestId("permission-list");
+        const element = list
+          .getByTestId("permission-category")
+          .nth(categoryIndex);
+        await expect(element).toContainText(
+          `admin.roles.permissions.${category.key}.title`,
+        );
+        await expect(element.getByTestId("permission-group")).toHaveCount(
+          category.groups.length,
+        );
+
+        for (const [
+          index,
+          [permission, explicit, included],
+        ] of category.groups.entries()) {
+          await checkPermissionGroup(
+            element,
+            index,
+            permission,
+            explicit,
+            included,
+            true,
+          );
+        }
+      });
+    }
 
     test("room limit help dialog", async ({ page }) => {
       await page.goto("/admin/roles/2");
@@ -257,52 +343,6 @@ test.describe("Admin roles view", () => {
       await expect(dialog).toHaveCount(0);
     });
 
-    test("permission list header", async ({ page }) => {
-      await page.goto("/admin/roles/2");
-
-      await expect(
-        page.getByText("admin.roles.permissions_title"),
-      ).toBeVisible();
-
-      const list = page.getByTestId("permission-list");
-      await expect(list).toBeVisible();
-      await expect(list).toContainText("admin.roles.permission_name");
-      await expect(list).toContainText("admin.roles.permission_explicit");
-      await expect(list).toContainText("admin.roles.permission_included");
-      await expect(list.getByTestId("permission-category")).toHaveCount(10);
-    });
-
-    for (const [categoryIndex, category] of categories.entries()) {
-      test(`permissions of category ${category.key}`, async ({ page }) => {
-        await page.goto("/admin/roles/2");
-
-        const element = page
-          .getByTestId("permission-list")
-          .getByTestId("permission-category")
-          .nth(categoryIndex);
-        await expect(element).toContainText(
-          `admin.roles.permissions.${category.key}.title`,
-        );
-        await expect(element.getByTestId("permission-group")).toHaveCount(
-          category.groups.length,
-        );
-
-        for (const [
-          index,
-          [permission, explicit, included],
-        ] of category.groups.entries()) {
-          await checkPermissionGroup(
-            element,
-            index,
-            permission,
-            explicit,
-            included,
-            true,
-          );
-        }
-      });
-    }
-
     test.describe("without permission dependencies", () => {
       test.beforeEach(async ({ permissionsResponse }) => {
         for (const index of [18, 19, 20, 21]) {
@@ -310,26 +350,28 @@ test.describe("Admin roles view", () => {
         }
       });
 
-      test("permission list header", async ({ page }) => {
+      test("shows permission list headers without dependencies", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2");
+
+        const list = page.getByTestId("permission-list");
 
         await expect(
           page.getByText("admin.roles.permissions_title"),
         ).toBeVisible();
-        const list = page.getByTestId("permission-list");
         await expect(list).toBeVisible();
         await expect(list).toContainText("admin.roles.permission_name");
         await expect(list).toContainText("admin.roles.permission_explicit");
         await expect(list).toContainText("admin.roles.permission_included");
-        await expect(list.getByTestId("permission-category")).toHaveCount(10);
+        await expect(list.getByTestId("permission-category")).toHaveCount(11);
       });
 
       for (const [categoryIndex, category] of categories.entries()) {
         test(`permissions of category ${category.key}`, async ({ page }) => {
           await page.goto("/admin/roles/2");
-
-          const element = page
-            .getByTestId("permission-list")
+          const list = page.getByTestId("permission-list");
+          const element = list
             .getByTestId("permission-category")
             .nth(categoryIndex);
           await expect(element).toContainText(
@@ -580,18 +622,9 @@ test.describe("Admin roles view", () => {
       getPermissionsApiMock,
     }) => {
       const getPermissionsRequestsAfterChange =
-        getPermissionsApiMock.respondWith(serverError({ hold: true }));
+        getPermissionsApiMock.respondWith(serverError());
 
       await page.goto("/admin/roles/2");
-
-      // Check loading
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("roles-cancel-edit-button")).toHaveCount(0);
-      await expect(page.getByTestId("roles-edit-button")).toHaveCount(0);
-      await expect(page.getByTestId("roles-delete-button")).toHaveCount(0);
-      await expect(page.getByTestId("roles-save-button")).toHaveCount(0);
-
-      getPermissionsApiMock.release();
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',

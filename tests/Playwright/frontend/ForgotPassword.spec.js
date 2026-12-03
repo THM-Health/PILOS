@@ -68,7 +68,7 @@ test.describe("Forgot password", () => {
       );
     });
 
-    test("disables form while request is pending", async ({
+    test("disables the form, sends email and csrf token and redirects after success", async ({
       page,
       postPasswordEmailApiMock,
     }) => {
@@ -83,22 +83,8 @@ test.describe("Forgot password", () => {
       await expect(page.locator("#email")).toBeDisabled();
       await expect(page.getByTestId("send-reset-link-button")).toBeDisabled();
 
-      postPasswordEmailApiMock.release();
-      await expectToastAndClose(page, "Success!");
-    });
-
-    test("sends email and csrf token", async ({
-      page,
-      postPasswordEmailApiMock,
-    }) => {
-      const postPasswordEmailRequestsAfterChange =
-        postPasswordEmailApiMock.respondWith({ json: { message: "Success!" } });
-
-      await page.locator("#email").fill("JohnDoe@domain.tld");
-      const request = postPasswordEmailRequestsAfterChange.waitForNextRequest();
-      await page.getByTestId("send-reset-link-button").click();
-
-      const forgotPasswordRequest = await request;
+      const forgotPasswordRequest =
+        await postPasswordEmailApiMock.waitForRequest();
       expect(forgotPasswordRequest.postDataJSON()).toEqual({
         email: "JohnDoe@domain.tld",
       });
@@ -106,20 +92,7 @@ test.describe("Forgot password", () => {
         "test-csrf",
       );
 
-      await expectToastAndClose(page, "Success!");
-    });
-
-    test("shows success message and redirects to home page", async ({
-      page,
-      postPasswordEmailApiMock,
-    }) => {
-      postPasswordEmailApiMock.respondWith({
-        json: { message: "Success!" },
-      });
-
-      await page.locator("#email").fill("JohnDoe@domain.tld");
-      await page.getByTestId("send-reset-link-button").click();
-
+      postPasswordEmailApiMock.release();
       await expectToastAndClose(page, "Success!");
       await expect(page).not.toHaveURL(/forgot_password/);
       await expect(page.locator("h1")).toContainText("home.title");

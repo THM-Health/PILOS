@@ -44,12 +44,15 @@ test.describe("Admin server pools view", () => {
     await expect(page.locator("h1")).toContainText("home.title");
   });
 
-  test("loading state hides the buttons and shows the overlay", async ({
+  test("shows initial server pool loading state", async ({
     page,
     serverPoolResponse,
     getServerPoolApiMock,
   }) => {
-    getServerPoolApiMock.respondWith({ json: serverPoolResponse, hold: true });
+    getServerPoolApiMock.respondWith({
+      json: serverPoolResponse,
+      hold: true,
+    });
     await page.goto("/admin/server_pools/1");
 
     await expect(
@@ -62,7 +65,19 @@ test.describe("Admin server pools view", () => {
       ).toHaveCount(0);
     }
 
-    getServerPoolApiMock.release();
+    await getServerPoolApiMock.release();
+
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(
+      page.getByTestId("server-pools-cancel-edit-button"),
+    ).toHaveCount(0);
+    await expect(page.getByTestId("server-pools-edit-button")).toHaveCount(0);
+    await expect(page.getByTestId("server-pools-delete-button")).toHaveCount(0);
+    await expect(page.getByTestId("server-pools-save-button")).toHaveCount(0);
+  });
+
+  test("shows the server pool and its servers read-only", async ({ page }) => {
+    await page.goto("/admin/server_pools/1");
 
     await expect(page.getByTestId("name-field")).toBeVisible();
     await expect(page.getByTestId("overlay")).toHaveCount(0);
@@ -71,15 +86,8 @@ test.describe("Admin server pools view", () => {
         page.getByTestId(`server-pools-${button}-button`),
       ).toHaveCount(0);
     }
-  });
 
-  test.describe("view without update permission", () => {
-    test.beforeEach(async ({ page }) => {
-      await page.goto("/admin/server_pools/1");
-      await expect(page.locator("#name")).toHaveValue("Test");
-    });
-
-    test("shows breadcrumbs", async ({ page }) => {
+    await test.step("shows breadcrumbs", async () => {
       await expectAdminBreadcrumbs(
         page,
         "admin.breadcrumbs.server_pools.index",
@@ -87,7 +95,7 @@ test.describe("Admin server pools view", () => {
       );
     });
 
-    test("shows disabled name and description", async ({ page }) => {
+    await test.step("shows disabled name and description", async () => {
       const nameField = page.getByTestId("name-field");
       await expect(nameField).toBeVisible();
       await expect(nameField).toContainText("app.model_name");
@@ -103,7 +111,7 @@ test.describe("Admin server pools view", () => {
       await expect(descriptionField.locator("#description")).toBeDisabled();
     });
 
-    test("shows disabled servers without remove buttons", async ({ page }) => {
+    await test.step("shows disabled servers without remove buttons", async () => {
       const serverField = page.getByTestId("server-field");
       await expect(serverField).toBeVisible();
       await expect(serverField).toContainText("app.servers");
@@ -117,7 +125,7 @@ test.describe("Admin server pools view", () => {
       await expect(chips.getByTestId("remove-server-button")).toHaveCount(0);
     });
 
-    test("hides all action buttons", async ({ page }) => {
+    await test.step("hides all action buttons", async () => {
       for (const button of ["cancel-edit", "edit", "delete", "save"]) {
         await expect(
           page.getByTestId(`server-pools-${button}-button`),

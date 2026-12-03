@@ -168,13 +168,21 @@ test.describe("Admin streaming settings with edit permission", () => {
           );
       });
 
-      test("shows loading state while saving", async ({ page }) => {
+      test("saves uploaded files and join parameters with loading and saved states", async ({
+        page,
+      }) => {
+        const settings = readFixture("streaming.json");
+        settings.data.default_pause_image = "https://example.com/pause.jpg";
+        settings.data.css_file = "https://example.com/streaming.css";
+        settings.data.join_parameters =
+          "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
+
         const postStreamingApiMock = await mockApiRequest(
           page,
           "POST",
           "streaming",
           {
-            json: readFixture("streaming.json"),
+            json: settings,
             hold: true,
           },
         );
@@ -189,23 +197,6 @@ test.describe("Admin streaming settings with edit permission", () => {
         await expect(editButtons.nth(0)).toBeDisabled();
         await expect(editButtons.nth(1)).toBeDisabled();
         await expect(page.getByTestId("save-button")).toBeDisabled();
-
-        postStreamingApiMock.release();
-        await expect(page.getByTestId("overlay")).toHaveCount(0);
-        await expect(page.getByTestId("save-button")).toBeEnabled();
-      });
-
-      test("saves uploaded files and join parameters", async ({ page }) => {
-        const postStreamingApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "streaming",
-          {
-            json: readFixture("streaming.json"),
-          },
-        );
-
-        await page.getByTestId("save-button").click();
 
         const requestFormData = await getRequestFormData(
           await postStreamingApiMock.waitForRequest(),
@@ -225,23 +216,11 @@ test.describe("Admin streaming settings with edit permission", () => {
         expect(requestFormData.get("join_parameters")).toBe(
           "userdata-bbb_hide_nav_bar=true\r\nuserdata-bbb_hide_notifications=true",
         );
-      });
-
-      test("shows saved files after saving", async ({ page }) => {
-        const settings = readFixture("streaming.json");
-        settings.data.default_pause_image = "https://example.com/pause.jpg";
-        settings.data.css_file = "https://example.com/streaming.css";
-        settings.data.join_parameters =
-          "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
-        await mockApiRequest(page, "POST", "streaming", {
-          json: settings,
-        });
-
-        await page.getByTestId("save-button").click();
-
+        postStreamingApiMock.release();
         await expect(page.getByTestId("overlay")).toHaveCount(0);
         await expect(page.getByTestId("save-button")).toBeEnabled();
-
+        await expect(editButtons.nth(0)).toBeEnabled();
+        await expect(editButtons.nth(1)).toBeEnabled();
         const pauseImageField = page.getByTestId("default-pause-image-field");
         await expect(
           pauseImageField.getByTestId("file-input-button"),
@@ -287,7 +266,9 @@ test.describe("Admin streaming settings with edit permission", () => {
         await expect(page.getByTestId("save-button")).toBeEnabled();
       });
 
-      test("saves deleted pause image and CSS file", async ({ page }) => {
+      test("saves deleted files and restores empty selectors", async ({
+        page,
+      }) => {
         await page
           .getByTestId("default-pause-image-field")
           .getByTestId("settings-file-delete-button")
@@ -316,33 +297,6 @@ test.describe("Admin streaming settings with edit permission", () => {
         );
         expect(requestFormData.get("default_pause_image")).toBe("");
         expect(requestFormData.get("css_file")).toBe("");
-      });
-
-      test("shows empty file selectors after deleting and saving", async ({
-        page,
-      }) => {
-        await page
-          .getByTestId("default-pause-image-field")
-          .getByTestId("settings-file-delete-button")
-          .click();
-        await page
-          .getByTestId("css-file-field")
-          .getByTestId("settings-file-delete-button")
-          .click();
-
-        const settings = readFixture("streaming.json");
-        settings.data.join_parameters =
-          "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
-        const postStreamingApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "streaming",
-          {
-            json: settings,
-          },
-        );
-        await page.getByTestId("save-button").click();
-        await postStreamingApiMock.waitForRequest();
         await expect(page.getByTestId("overlay")).toHaveCount(0);
 
         const pauseImageField = page.getByTestId("default-pause-image-field");
@@ -497,44 +451,50 @@ test.describe("Admin streaming settings with edit permission", () => {
         ]);
       });
 
-      test("disables all fields and the save button", async ({ page }) => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        await expect(
-          page
-            .getByTestId("default-pause-image-field")
-            .getByTestId("file-input-input"),
-        ).toBeDisabled();
-        await expect(
-          page.getByTestId("css-file-field").getByTestId("file-input-input"),
-        ).toBeDisabled();
-        await expect(
-          page.getByTestId("join-parameters-field").locator("#join-parameters"),
-        ).toBeDisabled();
-        await expect(page.getByTestId("save-button")).toBeDisabled();
-      });
-
-      test("enables all fields after retry", async ({
+      test("disables streaming settings on error and enables them after retry", async ({
         page,
         streamingResponse,
         getStreamingApiMock,
       }) => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        getStreamingApiMock.respondWith({ json: streamingResponse });
-        await page.getByTestId("loading-retry-button").click();
+        await test.step("disables all fields and the save button", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(
+            page
+              .getByTestId("default-pause-image-field")
+              .getByTestId("file-input-input"),
+          ).toBeDisabled();
+          await expect(
+            page.getByTestId("css-file-field").getByTestId("file-input-input"),
+          ).toBeDisabled();
+          await expect(
+            page
+              .getByTestId("join-parameters-field")
+              .locator("#join-parameters"),
+          ).toBeDisabled();
+          await expect(page.getByTestId("save-button")).toBeDisabled();
+        });
 
-        await expect(page.getByTestId("overlay")).toHaveCount(0);
-        await expect(
-          page
-            .getByTestId("default-pause-image-field")
-            .getByTestId("file-input-input"),
-        ).toBeEnabled();
-        await expect(
-          page.getByTestId("css-file-field").getByTestId("file-input-input"),
-        ).toBeEnabled();
-        await expect(
-          page.getByTestId("join-parameters-field").locator("#join-parameters"),
-        ).toBeEnabled();
-        await expect(page.getByTestId("save-button")).toBeEnabled();
+        await test.step("enables all fields after retry", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          getStreamingApiMock.respondWith({ json: streamingResponse });
+          await page.getByTestId("loading-retry-button").click();
+
+          await expect(page.getByTestId("overlay")).toHaveCount(0);
+          await expect(
+            page
+              .getByTestId("default-pause-image-field")
+              .getByTestId("file-input-input"),
+          ).toBeEnabled();
+          await expect(
+            page.getByTestId("css-file-field").getByTestId("file-input-input"),
+          ).toBeEnabled();
+          await expect(
+            page
+              .getByTestId("join-parameters-field")
+              .locator("#join-parameters"),
+          ).toBeEnabled();
+          await expect(page.getByTestId("save-button")).toBeEnabled();
+        });
       });
     });
   });
@@ -654,9 +614,11 @@ test.describe("Admin streaming settings with edit permission", () => {
       await expect(page.getByTestId("room-type-item")).toHaveCount(2);
     });
 
-    test("enable streaming and upload pause image", async ({
+    test("enables streaming, uploads a pause image and reloads the table", async ({
       page,
       getRoomTypeStreamingApiMock,
+      streamingResponse,
+      getStreamingApiMock,
     }) => {
       const loadRequest = getRoomTypeStreamingApiMock.waitForNextRequest();
       const row = page.getByTestId("room-type-item").nth(0);
@@ -712,6 +674,10 @@ test.describe("Admin streaming settings with edit permission", () => {
         "roomTypes/3/streaming",
         { json: readFixture("roomTypeStreamingSettings.json"), hold: true },
       );
+      streamingResponse.data.room_types[2].streaming_settings.enabled = true;
+      streamingResponse.data.room_types[2].streaming_settings.default_pause_image =
+        "https://example.com/lecture-pause.jpg";
+      const reloadRequest = getStreamingApiMock.waitForNextRequest();
       await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
       await dialog.getByTestId("dialog-save-button").click();
 
@@ -735,37 +701,9 @@ test.describe("Admin streaming settings with edit permission", () => {
         readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
       );
       expect(requestFormData.get("enabled")).toBe("1");
-    });
-
-    test("table is reloaded after saving", async ({
-      page,
-      streamingResponse,
-      getStreamingApiMock,
-    }) => {
-      const row = page.getByTestId("room-type-item").nth(0);
-      await row
-        .getByTestId("room-type-item-cell")
-        .nth(3)
-        .getByRole("button")
-        .click();
-
-      const dialog = page.getByTestId(
-        "streaming-room-type-settings-edit-dialog",
-      );
-      await expect(dialog).toBeVisible();
-      await dialog.locator("#streaming-enabled").click();
-
-      await mockApiRequest(page, "POST", "roomTypes/3/streaming", {
-        json: readFixture("roomTypeStreamingSettings.json"),
-      });
-      streamingResponse.data.room_types[2].streaming_settings.enabled = true;
-      streamingResponse.data.room_types[2].streaming_settings.default_pause_image =
-        "https://example.com/lecture-pause.jpg";
-      const reloadRequest = getStreamingApiMock.waitForNextRequest();
-      await dialog.getByTestId("dialog-save-button").click();
 
       await reloadRequest;
-      const cells = row.getByTestId("room-type-item-cell");
+      await expect(dialog).toBeHidden();
       await expect(cells).toHaveCount(4);
       await expect(cells.nth(0)).toHaveText("Exam");
       await expect(cells.nth(1).locator(".fa-check")).toBeVisible();
@@ -948,43 +886,47 @@ test.describe("Admin streaming settings with edit permission", () => {
         ]);
       });
 
-      test("hides fields and disables save button", async ({ page }) => {
-        const dialog = page.getByTestId(
-          "streaming-room-type-settings-edit-dialog",
-        );
-        await expect(dialog).toBeVisible();
-        await expect(dialog.getByTestId("loading-retry-button")).toBeVisible();
-        await expect(dialog.getByTestId("streaming-enabled-field")).toHaveCount(
-          0,
-        );
-        await expect(
-          dialog.getByTestId("streaming-default-pause-image-field"),
-        ).toHaveCount(0);
-        await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
-      });
-
-      test("shows fields after retry", async ({
+      test("hides room type streaming fields on error and restores them after retry", async ({
         page,
         roomTypeStreamingResponse,
         getRoomTypeStreamingApiMock,
       }) => {
-        const dialog = page.getByTestId(
-          "streaming-room-type-settings-edit-dialog",
-        );
-        await expect(dialog).toBeVisible();
-        getRoomTypeStreamingApiMock.respondWith({
-          json: roomTypeStreamingResponse,
+        await test.step("hides fields and disables save button", async () => {
+          const dialog = page.getByTestId(
+            "streaming-room-type-settings-edit-dialog",
+          );
+          await expect(dialog).toBeVisible();
+          await expect(
+            dialog.getByTestId("loading-retry-button"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByTestId("streaming-enabled-field"),
+          ).toHaveCount(0);
+          await expect(
+            dialog.getByTestId("streaming-default-pause-image-field"),
+          ).toHaveCount(0);
+          await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
         });
-        await dialog.getByTestId("loading-retry-button").click();
 
-        await expect(dialog.getByTestId("overlay")).toHaveCount(0);
-        await expect(
-          dialog.getByTestId("streaming-enabled-field"),
-        ).toBeVisible();
-        await expect(
-          dialog.getByTestId("streaming-default-pause-image-field"),
-        ).toBeVisible();
-        await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
+        await test.step("shows fields after retry", async () => {
+          const dialog = page.getByTestId(
+            "streaming-room-type-settings-edit-dialog",
+          );
+          await expect(dialog).toBeVisible();
+          getRoomTypeStreamingApiMock.respondWith({
+            json: roomTypeStreamingResponse,
+          });
+          await dialog.getByTestId("loading-retry-button").click();
+
+          await expect(dialog.getByTestId("overlay")).toHaveCount(0);
+          await expect(
+            dialog.getByTestId("streaming-enabled-field"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByTestId("streaming-default-pause-image-field"),
+          ).toBeVisible();
+          await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
+        });
       });
     });
   });

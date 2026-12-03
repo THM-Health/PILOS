@@ -101,29 +101,19 @@ test.describe("Password reset", () => {
         },
       );
 
-      test("shows loading state while the request is pending", async ({
+      test("disables the form, sends reset data and csrf token and redirects after success", async ({
         page,
         postPasswordResetApiMock,
+        getCurrentUserApiMock,
       }) => {
+        const currentUserRequest = getCurrentUserApiMock.waitForNextRequest();
         await page.getByTestId("reset-password-button").click();
 
         await expect(page.locator("#new_password")).toBeDisabled();
         await expect(page.locator("#password_confirmation")).toBeDisabled();
         await expect(page.getByTestId("reset-password-button")).toBeDisabled();
 
-        postPasswordResetApiMock.release();
-        await expectToastAndClose(page, "Success!");
-      });
-
-      test("sends data and csrf token", async ({
-        page,
-        postPasswordResetApiMock,
-      }) => {
-        const resetRequest = postPasswordResetApiMock.waitForNextRequest();
-        await page.getByTestId("reset-password-button").click();
-        postPasswordResetApiMock.release();
-
-        const request = await resetRequest;
+        const request = await postPasswordResetApiMock.waitForRequest();
         expect(request.postDataJSON()).toEqual({
           email: "johndoe@domain.tld",
           password: "secretPassword123#",
@@ -132,21 +122,9 @@ test.describe("Password reset", () => {
         });
         expect(await request.headerValue("x-xsrf-token")).toBe("test-csrf");
 
-        await expectToastAndClose(page, "Success!");
-      });
-
-      test("shows success and redirects to home page", async ({
-        page,
-        getCurrentUserApiMock,
-        postPasswordResetApiMock,
-      }) => {
-        const currentUserRequest = getCurrentUserApiMock.waitForNextRequest();
-        await page.getByTestId("reset-password-button").click();
         postPasswordResetApiMock.release();
         await currentUserRequest;
-
         await expectToastAndClose(page, "Success!");
-
         await expect(page).not.toHaveURL(/reset_password/);
         await expect(page.locator("h1")).toContainText("home.title");
       });

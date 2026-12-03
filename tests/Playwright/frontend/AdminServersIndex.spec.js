@@ -39,7 +39,7 @@ test.describe("Admin servers index", () => {
   });
 
   test.describe("load servers", () => {
-    test("loading state", async ({
+    test("shows initial servers loading state", async ({
       page,
       serversResponse,
       getServersApiMock,
@@ -69,11 +69,27 @@ test.describe("Admin servers index", () => {
       await expect(page.getByText("admin.servers.usage_info")).toBeVisible();
       await expect(page.getByTestId("overlay")).toBeVisible();
 
-      const response = getServersApiMock.waitForNextResponse();
-      getServersApiMock.release();
-      await response;
+      await getServersApiMock.release();
 
-      // Check that loading is over
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(
+        page.getByTestId("server-search").locator("input"),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId("server-search").locator("button"),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId("servers-reload-usage-button"),
+      ).toBeEnabled();
+      await expect(
+        page.getByTestId("servers-reload-no-usage-button"),
+      ).toBeEnabled();
+    });
+
+    test("shows table headers and enabled controls", async ({ page }) => {
+      await page.goto("/admin/servers");
+      const search = page.getByTestId("server-search");
+
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeVisible();
       await expect(search.locator("button")).toBeVisible();
@@ -88,34 +104,30 @@ test.describe("Admin servers index", () => {
       await expect(page.getByTestId("servers-add-button")).toHaveCount(0);
       await expect(page.getByText("admin.servers.usage_info")).toBeVisible();
       await expect(page.getByTestId("server-item")).toHaveCount(5);
-    });
 
-    test("breadcrumb", async ({ page }) => {
-      await page.goto("/admin/servers");
+      await test.step("breadcrumb", async () => {
+        await expectAdminBreadcrumbs(page, "admin.breadcrumbs.servers.index");
+      });
 
-      await expectAdminBreadcrumbs(page, "admin.breadcrumbs.servers.index");
-    });
-
-    test("headers", async ({ page }) => {
-      await page.goto("/admin/servers");
-
-      const headers = [
-        "app.model_name",
-        "admin.servers.status",
-        "admin.servers.connection",
-        "admin.servers.version",
-        "admin.servers.meeting_count",
-        "admin.servers.participant_count",
-        "admin.servers.video_count",
-      ];
-      await expect(page.getByTestId("server-header-cell")).toHaveCount(
-        headers.length,
-      );
-      for (const [index, text] of headers.entries()) {
-        await expect(
-          page.getByTestId("server-header-cell").nth(index),
-        ).toHaveText(text);
-      }
+      await test.step("headers", async () => {
+        const headers = [
+          "app.model_name",
+          "admin.servers.status",
+          "admin.servers.connection",
+          "admin.servers.version",
+          "admin.servers.meeting_count",
+          "admin.servers.participant_count",
+          "admin.servers.video_count",
+        ];
+        await expect(page.getByTestId("server-header-cell")).toHaveCount(
+          headers.length,
+        );
+        for (const [index, text] of headers.entries()) {
+          await expect(
+            page.getByTestId("server-header-cell").nth(index),
+          ).toHaveText(text);
+        }
+      });
     });
 
     const none = " --- ";
@@ -172,134 +184,70 @@ test.describe("Admin servers index", () => {
       },
     ];
 
-    for (const server of expectedServers) {
-      test(`${server.name} is displayed correctly`, async ({ page }) => {
-        await page.goto("/admin/servers");
+    test("renders every server with its status and usage", async ({ page }) => {
+      await page.goto("/admin/servers");
+      for (const server of expectedServers) {
+        await test.step(server.name, async () => {
+          await expect(page.getByTestId("server-item")).toHaveCount(5);
+          const cells = page
+            .getByTestId("server-item")
+            .nth(server.index)
+            .getByTestId("server-item-cell");
+          await expect(cells).toHaveCount(7);
 
-        await expect(page.getByTestId("server-item")).toHaveCount(5);
-        const cells = page
-          .getByTestId("server-item")
-          .nth(server.index)
-          .getByTestId("server-item-cell");
-        await expect(cells).toHaveCount(7);
+          await expect(cells.nth(0)).toHaveText(server.name);
 
-        await expect(cells.nth(0)).toHaveText(server.name);
-
-        const status = cells.nth(1).locator("span").first();
-        await expect(status).toHaveAttribute("aria-label", server.status[0]);
-        await expect(status.locator(".p-tag-icon")).toHaveClass(
-          new RegExp(server.status[1]),
-        );
-
-        if (server.connection) {
-          const connection = cells.nth(2).locator("span").first();
-          await expect(connection).toHaveAttribute(
-            "aria-label",
-            server.connection[0],
+          const status = cells.nth(1).locator("span").first();
+          await expect(status).toHaveAttribute("aria-label", server.status[0]);
+          await expect(status.locator(".p-tag-icon")).toHaveClass(
+            new RegExp(server.status[1]),
           );
-          await expect(connection.locator(".p-tag-icon")).toHaveClass(
-            new RegExp(server.connection[1]),
-          );
-          // Only the always online server shows the (empty) always online details
-          if (server.name === "Server 05") {
-            await expect(connection).toContainText("()");
+
+          if (server.connection) {
+            const connection = cells.nth(2).locator("span").first();
+            await expect(connection).toHaveAttribute(
+              "aria-label",
+              server.connection[0],
+            );
+            await expect(connection.locator(".p-tag-icon")).toHaveClass(
+              new RegExp(server.connection[1]),
+            );
+            // Only the always online server shows the (empty) always online details
+            if (server.name === "Server 05") {
+              await expect(connection).toContainText("()");
+            } else {
+              await expect(connection).not.toContainText("()");
+            }
           } else {
-            await expect(connection).not.toContainText("()");
+            await expect(cells.nth(2)).toHaveText(none);
           }
-        } else {
-          await expect(cells.nth(2)).toHaveText(none);
-        }
 
-        await expect(cells.nth(3)).toHaveText(server.version);
-        await expect(cells.nth(4)).toHaveText(server.meetings);
-        await expect(cells.nth(5)).toHaveText(server.participants);
-        await expect(cells.nth(6)).toHaveText(server.videos);
-      });
-    }
+          await expect(cells.nth(3)).toHaveText(server.version);
+          await expect(cells.nth(4)).toHaveText(server.meetings);
+          await expect(cells.nth(5)).toHaveText(server.participants);
+          await expect(cells.nth(6)).toHaveText(server.videos);
+        });
+      }
+    });
   });
 
   test.describe("load servers errors", () => {
-    test("error on initial load", async ({ page, getServersApiMock }) => {
-      getServersApiMock.respondWith(serverError());
-
-      await page.goto("/admin/servers");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      // Check that overlay is shown and the components are not disabled
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      const search = page.getByTestId("server-search");
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("input")).toBeEnabled();
-      await expect(search.locator("button")).toBeEnabled();
-      await expect(
-        page.getByTestId("servers-reload-usage-button"),
-      ).toBeEnabled();
-      await expect(
-        page.getByTestId("servers-reload-no-usage-button"),
-      ).toBeEnabled();
-      await expect(page.getByTestId("loading-retry-button")).toContainText(
-        "app.reload",
-      );
-    });
-
-    test("reload after error on initial load", async ({
+    test("shows the server list error and reloads successfully", async ({
       page,
-      serversResponse,
       getServersApiMock,
+      serversResponse,
     }) => {
-      getServersApiMock.respondWith(serverError());
-      await page.goto("/admin/servers");
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      getServersApiMock.respondWithPage({ currentPage: 1, lastPage: 5 });
-      getServersApiMock.respondWith({
-        json: serversResponse,
-      });
-
-      const request = getServersApiMock.waitForNextRequest();
-      await page.getByTestId("loading-retry-button").click();
-      const query = getRequestQuery(await request);
-
-      // Check that update usage is set correctly when reloading servers
-      expect(query.update_usage).toBe("0");
-
-      await expect(page.getByTestId("overlay")).toBeHidden();
-      await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
-      await expect(page.getByTestId("server-item")).toHaveCount(1);
-      await expect(page.getByTestId("server-item")).toContainText("Server 01");
-    });
-
-    test.describe("error when changing the page", () => {
-      test.beforeEach(async ({ page, getServersApiMock }) => {
-        getServersApiMock.respondWithPage({ currentPage: 1, lastPage: 5 });
-        await page.goto("/admin/servers");
-        await expect(page.getByTestId("server-item")).toHaveCount(1);
-        await expect(page.getByTestId("server-item")).toContainText(
-          "Server 01",
-        );
-      });
-
-      test("shows error and overlay", async ({ page, getServersApiMock }) => {
+      await test.step("error on initial load", async () => {
         getServersApiMock.respondWith(serverError());
 
-        const request = getServersApiMock.waitForNextRequest();
-        await page.getByTestId("paginator-next-button").nth(1).click();
-        const query = getRequestQuery(await request);
-        expect(query.page).toBe("2");
+        await page.goto("/admin/servers");
 
         await expectToastAndClose(page, [
           'app.flash.server_error.message_{"message":"Test"}',
           'app.flash.server_error.error_code_{"statusCode":500}',
         ]);
 
+        // Check that overlay is shown and the components are not disabled
         await expect(page.getByTestId("overlay")).toBeVisible();
         const search = page.getByTestId("server-search");
         await expect(search.locator("input")).toBeVisible();
@@ -317,18 +265,7 @@ test.describe("Admin servers index", () => {
         );
       });
 
-      test("reload resets to the first page", async ({
-        page,
-        serversResponse,
-        getServersApiMock,
-      }) => {
-        getServersApiMock.respondWith(serverError());
-        await page.getByTestId("paginator-next-button").nth(1).click();
-        await expectToastAndClose(page, [
-          'app.flash.server_error.message_{"message":"Test"}',
-          'app.flash.server_error.error_code_{"statusCode":500}',
-        ]);
-
+      await test.step("reload after error on initial load", async () => {
         getServersApiMock.respondWithPage({ currentPage: 1, lastPage: 5 });
         getServersApiMock.respondWith({
           json: serversResponse,
@@ -337,7 +274,9 @@ test.describe("Admin servers index", () => {
         const request = getServersApiMock.waitForNextRequest();
         await page.getByTestId("loading-retry-button").click();
         const query = getRequestQuery(await request);
-        expect(query).toMatchObject({ update_usage: "0", page: "1" });
+
+        // Check that update usage is set correctly when reloading servers
+        expect(query.update_usage).toBe("0");
 
         await expect(page.getByTestId("overlay")).toBeHidden();
         await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
@@ -345,7 +284,73 @@ test.describe("Admin servers index", () => {
         await expect(page.getByTestId("server-item")).toContainText(
           "Server 01",
         );
-        await expectActivePage(page, 0);
+      });
+    });
+
+    test.describe("error when changing the page", () => {
+      test.beforeEach(async ({ page, getServersApiMock }) => {
+        getServersApiMock.respondWithPage({ currentPage: 1, lastPage: 5 });
+        await page.goto("/admin/servers");
+        await expect(page.getByTestId("server-item")).toHaveCount(1);
+        await expect(page.getByTestId("server-item")).toContainText(
+          "Server 01",
+        );
+      });
+
+      test("shows page change errors and resets to the first page on retry", async ({
+        page,
+        getServersApiMock,
+        serversResponse,
+      }) => {
+        await test.step("shows error and overlay", async () => {
+          getServersApiMock.respondWith(serverError());
+
+          const request = getServersApiMock.waitForNextRequest();
+          await page.getByTestId("paginator-next-button").nth(1).click();
+          const query = getRequestQuery(await request);
+          expect(query.page).toBe("2");
+
+          await expectToastAndClose(page, [
+            'app.flash.server_error.message_{"message":"Test"}',
+            'app.flash.server_error.error_code_{"statusCode":500}',
+          ]);
+
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          const search = page.getByTestId("server-search");
+          await expect(search.locator("input")).toBeVisible();
+          await expect(search.locator("button")).toBeVisible();
+          await expect(search.locator("input")).toBeEnabled();
+          await expect(search.locator("button")).toBeEnabled();
+          await expect(
+            page.getByTestId("servers-reload-usage-button"),
+          ).toBeEnabled();
+          await expect(
+            page.getByTestId("servers-reload-no-usage-button"),
+          ).toBeEnabled();
+          await expect(page.getByTestId("loading-retry-button")).toContainText(
+            "app.reload",
+          );
+        });
+
+        await test.step("reload resets to the first page", async () => {
+          getServersApiMock.respondWithPage({ currentPage: 1, lastPage: 5 });
+          getServersApiMock.respondWith({
+            json: serversResponse,
+          });
+
+          const request = getServersApiMock.waitForNextRequest();
+          await page.getByTestId("loading-retry-button").click();
+          const query = getRequestQuery(await request);
+          expect(query).toMatchObject({ update_usage: "0", page: "1" });
+
+          await expect(page.getByTestId("overlay")).toBeHidden();
+          await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
+          await expect(page.getByTestId("server-item")).toHaveCount(1);
+          await expect(page.getByTestId("server-item")).toContainText(
+            "Server 01",
+          );
+          await expectActivePage(page, 0);
+        });
       });
 
       test("unauthenticated redirects to login", async ({

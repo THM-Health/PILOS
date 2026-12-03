@@ -41,19 +41,20 @@ test.describe("Admin roles index role actions", () => {
       await expect(page.getByTestId("roles-delete-dialog")).toBeVisible();
     });
 
-    test("dialog shows title and role name", async ({ page }) => {
-      const dialog = page.getByTestId("roles-delete-dialog");
-      await expect(dialog).toContainText("admin.roles.delete.title");
-      await expect(dialog).toContainText(
-        'admin.roles.delete.confirm_{"name":"Students"}',
-      );
-    });
-
     test("confirm deletes the role and refreshes the list", async ({
       page,
       rolesResponse,
       getRolesApiMock,
     }) => {
+      const dialog = page.getByTestId("roles-delete-dialog");
+
+      await test.step("shows the delete confirmation for the selected role", async () => {
+        await expect(dialog).toContainText("admin.roles.delete.title");
+        await expect(dialog).toContainText(
+          'admin.roles.delete.confirm_{"name":"Students"}',
+        );
+      });
+
       const deleteRoleApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -74,53 +75,65 @@ test.describe("Admin roles index role actions", () => {
       await expect(page.getByTestId("dialog-continue-button")).toHaveText(
         "app.yes",
       );
+
+      await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
+        "app.no",
+      );
+
       await page.getByTestId("dialog-continue-button").click();
 
-      // Check loading
-      await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
-        "app.no",
-      );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+      await test.step("disables the buttons while waiting for the response", async () => {
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+      });
 
-      deleteRoleApiMock.release();
-      await rolesRequest;
+      await test.step("refreshes the list after deletion", async () => {
+        await deleteRoleApiMock.release();
+        await rolesRequest;
 
-      // Check that role was deleted
-      await expect(page.getByTestId("role-item")).toHaveCount(2);
-
-      // Check that dialog was closed
-      await expect(page.getByTestId("roles-delete-dialog")).toHaveCount(0);
+        await expect(page.getByTestId("role-item")).toHaveCount(2);
+        await expect(page.getByTestId("roles-delete-dialog")).toHaveCount(0);
+      });
     });
 
-    test("cancel closes the dialog and keeps the role", async ({ page }) => {
-      await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
-        "app.no",
-      );
-      await page.getByTestId("dialog-cancel-button").click();
-
-      await expect(page.getByTestId("roles-delete-dialog")).toBeHidden();
-      await expect(page.getByTestId("role-item")).toHaveCount(3);
-    });
-
-    test("dialog shows the name of the role it is opened for", async ({
+    test("cancel keeps the role and reopening shows the selected role", async ({
       page,
     }) => {
-      await page.getByTestId("dialog-cancel-button").click();
-      await expect(page.getByTestId("roles-delete-dialog")).toBeHidden();
-
-      await page
-        .getByTestId("role-item")
-        .nth(1)
-        .getByTestId("roles-delete-button")
-        .click();
-
       const dialog = page.getByTestId("roles-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("admin.roles.delete.title");
-      await expect(dialog).toContainText(
-        'admin.roles.delete.confirm_{"name":"Staff"}',
-      );
+
+      await test.step("cancels the selected role deletion", async () => {
+        await expect(dialog).toContainText("admin.roles.delete.title");
+        await expect(dialog).toContainText(
+          'admin.roles.delete.confirm_{"name":"Students"}',
+        );
+
+        await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
+          "app.no",
+        );
+        await page.getByTestId("dialog-cancel-button").click();
+
+        await expect(dialog).toBeHidden();
+        await expect(page.getByTestId("role-item")).toHaveCount(3);
+      });
+
+      await test.step("reopens the dialog for another role", async () => {
+        await page
+          .getByTestId("role-item")
+          .nth(1)
+          .getByTestId("roles-delete-button")
+          .click();
+
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText("admin.roles.delete.title");
+        await expect(dialog).toContainText(
+          'admin.roles.delete.confirm_{"name":"Staff"}',
+        );
+
+        await page.getByTestId("dialog-cancel-button").click();
+
+        await expect(dialog).toBeHidden();
+        await expect(page.getByTestId("role-item")).toHaveCount(3);
+      });
     });
 
     test("server error keeps the dialog open", async ({ page }) => {

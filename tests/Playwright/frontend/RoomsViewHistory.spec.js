@@ -33,7 +33,7 @@ test.describe("Rooms view history", () => {
   });
 
   test.describe("load history", () => {
-    test("shows the loading state", async ({
+    test("shows the initial loading state", async ({
       page,
       getRoomMeetingsApiMock,
     }) => {
@@ -65,65 +65,70 @@ test.describe("Rooms view history", () => {
       await expect(page.getByTestId("room-history-item")).toHaveCount(5);
     });
 
-    const items = [
-      {
-        date: "06/22/2021, 13:05",
-        duration:
-          "2 app.time_formats.days, 12 app.time_formats.hours, 54 app.time_formats.minutes",
-        statistic: false,
-        attendance: false,
-      },
-      {
-        date: "06/23/2021, 12:04",
-        duration: "1 app.time_formats.minute",
-        statistic: false,
-        attendance: false,
-      },
-      {
-        date: "07/22/2021, 11:45",
-        duration: "1 app.time_formats.minute",
-        statistic: false,
-        attendance: true,
-      },
-      {
-        date: "06/22/2020, 10:51",
-        duration: "10 app.time_formats.seconds",
-        statistic: true,
-        attendance: false,
-      },
-      {
-        date: "06/18/2021, 09:12",
-        duration: "3 app.time_formats.minutes",
-        statistic: true,
-        attendance: true,
-      },
-    ];
+    test("shows meeting dates, durations and available actions", async ({
+      page,
+    }) => {
+      await page.goto("/rooms/abc-def-123");
+      await page.locator("#tab-history").click();
+      await expect(page).toHaveURL(/\/rooms\/abc-def-123#tab=history/);
 
-    for (const [index, meeting] of items.entries()) {
-      test(`shows meeting ${index + 1} with its date, duration and actions`, async ({
-        page,
-      }) => {
-        await page.goto("/rooms/abc-def-123#tab=history");
+      await expect(page.getByTestId("room-history-item")).toHaveCount(5);
 
-        await expect(page.getByTestId("room-history-item")).toHaveCount(5);
-        const item = page.getByTestId("room-history-item").nth(index);
-        await expect(item).toContainText(meeting.date);
-        await expect(item).toContainText(meeting.duration);
+      const items = [
+        {
+          date: "06/22/2021, 13:05",
+          duration:
+            "2 app.time_formats.days, 12 app.time_formats.hours, 54 app.time_formats.minutes",
+          statistic: false,
+          attendance: false,
+        },
+        {
+          date: "06/23/2021, 12:04",
+          duration: "1 app.time_formats.minute",
+          statistic: false,
+          attendance: false,
+        },
+        {
+          date: "07/22/2021, 11:45",
+          duration: "1 app.time_formats.minute",
+          statistic: false,
+          attendance: true,
+        },
+        {
+          date: "06/22/2020, 10:51",
+          duration: "10 app.time_formats.seconds",
+          statistic: true,
+          attendance: false,
+        },
+        {
+          date: "06/18/2021, 09:12",
+          duration: "3 app.time_formats.minutes",
+          statistic: true,
+          attendance: true,
+        },
+      ];
 
-        const statistic = item.getByTestId("room-history-statistic-button");
-        const attendance = item.getByTestId("room-history-attendance-button");
-        if (meeting.statistic) {
-          await expect(statistic).toBeVisible();
-        } else {
-          await expect(statistic).toHaveCount(0);
-        }
-        if (meeting.attendance) {
-          await expect(attendance).toBeVisible();
-        } else {
-          await expect(attendance).toHaveCount(0);
-        }
-      });
-    }
+      for (const [index, meeting] of items.entries()) {
+        await test.step(`shows meeting ${index + 1} with its date, duration and actions`, async () => {
+          const item = page.getByTestId("room-history-item").nth(index);
+          await expect(item).toContainText(meeting.date);
+          await expect(item).toContainText(meeting.duration);
+
+          const statistic = item.getByTestId("room-history-statistic-button");
+          const attendance = item.getByTestId("room-history-attendance-button");
+          if (meeting.statistic) {
+            await expect(statistic).toBeVisible();
+          } else {
+            await expect(statistic).toHaveCount(0);
+          }
+          if (meeting.attendance) {
+            await expect(attendance).toBeVisible();
+          } else {
+            await expect(attendance).toHaveCount(0);
+          }
+        });
+      }
+    });
 
     test("shows the retention period message for unlimited retention", async ({
       page,
@@ -204,38 +209,7 @@ test.describe("Rooms view history", () => {
   });
 
   test.describe("load errors", () => {
-    test("shows the overlay and the error on a server error", async ({
-      page,
-      getRoomMeetingsApiMock,
-    }) => {
-      getRoomMeetingsApiMock.respondWith({
-        status: 500,
-        json: { message: "Test" },
-      });
-
-      await page.goto("/rooms/abc-def-123#tab=history");
-
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.getByTestId("loading-retry-button")).toContainText(
-        "app.reload",
-      );
-      const sortGroup = page.getByTestId("sorting-type-inputgroup");
-      const sortLabel = sortGroup
-        .getByTestId("sorting-type-dropdown")
-        .locator(".p-select-label");
-      await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
-      await expect(sortGroup.locator("button")).toBeEnabled();
-      await expect(
-        page.getByTestId("room-history-reload-button"),
-      ).toBeEnabled();
-    });
-
-    test("reloads the history after a server error", async ({
+    test("shows the overlay and the error on a server error and recovers on retry", async ({
       page,
       getRoomMeetingsApiMock,
     }) => {
@@ -249,6 +223,22 @@ test.describe("Rooms view history", () => {
         'app.flash.server_error.message_{"message":"Test"}',
         'app.flash.server_error.error_code_{"statusCode":500}',
       ]);
+
+      await test.step("shows the error state", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.getByTestId("loading-retry-button")).toContainText(
+          "app.reload",
+        );
+        const sortGroup = page.getByTestId("sorting-type-inputgroup");
+        const sortLabel = sortGroup
+          .getByTestId("sorting-type-dropdown")
+          .locator(".p-select-label");
+        await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
+        await expect(sortGroup.locator("button")).toBeEnabled();
+        await expect(
+          page.getByTestId("room-history-reload-button"),
+        ).toBeEnabled();
+      });
 
       getRoomMeetingsApiMock.respondWithPage({ lastPage: 5 });
 
@@ -279,28 +269,26 @@ test.describe("Rooms view history", () => {
         ]);
       });
 
-      test("shows the overlay and the error on a server error", async ({
-        page,
-      }) => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        await expect(page.getByTestId("loading-retry-button")).toContainText(
-          "app.reload",
-        );
-        const sortGroup = page.getByTestId("sorting-type-inputgroup");
-        const sortLabel = sortGroup
-          .getByTestId("sorting-type-dropdown")
-          .locator(".p-select-label");
-        await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
-        await expect(sortGroup.locator("button")).toBeEnabled();
-        await expect(
-          page.getByTestId("room-history-reload-button"),
-        ).toBeEnabled();
-      });
-
-      test("reloads the first page", async ({
+      test("shows the overlay and the error on a server error and recovers on retry", async ({
         page,
         getRoomMeetingsApiMock,
       }) => {
+        await test.step("shows the error state", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(page.getByTestId("loading-retry-button")).toContainText(
+            "app.reload",
+          );
+          const sortGroup = page.getByTestId("sorting-type-inputgroup");
+          const sortLabel = sortGroup
+            .getByTestId("sorting-type-dropdown")
+            .locator(".p-select-label");
+          await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");
+          await expect(sortGroup.locator("button")).toBeEnabled();
+          await expect(
+            page.getByTestId("room-history-reload-button"),
+          ).toBeEnabled();
+        });
+
         getRoomMeetingsApiMock.respondWithPage({ lastPage: 5 });
 
         const historyRequest = getRoomMeetingsApiMock.waitForNextRequest();

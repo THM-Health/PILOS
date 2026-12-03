@@ -88,8 +88,11 @@ test.describe("Admin users view", () => {
       }
 
       getUserApiMock.release();
-      await expect(page.getByTestId("base-tab-button")).toBeVisible();
       await expect(page.getByTestId("overlay")).toBeHidden();
+      for (const id of ["base", "email", "security", "others"]) {
+        await expect(page.getByTestId(`${id}-tab-button`)).toBeVisible();
+        await expect(page.getByTestId(`${id}-tab-button`)).toBeEnabled();
+      }
     });
 
     test("without update permission no action buttons are shown", async ({
@@ -113,7 +116,7 @@ test.describe("Admin users view", () => {
       }
     });
 
-    test("breadcrumbs", async ({ page }) => {
+    test("shows breadcrumbs and read-only base data", async ({ page }) => {
       await page.goto("/admin/users/2");
 
       const breadcrumbs = page.getByTestId("admin-breadcrumb");
@@ -122,10 +125,6 @@ test.describe("Admin users view", () => {
       await expect(breadcrumbs).toContainText(
         'admin.breadcrumbs.users.view_{"firstname":"Laura","lastname":"Rivera"}',
       );
-    });
-
-    test("base tab shows disabled user data", async ({ page }) => {
-      await page.goto("/admin/users/2");
 
       const firstname = page.getByTestId("firstname-field");
       await expect(firstname).toBeVisible();
@@ -164,7 +163,7 @@ test.describe("Admin users view", () => {
       ).toHaveAttribute("aria-disabled", "true");
     });
 
-    test("base tab hides profile image buttons and save button", async ({
+    test("shows the profile image without editing controls", async ({
       page,
     }) => {
       await page.goto("/admin/users/2");
@@ -574,25 +573,38 @@ test.describe("Admin users view", () => {
     });
 
     test.describe("timezones", () => {
+      test("disables the timezone dropdown while loading", async ({
+        page,
+        timezonesResponse,
+        getTimezonesApiMock,
+      }) => {
+        getTimezonesApiMock.respondWith({
+          json: timezonesResponse,
+          hold: true,
+        });
+        await page.goto("/admin/users/2");
+        await expect(
+          page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+
+        getTimezonesApiMock.release();
+        await expect(page.getByTestId("overlay")).toBeHidden();
+        await expect(page.getByTestId("timezone-dropdown")).toHaveText("UTC");
+        await expect(
+          page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+      });
+
       test("server error disables the dropdown and allows reload", async ({
         page,
         timezonesResponse,
         getTimezonesApiMock,
       }) => {
-        const getTimezonesRequestsAfterChange1 =
-          getTimezonesApiMock.respondWith(serverError({ hold: true }));
+        getTimezonesApiMock.respondWith(serverError());
 
         await page.goto("/admin/users/2");
 
-        // Check loading
         const dropdown = page.getByTestId("timezone-dropdown");
-        await expect(dropdown.locator(".p-select-label")).toHaveAttribute(
-          "aria-disabled",
-          "true",
-        );
-
-        getTimezonesApiMock.release();
-        await getTimezonesRequestsAfterChange1.waitForRequest();
 
         await expectToastAndClose(page, [
           'app.flash.server_error.message_{"message":"Test"}',

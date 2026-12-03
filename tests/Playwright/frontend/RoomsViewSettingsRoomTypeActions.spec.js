@@ -35,7 +35,7 @@ test.describe("Rooms view settings room type actions", () => {
       );
     });
 
-    test("loads room types with the room settings and shows the details", async ({
+    test("loads room types and expands the current type default settings", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -69,59 +69,49 @@ test.describe("Rooms view settings room type actions", () => {
       await expect(
         details.getByText("rooms.settings.general.title"),
       ).toBeHidden();
-    });
 
-    test("shows the default settings of the current room type", async ({
-      page,
-    }) => {
-      const changeDialog = page.getByTestId("room-type-change-dialog");
-
-      await page.getByTestId("room-type-change-button").click();
-      await expect(changeDialog).toBeVisible();
-      await expect(
-        changeDialog.getByTestId("room-type-select-option"),
-      ).not.toHaveCount(0);
-
-      const showDefaults = changeDialog.getByTestId(
-        "show-default-settings-button",
-      );
-      await expect(showDefaults).toHaveText(
-        "admin.room_types.default_room_settings.title",
-      );
-      await showDefaults.click();
-      // Rows: [field, value, enforced, isInfo]
-      for (const row of [
-        ["has_access_code", true, false, false],
-        ["allow_guests", true, true, false],
-        ["everyone_can_start", false, false, false],
-        ["mute_on_start", true, true, false],
-        [
-          "lobby",
-          "rooms.settings.video_conference.lobby.only_for_guests_enabled",
-          true,
-          true,
-        ],
-        ["record_attendance", false, false, false],
-        ["record", false, false, false],
-        ["auto_start_recording", false, false, false],
-        ["lock_settings_disable_cam", false, false, false],
-        ["webcams_only_for_moderator", true, false, false],
-        ["lock_settings_disable_mic", false, true, false],
-        ["lock_settings_disable_public_chat", true, false, false],
-        ["lock_settings_disable_private_chat", false, false, false],
-        ["lock_settings_disable_note", true, true, false],
-        ["lock_settings_hide_user_list", true, false, false],
-        ["allow_membership", false, true, false],
-        ["default_role", "rooms.roles.participant", false, true],
-        [
-          "visibility",
-          "rooms.settings.advanced.visibility.public",
-          false,
-          true,
-        ],
-      ]) {
-        await checkDefaultRoomSettingField(page, ...row);
-      }
+      await test.step("expands the current room type default settings", async () => {
+        const showDefaults = changeDialog.getByTestId(
+          "show-default-settings-button",
+        );
+        await expect(showDefaults).toHaveText(
+          "admin.room_types.default_room_settings.title",
+        );
+        await showDefaults.click();
+        // Rows: [field, value, enforced, isInfo]
+        for (const row of [
+          ["has_access_code", true, false, false],
+          ["allow_guests", true, true, false],
+          ["everyone_can_start", false, false, false],
+          ["mute_on_start", true, true, false],
+          [
+            "lobby",
+            "rooms.settings.video_conference.lobby.only_for_guests_enabled",
+            true,
+            true,
+          ],
+          ["record_attendance", false, false, false],
+          ["record", false, false, false],
+          ["auto_start_recording", false, false, false],
+          ["lock_settings_disable_cam", false, false, false],
+          ["webcams_only_for_moderator", true, false, false],
+          ["lock_settings_disable_mic", false, true, false],
+          ["lock_settings_disable_public_chat", true, false, false],
+          ["lock_settings_disable_private_chat", false, false, false],
+          ["lock_settings_disable_note", true, true, false],
+          ["lock_settings_hide_user_list", true, false, false],
+          ["allow_membership", false, true, false],
+          ["default_role", "rooms.roles.participant", false, true],
+          [
+            "visibility",
+            "rooms.settings.advanced.visibility.public",
+            false,
+            true,
+          ],
+        ]) {
+          await checkDefaultRoomSettingField(page, ...row);
+        }
+      });
     });
 
     test("keeps the settings when saving the current room type", async ({
@@ -1971,11 +1961,14 @@ test.describe("Rooms view settings room type actions", () => {
   });
 
   test.describe("errors loading room types", () => {
-    test("shows the loading error and allows to reload", async ({
+    test("disables the room type dialog while loading", async ({
       page,
       getRoomTypesApiMock,
     }) => {
-      getRoomTypesApiMock.respondWith(serverError({ hold: true }));
+      getRoomTypesApiMock.respondWith({
+        json: getRoomTypesApiMock.json,
+        hold: true,
+      });
 
       await page.goto("/rooms/abc-def-123#tab=settings");
       await expect(page.locator("#room-setting-room_type")).toHaveValue(
@@ -1995,6 +1988,24 @@ test.describe("Rooms view settings room type actions", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
 
       getRoomTypesApiMock.release();
+      await expect(dialog.getByTestId("overlay")).toBeHidden();
+      await expect(dialog.getByTestId("dialog-cancel-button")).toBeEnabled();
+      await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
+    });
+
+    test("shows the loading error and allows to reload", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
+      getRoomTypesApiMock.respondWith(serverError());
+
+      await page.goto("/rooms/abc-def-123#tab=settings");
+      await expect(page.locator("#room-setting-room_type")).toHaveValue(
+        "Meeting",
+      );
+      const dialog = page.getByTestId("room-type-change-dialog");
+      await expect(dialog).toBeHidden();
+      await page.getByTestId("room-type-change-button").click();
 
       // Check error message
       const toast = page.locator(".p-toast-message");

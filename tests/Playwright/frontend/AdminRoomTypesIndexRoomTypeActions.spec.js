@@ -36,58 +36,55 @@ test.describe("Admin room types index room type actions", () => {
   });
 
   test.describe("delete room type", () => {
-    test("dialog shows room type and default replacement", async ({
+    test("shows the room type confirmation with no replacement selected", async ({
       page,
       getRoomTypesApiMock,
     }) => {
-      const replacementRequest = getRoomTypesApiMock.waitForNextRequest();
-      await page
-        .getByTestId("room-type-item")
-        .nth(0)
-        .getByTestId("room-types-delete-button")
-        .click();
-      await replacementRequest;
+      await test.step("dialog shows room type and default replacement", async () => {
+        const replacementRequest = getRoomTypesApiMock.waitForNextRequest();
+        await page
+          .getByTestId("room-type-item")
+          .nth(0)
+          .getByTestId("room-types-delete-button")
+          .click();
+        await replacementRequest;
 
-      const dialog = page.getByTestId("room-types-delete-dialog");
-      await expect(dialog).toBeVisible();
-      await expect(dialog).toContainText("admin.room_types.delete.title");
-      await expect(dialog).toContainText(
-        'admin.room_types.delete.confirm_{"name":"Exam"}',
-      );
+        const dialog = page.getByTestId("room-types-delete-dialog");
+        await expect(dialog).toBeVisible();
+        await expect(dialog).toContainText("admin.room_types.delete.title");
+        await expect(dialog).toContainText(
+          'admin.room_types.delete.confirm_{"name":"Exam"}',
+        );
 
-      const field = dialog.getByTestId("replacement-room-type-field");
-      await expect(field).toBeVisible();
-      await expect(field).toContainText("admin.room_types.delete.replacement");
-      await expect(field).toContainText(
-        "admin.room_types.delete.replacement_info",
-      );
-      await expect(
-        field.getByTestId("replacement-room-type-dropdown"),
-      ).toHaveText("admin.room_types.delete.no_replacement");
-    });
+        const field = dialog.getByTestId("replacement-room-type-field");
+        await expect(field).toBeVisible();
+        await expect(field).toContainText(
+          "admin.room_types.delete.replacement",
+        );
+        await expect(field).toContainText(
+          "admin.room_types.delete.replacement_info",
+        );
+        await expect(
+          field.getByTestId("replacement-room-type-dropdown"),
+        ).toHaveText("admin.room_types.delete.no_replacement");
+      });
 
-    test("no replacement is selected by default", async ({ page }) => {
-      await page
-        .getByTestId("room-type-item")
-        .nth(0)
-        .getByTestId("room-types-delete-button")
-        .click();
-      await expect(page.getByTestId("room-types-delete-dialog")).toBeVisible();
+      await test.step("no replacement is selected by default", async () => {
+        const items = page.getByTestId("replacement-room-type-dropdown-items");
+        await expect(items).toBeHidden();
+        await page.getByTestId("replacement-room-type-dropdown").click();
+        await expect(items).toBeVisible();
 
-      const items = page.getByTestId("replacement-room-type-dropdown-items");
-      await expect(items).toBeHidden();
-      await page.getByTestId("replacement-room-type-dropdown").click();
-      await expect(items).toBeVisible();
-
-      const firstOption = page
-        .getByTestId("replacement-room-type-dropdown-option")
-        .first();
-      await expect(firstOption).toHaveText(
-        "admin.room_types.delete.no_replacement",
-      );
-      await expect(firstOption).toHaveAttribute("aria-selected", "true");
-      await firstOption.click();
-      await expect(items).toBeHidden();
+        const firstOption = page
+          .getByTestId("replacement-room-type-dropdown-option")
+          .first();
+        await expect(firstOption).toHaveText(
+          "admin.room_types.delete.no_replacement",
+        );
+        await expect(firstOption).toHaveAttribute("aria-selected", "true");
+        await firstOption.click();
+        await expect(items).toBeHidden();
+      });
     });
 
     test("delete without replacement", async ({
@@ -358,24 +355,44 @@ test.describe("Admin room types index room type actions", () => {
     });
   });
 
+  test("enables replacement selection after loading room types", async ({
+    page,
+    getRoomTypesApiMock,
+  }) => {
+    getRoomTypesApiMock.respondWith({
+      json: getRoomTypesApiMock.json,
+      hold: true,
+    });
+    await page
+      .getByTestId("room-type-item")
+      .nth(0)
+      .getByTestId("room-types-delete-button")
+      .click();
+
+    // Check loading
+    const dropdownLabel = page
+      .getByTestId("replacement-room-type-dropdown")
+      .locator(".p-select-label");
+    await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
+    await getRoomTypesApiMock.release();
+    await expect(dropdownLabel).not.toHaveAttribute("aria-disabled", "true");
+  });
+
   test.describe("load replacement room types errors", () => {
     test("server error (500) disables dropdown and can be reloaded", async ({
       page,
       getRoomTypesApiMock,
     }) => {
-      getRoomTypesApiMock.respondWith({ ...serverError(), hold: true });
+      getRoomTypesApiMock.respondWith(serverError());
       await page
         .getByTestId("room-type-item")
         .nth(0)
         .getByTestId("room-types-delete-button")
         .click();
 
-      // Check loading
       const dropdownLabel = page
         .getByTestId("replacement-room-type-dropdown")
         .locator(".p-select-label");
-      await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
-      getRoomTypesApiMock.release();
 
       // Check that dialog is still open and that error message is shown
       await expectToastAndClose(page, [

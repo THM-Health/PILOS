@@ -46,7 +46,9 @@ test.describe("User profile email", () => {
       await expect(email.locator("#email")).toHaveValue("JohnDoe@domain.tld");
     });
 
-    test("fields are disabled while saving", async ({ page }) => {
+    test("disables fields, sends the new email and resets the form", async ({
+      page,
+    }) => {
       const putUserEmailApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -69,23 +71,6 @@ test.describe("User profile email", () => {
 
       putUserEmailApiMock.release();
       await expect(page.locator("#email")).toBeEnabled();
-    });
-
-    test("save changes sends the new email and resets the fields", async ({
-      page,
-    }) => {
-      const putUserEmailApiMock = await mockApiRequest(
-        page,
-        "PUT",
-        "users/1/email",
-        {
-          status: 202,
-        },
-      );
-
-      await page.locator("#current_password").fill("secretPassword123#");
-      await page.locator("#email").fill("john.doe@example.com");
-      await page.getByTestId("user-tab-email-save-button").click();
 
       const request = await putUserEmailApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({

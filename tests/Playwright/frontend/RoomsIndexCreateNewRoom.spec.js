@@ -124,164 +124,174 @@ test.describe("Rooms index create new room", () => {
         .click();
     });
 
-    test("show details of the selected room type", async ({ page }) => {
-      const details = page.getByTestId("room-type-details");
-      await expect(details).toBeVisible();
-      await expect(
-        details.getByText("admin.room_types.missing_description"),
-      ).toBeVisible();
-      // Default room settings exist but are hidden
-      await expect(
-        details.getByText("rooms.settings.general.title"),
-      ).toHaveCount(1);
-      await expect(
-        details.getByText("rooms.settings.general.title"),
-      ).toBeHidden();
-    });
-
-    test("show default room settings of the selected room type", async ({
+    test("shows selected room type details and expands its default settings", async ({
       page,
     }) => {
-      const details = page.getByTestId("room-type-details");
-      const showSettings = details.getByTestId("show-default-settings-button");
-      await expect(showSettings).toHaveText(
-        "admin.room_types.default_room_settings.title",
-      );
-      await showSettings.click();
-      await expect(
-        details.getByText("rooms.settings.general.title"),
-      ).toBeVisible();
-
-      const settings = [
-        // [field, label, value, enforced, isInfo]
-        ["has_access_code", "general.has_access_code", true, false, false],
-        ["allow_guests", "general.allow_guests", true, true, false],
-        [
-          "everyone_can_start",
-          "video_conference.everyone_can_start",
-          false,
-          false,
-          false,
-        ],
-        ["mute_on_start", "video_conference.mute_on_start", true, true, false],
-        [
-          "lobby",
-          "video_conference.lobby.title",
-          "rooms.settings.video_conference.lobby.only_for_guests_enabled",
-          true,
-          true,
-        ],
-        [
-          "record_attendance",
-          "recordings.record_attendance",
-          false,
-          false,
-          false,
-        ],
-        ["record", "recordings.record_video_conference", false, false, false],
-        [
-          "auto_start_recording",
-          "recordings.auto_start_recording",
-          false,
-          false,
-          false,
-        ],
-        [
-          "lock_settings_disable_cam",
-          "restrictions.lock_settings_disable_cam",
-          false,
-          false,
-          false,
-        ],
-        [
-          "webcams_only_for_moderator",
-          "restrictions.webcams_only_for_moderator",
-          true,
-          false,
-          false,
-        ],
-        [
-          "lock_settings_disable_mic",
-          "restrictions.lock_settings_disable_mic",
-          false,
-          true,
-          false,
-        ],
-        [
-          "lock_settings_disable_public_chat",
-          "restrictions.lock_settings_disable_public_chat",
-          true,
-          false,
-          false,
-        ],
-        [
-          "lock_settings_disable_private_chat",
-          "restrictions.lock_settings_disable_private_chat",
-          false,
-          false,
-          false,
-        ],
-        [
-          "lock_settings_disable_note",
-          "restrictions.lock_settings_disable_note",
-          true,
-          true,
-          false,
-        ],
-        [
-          "lock_settings_hide_user_list",
-          "restrictions.lock_settings_hide_user_list",
-          true,
-          false,
-          false,
-        ],
-        [
-          "allow_membership",
-          "participants.allow_membership",
-          false,
-          true,
-          false,
-        ],
-        [
-          "default_role",
-          "participants.default_role.title",
-          "rooms.roles.participant",
-          false,
-          true,
-        ],
-        [
-          "visibility",
-          "advanced.visibility.title",
-          "rooms.settings.advanced.visibility.public",
-          false,
-          true,
-        ],
-      ];
-
-      for (const [field, label, value, enforced, isInfo] of settings) {
+      await test.step("show details of the selected room type", async () => {
+        const details = page.getByTestId("room-type-details");
+        await expect(details).toBeVisible();
         await expect(
-          details.getByTestId(`room-type-${field}-setting`),
-        ).toContainText(`rooms.settings.${label}`);
-        await checkDefaultRoomSettingField(
-          page,
-          field,
-          value,
-          enforced,
-          isInfo,
-        );
-      }
-
-      // Section titles
-      for (const title of [
-        "video_conference",
-        "recordings",
-        "participants",
-        "advanced",
-      ]) {
-        await expect(
-          details.getByText(`rooms.settings.${title}.title`),
+          details.getByText("admin.room_types.missing_description"),
         ).toBeVisible();
-      }
+        // Default room settings exist but are hidden
+        await expect(
+          details.getByText("rooms.settings.general.title"),
+        ).toHaveCount(1);
+        await expect(
+          details.getByText("rooms.settings.general.title"),
+        ).toBeHidden();
+      });
+
+      await test.step("show default room settings of the selected room type", async () => {
+        const details = page.getByTestId("room-type-details");
+        const showSettings = details.getByTestId(
+          "show-default-settings-button",
+        );
+        await expect(showSettings).toHaveText(
+          "admin.room_types.default_room_settings.title",
+        );
+        await showSettings.click();
+        await expect(
+          details.getByText("rooms.settings.general.title"),
+        ).toBeVisible();
+
+        const settings = [
+          // [field, label, value, enforced, isInfo]
+          ["has_access_code", "general.has_access_code", true, false, false],
+          ["allow_guests", "general.allow_guests", true, true, false],
+          [
+            "everyone_can_start",
+            "video_conference.everyone_can_start",
+            false,
+            false,
+            false,
+          ],
+          [
+            "mute_on_start",
+            "video_conference.mute_on_start",
+            true,
+            true,
+            false,
+          ],
+          [
+            "lobby",
+            "video_conference.lobby.title",
+            "rooms.settings.video_conference.lobby.only_for_guests_enabled",
+            true,
+            true,
+          ],
+          [
+            "record_attendance",
+            "recordings.record_attendance",
+            false,
+            false,
+            false,
+          ],
+          ["record", "recordings.record_video_conference", false, false, false],
+          [
+            "auto_start_recording",
+            "recordings.auto_start_recording",
+            false,
+            false,
+            false,
+          ],
+          [
+            "lock_settings_disable_cam",
+            "restrictions.lock_settings_disable_cam",
+            false,
+            false,
+            false,
+          ],
+          [
+            "webcams_only_for_moderator",
+            "restrictions.webcams_only_for_moderator",
+            true,
+            false,
+            false,
+          ],
+          [
+            "lock_settings_disable_mic",
+            "restrictions.lock_settings_disable_mic",
+            false,
+            true,
+            false,
+          ],
+          [
+            "lock_settings_disable_public_chat",
+            "restrictions.lock_settings_disable_public_chat",
+            true,
+            false,
+            false,
+          ],
+          [
+            "lock_settings_disable_private_chat",
+            "restrictions.lock_settings_disable_private_chat",
+            false,
+            false,
+            false,
+          ],
+          [
+            "lock_settings_disable_note",
+            "restrictions.lock_settings_disable_note",
+            true,
+            true,
+            false,
+          ],
+          [
+            "lock_settings_hide_user_list",
+            "restrictions.lock_settings_hide_user_list",
+            true,
+            false,
+            false,
+          ],
+          [
+            "allow_membership",
+            "participants.allow_membership",
+            false,
+            true,
+            false,
+          ],
+          [
+            "default_role",
+            "participants.default_role.title",
+            "rooms.roles.participant",
+            false,
+            true,
+          ],
+          [
+            "visibility",
+            "advanced.visibility.title",
+            "rooms.settings.advanced.visibility.public",
+            false,
+            true,
+          ],
+        ];
+
+        for (const [field, label, value, enforced, isInfo] of settings) {
+          await expect(
+            details.getByTestId(`room-type-${field}-setting`),
+          ).toContainText(`rooms.settings.${label}`);
+          await checkDefaultRoomSettingField(
+            page,
+            field,
+            value,
+            enforced,
+            isInfo,
+          );
+        }
+
+        // Section titles
+        for (const title of [
+          "video_conference",
+          "recordings",
+          "participants",
+          "advanced",
+        ]) {
+          await expect(
+            details.getByText(`rooms.settings.${title}.title`),
+          ).toBeVisible();
+        }
+      });
     });
   });
 
@@ -674,16 +684,17 @@ test.describe("Rooms index create new room", () => {
   });
 
   test.describe("errors loading room types", () => {
-    test("500 error: loading state, toast and reload", async ({
+    test("disables the dialog while room types load", async ({
       page,
       getRoomTypesApiMock,
     }) => {
       await page.goto("/rooms");
       await expect(page.getByTestId("room-card")).toHaveCount(3);
 
-      const getRoomTypesRequestsAfterChange = getRoomTypesApiMock.respondWith(
-        serverError({ hold: true }),
-      );
+      getRoomTypesApiMock.respondWith({
+        json: readFixture("roomTypesWithSettings.json"),
+        hold: true,
+      });
 
       await page.getByTestId("room-create-button").click();
 
@@ -696,7 +707,26 @@ test.describe("Rooms index create new room", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
 
       getRoomTypesApiMock.release();
+      await expect(dialog.getByTestId("overlay")).toBeHidden();
+      await expect(dialog.getByTestId("dialog-cancel-button")).toBeEnabled();
+      await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
+      await expect(dialog.locator("#room-name")).toBeEnabled();
+      await expect(dialog.getByTestId("room-type-select-option")).toHaveCount(
+        4,
+      );
+    });
+
+    test("500 error shows a toast and recovers after reload", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
+      await page.goto("/rooms");
+      await expect(page.getByTestId("room-card")).toHaveCount(3);
+      const getRoomTypesRequestsAfterChange =
+        getRoomTypesApiMock.respondWith(serverError());
+      await page.getByTestId("room-create-button").click();
       await getRoomTypesRequestsAfterChange.waitForRequest();
+      const dialog = page.getByTestId("room-create-dialog");
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',

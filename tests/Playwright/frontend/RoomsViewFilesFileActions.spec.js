@@ -481,7 +481,25 @@ test.describe("Rooms view files file actions", () => {
       await expect(page.getByTestId("room-file-item")).toHaveCount(3);
     });
 
-    test("shows the confirmation dialog", async ({ page }) => {
+    test("confirms deletion, disables controls while deleting and reloads the remaining files", async ({
+      page,
+      roomFilesResponse,
+      getRoomFilesApiMock,
+    }) => {
+      const deleteRoomFileApiMock = await mockApiRequest(
+        page,
+        "DELETE",
+        "rooms/abc-def-123/files/1",
+        { status: 204, hold: true },
+      );
+      roomFilesResponse.data.shift();
+      roomFilesResponse.meta.to = 2;
+      roomFilesResponse.meta.total = 2;
+      roomFilesResponse.meta.total_no_filter = 2;
+
+      const getRoomFilesRequestsAfterChange = getRoomFilesApiMock.respondWith({
+        json: roomFilesResponse,
+      });
       const dialog = page.getByTestId("room-files-delete-dialog");
       await expect(dialog).toBeHidden();
 
@@ -496,30 +514,6 @@ test.describe("Rooms view files file actions", () => {
       await expect(dialog).toContainText(
         'rooms.files.confirm_delete_{"filename":"File1.pdf"}',
       );
-    });
-
-    test("shows the loading state while deleting", async ({
-      page,
-      roomFilesResponse,
-    }) => {
-      const deleteRoomFileApiMock = await mockApiRequest(
-        page,
-        "DELETE",
-        "rooms/abc-def-123/files/1",
-        { status: 204, hold: true },
-      );
-      roomFilesResponse.data.shift();
-      roomFilesResponse.meta.to = 2;
-      roomFilesResponse.meta.total = 2;
-      roomFilesResponse.meta.total_no_filter = 2;
-
-      await page
-        .getByTestId("room-file-item")
-        .nth(0)
-        .getByTestId("room-files-delete-button")
-        .click();
-
-      const dialog = page.getByTestId("room-files-delete-dialog");
       await expect(dialog.getByTestId("dialog-continue-button")).toHaveText(
         "app.yes",
       );
@@ -534,42 +528,14 @@ test.describe("Rooms view files file actions", () => {
       deleteRoomFileApiMock.release();
 
       await expect(dialog).toBeHidden();
-    });
 
-    test("deletes the file", async ({
-      page,
-      roomFilesResponse,
-      getRoomFilesApiMock,
-    }) => {
-      const deleteRoomFileApiMock = await mockApiRequest(
-        page,
-        "DELETE",
-        "rooms/abc-def-123/files/1",
-        { status: 204 },
-      );
-      roomFilesResponse.data.shift();
-      roomFilesResponse.meta.to = 2;
-      roomFilesResponse.meta.total = 2;
-      roomFilesResponse.meta.total_no_filter = 2;
-      const getRoomFilesRequestsAfterChange = getRoomFilesApiMock.respondWith({
-        json: roomFilesResponse,
+      await test.step("reloads the remaining files after deletion", async () => {
+        await deleteRoomFileApiMock.waitForRequest();
+        await getRoomFilesRequestsAfterChange.waitForRequest();
+
+        await expect(page.getByTestId("room-file-item")).toHaveCount(2);
+        await expect(page.getByTestId("room-files-delete-dialog")).toBeHidden();
       });
-
-      await page
-        .getByTestId("room-file-item")
-        .nth(0)
-        .getByTestId("room-files-delete-button")
-        .click();
-      await page
-        .getByTestId("room-files-delete-dialog")
-        .getByTestId("dialog-continue-button")
-        .click();
-
-      await deleteRoomFileApiMock.waitForRequest();
-      await getRoomFilesRequestsAfterChange.waitForRequest();
-
-      await expect(page.getByTestId("room-file-item")).toHaveCount(2);
-      await expect(page.getByTestId("room-files-delete-dialog")).toBeHidden();
     });
 
     test.describe("errors", () => {
@@ -722,29 +688,29 @@ test.describe("Rooms view files file actions", () => {
           .click();
       });
 
-      test("shows the current settings", async ({ page }) => {
-        const dialog = page.getByTestId("room-files-configure-dialog");
-        await expect(dialog).toBeVisible();
-        await expect(dialog).toContainText("rooms.files.configure");
-
-        const download = dialog.getByTestId("download-field");
-        await expect(download).toContainText("rooms.files.downloadable");
-        await expect(download.locator("#download")).toBeChecked();
-
-        const useInMeeting = dialog.getByTestId("use-in-meeting-field");
-        await expect(useInMeeting).toContainText(
-          "rooms.files.available_in_next_meeting",
-        );
-        await expect(useInMeeting.locator("#use_in_meeting")).not.toBeChecked();
-      });
-
-      test("shows the loading state while saving", async ({
+      test("shows file settings and saves changes", async ({
         page,
         roomFilesResponse,
+        getRoomFilesApiMock,
       }) => {
         const dialog = page.getByTestId("room-files-configure-dialog");
-        await dialog.locator("#download").click();
-        await dialog.locator("#use_in_meeting").click();
+
+        await test.step("shows the current settings", async () => {
+          await expect(dialog).toBeVisible();
+          await expect(dialog).toContainText("rooms.files.configure");
+
+          const download = dialog.getByTestId("download-field");
+          await expect(download).toContainText("rooms.files.downloadable");
+          await expect(download.locator("#download")).toBeChecked();
+
+          const useInMeeting = dialog.getByTestId("use-in-meeting-field");
+          await expect(useInMeeting).toContainText(
+            "rooms.files.available_in_next_meeting",
+          );
+          await expect(
+            useInMeeting.locator("#use_in_meeting"),
+          ).not.toBeChecked();
+        });
 
         const patchRoomFileApiMock = await mockApiRequest(
           page,
@@ -755,66 +721,49 @@ test.describe("Rooms view files file actions", () => {
         roomFilesResponse.data[0].download = false;
         roomFilesResponse.data[0].use_in_meeting = true;
 
-        await expect(dialog.getByTestId("dialog-save-button")).toHaveText(
-          "app.save",
-        );
-        await dialog.getByTestId("dialog-save-button").click();
-
-        await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
-        await expect(dialog.locator("#download")).toBeDisabled();
-        await expect(dialog.locator("#use_in_meeting")).toBeDisabled();
-        await expect(dialog.getByTestId("dialog-cancel-button")).toHaveText(
-          "app.cancel",
-        );
-        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-
-        patchRoomFileApiMock.release();
-
-        await expect(dialog).toBeHidden();
-      });
-
-      test("saves the changed settings", async ({
-        page,
-        roomFilesResponse,
-        getRoomFilesApiMock,
-      }) => {
-        const dialog = page.getByTestId("room-files-configure-dialog");
-        await dialog.locator("#download").click();
-        await dialog.locator("#use_in_meeting").click();
-
-        const patchRoomFileApiMock = await mockApiRequest(
-          page,
-          "PATCH",
-          "rooms/abc-def-123/files/1",
-          { status: 204 },
-        );
-        roomFilesResponse.data[0].download = false;
-        roomFilesResponse.data[0].use_in_meeting = true;
         const getRoomFilesRequestsAfterChange = getRoomFilesApiMock.respondWith(
           { json: roomFilesResponse },
         );
 
-        await dialog.getByTestId("dialog-save-button").click();
+        await test.step("disables settings while saving", async () => {
+          await dialog.locator("#download").click();
+          await dialog.locator("#use_in_meeting").click();
+          await expect(dialog.getByTestId("dialog-save-button")).toHaveText(
+            "app.save",
+          );
+          await dialog.getByTestId("dialog-save-button").click();
 
-        const request = await patchRoomFileApiMock.waitForRequest();
-        expect(request.postDataJSON()).toEqual({
-          download: false,
-          use_in_meeting: true,
+          await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
+          await expect(dialog.locator("#download")).toBeDisabled();
+          await expect(dialog.locator("#use_in_meeting")).toBeDisabled();
+          await expect(dialog.getByTestId("dialog-cancel-button")).toHaveText(
+            "app.cancel",
+          );
+          await expect(
+            dialog.getByTestId("dialog-cancel-button"),
+          ).toBeDisabled();
         });
-        await getRoomFilesRequestsAfterChange.waitForRequest();
 
-        await expect(dialog).toBeHidden();
+        await test.step("sends the changed settings and reloads the file", async () => {
+          patchRoomFileApiMock.release();
+          const request = await patchRoomFileApiMock.waitForRequest();
+          expect(request.postDataJSON()).toEqual({
+            download: false,
+            use_in_meeting: true,
+          });
+          await getRoomFilesRequestsAfterChange.waitForRequest();
+          await expect(dialog).toBeHidden();
 
-        // Check that file settings were changed
-        const item = page.getByTestId("room-file-item").nth(0);
-        await expect(item).toContainText("rooms.files.download_not_allowed");
-        await expect(item).toContainText(
-          "rooms.files.available_in_next_meeting",
-        );
-        await expect(item).not.toContainText("rooms.files.download_allowed");
-        await expect(item).not.toContainText(
-          "rooms.files.not_available_in_next_meeting",
-        );
+          const item = page.getByTestId("room-file-item").nth(0);
+          await expect(item).toContainText("rooms.files.download_not_allowed");
+          await expect(item).toContainText(
+            "rooms.files.available_in_next_meeting",
+          );
+          await expect(item).not.toContainText("rooms.files.download_allowed");
+          await expect(item).not.toContainText(
+            "rooms.files.not_available_in_next_meeting",
+          );
+        });
       });
     });
 
@@ -1037,24 +986,6 @@ test.describe("Rooms view files file actions", () => {
       ).toHaveCount(0);
     });
 
-    test("shows the loading state while saving", async ({ page }) => {
-      const patchRoomFileApiMock = await mockApiRequest(
-        page,
-        "PATCH",
-        "rooms/abc-def-123/files/1",
-        { status: 204, hold: true },
-      );
-
-      const startFileButton = page
-        .getByTestId("room-file-item")
-        .nth(0)
-        .getByTestId("room-files-start-file-button");
-      await startFileButton.click();
-
-      await expect(startFileButton).toBeDisabled();
-      patchRoomFileApiMock.release();
-    });
-
     test("sets the file as start file", async ({
       page,
       roomFilesResponse,
@@ -1064,7 +995,7 @@ test.describe("Rooms view files file actions", () => {
         page,
         "PATCH",
         "rooms/abc-def-123/files/1",
-        { status: 204 },
+        { status: 204, hold: true },
       );
       roomFilesResponse.data[0].is_start_file = true;
       roomFilesResponse.data[0].use_in_meeting = true;
@@ -1080,8 +1011,13 @@ test.describe("Rooms view files file actions", () => {
       const first = page.getByTestId("room-file-item").nth(0);
       await first.getByTestId("room-files-start-file-button").click();
 
+      await expect(
+        first.getByTestId("room-files-start-file-button"),
+      ).toBeDisabled();
+
       const request = await patchRoomFileApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ is_start_file: true });
+      patchRoomFileApiMock.release();
       await getRoomFilesRequestsAfterChange.waitForRequest();
 
       // The file is the start file now
@@ -1235,23 +1171,6 @@ test.describe("Rooms view files file actions", () => {
       await expect(startFile).toContainText("rooms.files.start_file");
     });
 
-    test("shows the loading state while saving", async ({ page }) => {
-      const patchRoomFilesSystemDefaultApiMock = await mockApiRequest(
-        page,
-        "PATCH",
-        "rooms/abc-def-123/files/system_default",
-        { status: 204, hold: true },
-      );
-
-      const systemDefaultButton = page
-        .getByTestId("room-file-system-default")
-        .getByTestId("room-files-start-file-button");
-      await systemDefaultButton.click();
-
-      await expect(systemDefaultButton).toBeDisabled();
-      patchRoomFilesSystemDefaultApiMock.release();
-    });
-
     test("sets the system default as start file", async ({
       page,
       roomFilesResponse,
@@ -1261,7 +1180,7 @@ test.describe("Rooms view files file actions", () => {
         page,
         "PATCH",
         "rooms/abc-def-123/files/system_default",
-        { status: 204 },
+        { status: 204, hold: true },
       );
       roomFilesResponse.system_default.prefer_as_start = true;
       const getRoomFilesRequestsAfterChange = getRoomFilesApiMock.respondWith({
@@ -1274,8 +1193,11 @@ test.describe("Rooms view files file actions", () => {
       );
       await systemDefaultButton.click();
 
+      await expect(systemDefaultButton).toBeDisabled();
+
       const request = await patchRoomFilesSystemDefaultApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ prefer_as_start: true });
+      patchRoomFilesSystemDefaultApiMock.release();
       await getRoomFilesRequestsAfterChange.waitForRequest();
 
       // The system default is the start file now

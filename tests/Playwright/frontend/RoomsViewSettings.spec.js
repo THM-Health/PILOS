@@ -78,6 +78,10 @@ test.describe("Rooms view settings", () => {
       getRoomSettingsApiMock.release();
 
       await expect(page.getByTestId("overlay")).toHaveCount(0);
+      await expect(deleteButton).toBeEnabled();
+      await expect(transferButton).toBeEnabled();
+      await expect(expertModeButton).toBeEnabled();
+      await expect(saveButton).toBeEnabled();
     });
 
     test.describe("without expert mode", () => {
@@ -155,52 +159,56 @@ test.describe("Rooms view settings", () => {
         ).toHaveValue("Short description");
       });
 
-      test("hide expert settings", async ({ page }) => {
-        await expect(
-          page.getByText("rooms.settings.general.title"),
-        ).toBeVisible();
-
-        for (const title of [
-          "video_conference",
-          "recordings",
-          "restrictions",
-          "participants",
-          "advanced",
-        ]) {
+      test("hides expert settings until expert mode is activated", async ({
+        page,
+      }) => {
+        await test.step("hide expert settings", async () => {
           await expect(
-            page.getByText(`rooms.settings.${title}.title`),
-          ).toHaveCount(0);
-        }
-      });
-
-      test("activate expert mode", async ({ page }) => {
-        await page.getByTestId("room-settings-expert-mode-button").click();
-
-        const dialog = page.getByTestId("room-settings-expert-mode-dialog");
-        await expect(dialog).toBeVisible();
-        await expect(dialog).toContainText(
-          "rooms.settings.expert_mode.activate",
-        );
-        await expect(dialog).toContainText(
-          "rooms.settings.expert_mode.warning.activate",
-        );
-        await dialog.getByTestId("dialog-continue-button").click();
-
-        await expect(
-          page.getByTestId("room-settings-expert-mode-button"),
-        ).toHaveText("rooms.settings.expert_mode.deactivate");
-
-        for (const title of [
-          "video_conference",
-          "recordings",
-          "restrictions",
-          "participants",
-          "advanced",
-        ]) {
-          await expect(
-            page.getByText(`rooms.settings.${title}.title`),
+            page.getByText("rooms.settings.general.title"),
           ).toBeVisible();
-        }
+
+          for (const title of [
+            "video_conference",
+            "recordings",
+            "restrictions",
+            "participants",
+            "advanced",
+          ]) {
+            await expect(
+              page.getByText(`rooms.settings.${title}.title`),
+            ).toHaveCount(0);
+          }
+        });
+
+        await test.step("activate expert mode", async () => {
+          await page.getByTestId("room-settings-expert-mode-button").click();
+
+          const dialog = page.getByTestId("room-settings-expert-mode-dialog");
+          await expect(dialog).toBeVisible();
+          await expect(dialog).toContainText(
+            "rooms.settings.expert_mode.activate",
+          );
+          await expect(dialog).toContainText(
+            "rooms.settings.expert_mode.warning.activate",
+          );
+          await dialog.getByTestId("dialog-continue-button").click();
+
+          await expect(
+            page.getByTestId("room-settings-expert-mode-button"),
+          ).toHaveText("rooms.settings.expert_mode.deactivate");
+
+          for (const title of [
+            "video_conference",
+            "recordings",
+            "restrictions",
+            "participants",
+            "advanced",
+          ]) {
+            await expect(
+              page.getByText(`rooms.settings.${title}.title`),
+            ).toBeVisible();
+          }
+        });
       });
 
       test("show video conference settings after activating expert mode", async ({
@@ -1763,33 +1771,37 @@ test.describe("Rooms view settings", () => {
       await expect(dialog).toHaveCount(0);
     });
 
-    test("show confirmation with room name", async ({ page }) => {
-      const dialog = page.getByTestId("room-delete-dialog");
+    test("shows the confirmation with the room name and deletes the room after confirmation", async ({
+      page,
+    }) => {
+      await test.step("show confirmation with room name", async () => {
+        const dialog = page.getByTestId("room-delete-dialog");
 
-      await expect(dialog).toContainText("rooms.modals.delete.title");
-      await expect(dialog).toContainText(
-        'rooms.modals.delete.confirm_{"name":"Meeting One"}',
-      );
-    });
+        await expect(dialog).toContainText("rooms.modals.delete.title");
+        await expect(dialog).toContainText(
+          'rooms.modals.delete.confirm_{"name":"Meeting One"}',
+        );
+      });
 
-    test("delete room", async ({ page }) => {
-      const dialog = page.getByTestId("room-delete-dialog");
+      await test.step("delete room", async () => {
+        const dialog = page.getByTestId("room-delete-dialog");
 
-      const deleteRoomApiMock = await mockApiRequest(
-        page,
-        "DELETE",
-        "rooms/abc-def-123",
-        { status: 204, hold: true },
-      );
+        const deleteRoomApiMock = await mockApiRequest(
+          page,
+          "DELETE",
+          "rooms/abc-def-123",
+          { status: 204, hold: true },
+        );
 
-      const continueButton = dialog.getByTestId("dialog-continue-button");
-      await expect(continueButton).toHaveText("app.yes");
-      await continueButton.click();
-      await expect(continueButton).toBeDisabled();
+        const continueButton = dialog.getByTestId("dialog-continue-button");
+        await expect(continueButton).toHaveText("app.yes");
+        await continueButton.click();
+        await expect(continueButton).toBeDisabled();
 
-      deleteRoomApiMock.release();
+        deleteRoomApiMock.release();
 
-      await expect(page).toHaveURL((url) => url.pathname === "/rooms");
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
+      });
     });
 
     test("redirect to room index if the room is not found", async ({

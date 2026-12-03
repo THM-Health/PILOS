@@ -226,6 +226,9 @@ test.describe("Admin users edit security", () => {
       await getRolesRequestsAfterChange.waitForRequest();
 
       await expect(page.getByTestId("users-roles-save-button")).toBeEnabled();
+      await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+        /multiselect--disabled/,
+      );
       await expect(previous).toBeEnabled();
       await expect(next).toBeDisabled();
       await expectMultiselectOptions(
@@ -248,8 +251,9 @@ test.describe("Admin users edit security", () => {
       }
     });
 
-    test("select and remove roles", async ({
+    test("selects and removes roles, then saves them while disabling controls", async ({
       page,
+      userResponse,
       rolesSecondPageResponse,
       getRolesApiMock,
     }) => {
@@ -296,38 +300,6 @@ test.describe("Admin users edit security", () => {
       await expect(content).toHaveCount(0);
       await expect(chips).toHaveCount(4);
       await expect(chips.nth(1)).toContainText("Superuser");
-    });
-
-    test("save roles", async ({
-      page,
-      userResponse,
-      rolesSecondPageResponse,
-      getRolesApiMock,
-    }) => {
-      await page.getByTestId("role-dropdown").click();
-      const content = page.locator(".multiselect__content");
-      await expect(content).toBeVisible();
-      await content.locator(".multiselect__option").nth(0).click();
-
-      getRolesApiMock.respondWith({
-        json: rolesSecondPageResponse,
-      });
-      await content.getByTestId("next-page-button").click();
-      await expectMultiselectOptions(
-        content,
-        ["Dean", "Faculty", "Manager"],
-        "admin.roles.no_data",
-      );
-      await content.locator(".multiselect__option").nth(0).click();
-      await content.locator(".multiselect__option").nth(2).click();
-
-      await page
-        .getByTestId("role-chip")
-        .nth(1)
-        .getByTestId("remove-role-button")
-        .click();
-      await expect(content).toHaveCount(0);
-
       userResponse.data.roles = [
         { id: 1, name: "Superuser", automatic: false, superuser: true },
         { id: 3, name: "Students", automatic: true, superuser: false },
@@ -688,26 +660,35 @@ test.describe("Admin users edit security", () => {
     });
   });
 
+  test("disables role selection and saving while loading", async ({
+    page,
+    rolesResponse,
+    getRolesApiMock,
+  }) => {
+    getRolesApiMock.respondWith({ json: rolesResponse, hold: true });
+    await page.goto("/admin/users/2/edit#tab=security");
+    await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
+    await expect(page.getByTestId("role-dropdown")).toHaveClass(
+      /multiselect--disabled/,
+    );
+
+    getRolesApiMock.release();
+    await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+      /multiselect--disabled/,
+    );
+    await expect(page.getByTestId("users-roles-save-button")).toBeEnabled();
+  });
+
   test.describe("load roles errors", () => {
     test("500 error and reload", async ({
       page,
       rolesResponse,
       getRolesApiMock,
     }) => {
-      const getRolesRequestsAfterChange1 = getRolesApiMock.respondWith(
-        serverError({ hold: true }),
-      );
+      getRolesApiMock.respondWith(serverError());
 
       await page.goto("/admin/users/2/edit#tab=security");
-
-      // Check loading
-      await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-
-      getRolesApiMock.release();
-      await getRolesRequestsAfterChange1.waitForRequest();
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',

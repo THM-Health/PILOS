@@ -47,7 +47,7 @@ test.describe("Admin servers edit", () => {
     await expect(page.locator("h1")).toContainText("home.title");
   });
 
-  test("shows loading state while the server is loading", async ({
+  test("shows initial server loading state", async ({
     page,
     serverResponse,
     getServerApiMock,
@@ -69,14 +69,17 @@ test.describe("Admin servers edit", () => {
     await expect(page.getByTestId("servers-delete-button")).toHaveCount(0);
     await expect(page.getByTestId("servers-save-button")).toBeDisabled();
 
-    getServerApiMock.release();
+    await getServerApiMock.release();
 
     await expect(page.getByTestId("overlay")).toBeHidden();
+    await expect(page.getByTestId("servers-save-button")).toBeEnabled();
   });
 
-  test("shows buttons and breadcrumbs", async ({ page, serverResponse }) => {
+  test("shows buttons and breadcrumbs for the loaded server", async ({
+    page,
+    serverResponse,
+  }) => {
     serverResponse.data.status = -1;
-
     await page.goto("/admin/servers/1/edit");
 
     await expect(page.getByTestId("overlay")).toBeHidden();
@@ -310,33 +313,7 @@ test.describe("Admin servers edit", () => {
       await serverForm.alwaysOnline.click();
     });
 
-    test("sends the changes and redirects to the server view", async ({
-      page,
-      serverResponse,
-    }) => {
-      Object.assign(serverResponse.data, newValues);
-      const putServerApiMock = await mockApiRequest(page, "PUT", "servers/1", {
-        json: serverResponse,
-      });
-
-      await page.getByTestId("servers-save-button").click();
-
-      const request = await putServerApiMock.waitForRequest();
-      expect(request.postDataJSON()).toEqual(serverResponse.data);
-
-      await expect(page).toHaveURL(/\/admin\/servers\/1$/);
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.servers.index",
-        'admin.breadcrumbs.servers.view_{"name":"Server 02"}',
-      );
-
-      // Server is enabled and therefore cannot be deleted
-      await expect(page.getByTestId("servers-edit-button")).toBeVisible();
-      await expect(page.getByTestId("servers-delete-button")).toHaveCount(0);
-    });
-
-    test("disables the form while saving", async ({
+    test("saves changed server data and redirects to its view", async ({
       page,
       serverResponse,
       serverForm,
@@ -382,9 +359,21 @@ test.describe("Admin servers edit", () => {
       await expect(serverForm.testConnectionButton).toBeDisabled();
       await expect(serverForm.saveButton).toBeDisabled();
 
+      const request = await putServerApiMock.waitForRequest();
+      expect(request.postDataJSON()).toEqual(serverResponse.data);
+
       putServerApiMock.release();
 
       await expect(page).toHaveURL(/\/admin\/servers\/1$/);
+      await expectAdminBreadcrumbs(
+        page,
+        "admin.breadcrumbs.servers.index",
+        'admin.breadcrumbs.servers.view_{"name":"Server 02"}',
+      );
+
+      // Server is enabled and therefore cannot be deleted
+      await expect(page.getByTestId("servers-edit-button")).toBeVisible();
+      await expect(page.getByTestId("servers-delete-button")).toHaveCount(0);
     });
   });
 
@@ -508,56 +497,58 @@ test.describe("Admin servers edit", () => {
         await page.getByTestId("servers-save-button").click();
       });
 
-      test("shows stale dialog", async ({ page }) => {
-        const dialog = page.getByTestId("stale-server-dialog");
-        await expect(dialog).toBeVisible();
-        await expect(dialog).toContainText("app.errors.stale_error");
-        await expect(dialog).toContainText(
-          'app.errors.stale_model_{"model":"app.model.server"}',
-        );
-        await expect(
-          dialog.getByTestId("stale-dialog-reject-button"),
-        ).toBeVisible();
-        await expect(
-          dialog.getByTestId("stale-dialog-reject-button"),
-        ).toHaveText("app.reload");
-        await expect(
-          dialog.getByTestId("stale-dialog-accept-button"),
-        ).toBeVisible();
-        await expect(
-          dialog.getByTestId("stale-dialog-accept-button"),
-        ).toHaveText("app.overwrite");
-      });
-
-      test("reload shows the new data of the server", async ({
+      test("shows the stale server dialog and reloads the current values", async ({
         page,
         serverForm,
       }) => {
-        await page.getByTestId("stale-dialog-reject-button").click();
-
-        await expect(page.getByTestId("stale-server-dialog")).toBeHidden();
-        await expectAdminBreadcrumbs(
-          page,
-          "admin.breadcrumbs.servers.index",
-          'admin.breadcrumbs.servers.edit_{"name":"Server 03"}',
-        );
-        await expect(serverForm.name).toHaveValue(staleValues.name);
-        await expect(serverForm.description).toHaveValue(
-          staleValues.description,
-        );
-        await expect(serverForm.baseUrl).toHaveValue(staleValues.base_url);
-        await expect(serverForm.secret).toHaveValue(staleValues.secret);
-        await expect(serverForm.strengthOptions).toHaveCount(10);
-        for (let i = 0; i < 10; i++) {
-          await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
-            "data-p-active",
-            i < staleValues.strength ? "true" : "false",
+        await test.step("shows stale dialog", async () => {
+          const dialog = page.getByTestId("stale-server-dialog");
+          await expect(dialog).toBeVisible();
+          await expect(dialog).toContainText("app.errors.stale_error");
+          await expect(dialog).toContainText(
+            'app.errors.stale_model_{"model":"app.model.server"}',
           );
-        }
-        await expect(serverForm.statusDropdown).toContainText(
-          "admin.servers.enabled",
-        );
-        await expect(serverForm.alwaysOnline).toBeChecked();
+          await expect(
+            dialog.getByTestId("stale-dialog-reject-button"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByTestId("stale-dialog-reject-button"),
+          ).toHaveText("app.reload");
+          await expect(
+            dialog.getByTestId("stale-dialog-accept-button"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByTestId("stale-dialog-accept-button"),
+          ).toHaveText("app.overwrite");
+        });
+
+        await test.step("reload shows the new data of the server", async () => {
+          await page.getByTestId("stale-dialog-reject-button").click();
+
+          await expect(page.getByTestId("stale-server-dialog")).toBeHidden();
+          await expectAdminBreadcrumbs(
+            page,
+            "admin.breadcrumbs.servers.index",
+            'admin.breadcrumbs.servers.edit_{"name":"Server 03"}',
+          );
+          await expect(serverForm.name).toHaveValue(staleValues.name);
+          await expect(serverForm.description).toHaveValue(
+            staleValues.description,
+          );
+          await expect(serverForm.baseUrl).toHaveValue(staleValues.base_url);
+          await expect(serverForm.secret).toHaveValue(staleValues.secret);
+          await expect(serverForm.strengthOptions).toHaveCount(10);
+          for (let i = 0; i < 10; i++) {
+            await expect(serverForm.strengthOptions.nth(i)).toHaveAttribute(
+              "data-p-active",
+              i < staleValues.strength ? "true" : "false",
+            );
+          }
+          await expect(serverForm.statusDropdown).toContainText(
+            "admin.servers.enabled",
+          );
+          await expect(serverForm.alwaysOnline).toBeChecked();
+        });
       });
 
       test("a second stale error shows the dialog again", async ({
