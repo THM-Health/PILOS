@@ -65,6 +65,7 @@
         <Tag
           v-if="slotProps.data.streaming_settings.enabled"
           v-tooltip="$t('admin.streaming.enabled')"
+          role="img"
           :aria-label="$t('admin.streaming.enabled')"
           severity="success"
           class="p-2"
@@ -73,6 +74,7 @@
         <Tag
           v-else
           v-tooltip="$t('admin.streaming.disabled')"
+          role="img"
           :aria-label="$t('admin.streaming.disabled')"
           severity="danger"
           class="p-2"

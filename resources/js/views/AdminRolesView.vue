@@ -191,6 +191,7 @@
                           ),
                         })
                       "
+                      role="img"
                       :aria-label="
                         $t('admin.roles.has_included_permission', {
                           name: $t(
@@ -215,6 +216,7 @@
                       class="p-1"
                       severity="danger"
                       data-test="permission-not-included-icon"
+                      role="img"
                       :aria-label="
                         $t('admin.roles.has_not_included_permission', {
                           name: $t(

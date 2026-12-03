@@ -111,6 +111,7 @@
           <Tag
             v-if="slotProps.data.status === -1"
             v-tooltip="$t('admin.servers.disabled')"
+            role="img"
             :aria-label="$t('admin.servers.disabled')"
             class="p-2"
             severity="danger"
@@ -119,6 +120,7 @@
           <Tag
             v-else-if="slotProps.data.status === 0"
             v-tooltip="$t('admin.servers.draining')"
+            role="img"
             :aria-label="$t('admin.servers.draining')"
             class="p-2"
             severity="info"
@@ -127,6 +129,7 @@
           <Tag
             v-else
             v-tooltip="$t('admin.servers.enabled')"
+            role="img"
             :aria-label="$t('admin.servers.enabled')"
             class="p-2"
             severity="success"
@@ -142,6 +145,7 @@
           <Tag
             v-if="slotProps.data.connection_status === -1"
             v-tooltip="$t('admin.servers.offline')"
+            role="img"
             :aria-label="$t('admin.servers.offline')"
             class="p-2"
             severity="danger"
@@ -150,6 +154,7 @@
           <Tag
             v-else-if="slotProps.data.connection_status === 0"
             v-tooltip="$t('admin.servers.faulty')"
+            role="img"
             :aria-label="$t('admin.servers.faulty')"
             class="p-2"
             severity="warning"
@@ -161,6 +166,7 @@
               slotProps.data.connection_status_always_online
             "
             v-tooltip="$t('admin.servers.always_online')"
+            role="img"
             :aria-label="$t('admin.servers.always_online')"
             class="relative gap-0 p-2"
             severity="success"
@@ -176,6 +182,7 @@
           <Tag
             v-else-if="slotProps.data.connection_status === 1"
             v-tooltip="$t('admin.servers.online')"
+            role="img"
             :aria-label="$t('admin.servers.online')"
             class="p-2"
             severity="success"
