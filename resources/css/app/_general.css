@@ -84,3 +84,7 @@ a.p-button-link {
         text-decoration: underline;
     }
 }
+
+input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+}

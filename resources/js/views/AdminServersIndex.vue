@@ -1,25 +1,13 @@
 <template>
   <div>
     <div class="flex flex-col justify-between md:flex-row">
-      <search>
-        <InputGroup data-test="server-search">
-          <InputText
-            v-model="filter"
-            :disabled="isBusy"
-            type="search"
-            :placeholder="$t('app.search')"
-            @keyup.enter="loadData(1, false)"
-          />
-          <Button
-            v-tooltip="$t('app.search')"
-            :disabled="isBusy"
-            :aria-label="$t('admin.servers.search_aria')"
-            icon="fa-solid fa-magnifying-glass"
-            severity="primary"
-            @click="loadData(1, false)"
-          />
-        </InputGroup>
-      </search>
+      <SearchInput
+        v-model="filter"
+        :disabled="isBusy"
+        :aria-label="$t('admin.servers.search_aria')"
+        data-test="server-search"
+        @triggered-search="loadData(1, false)"
+      />
       <div class="mt-2 flex justify-between gap-2">
         <Button
           :disabled="isBusy"
@@ -123,6 +111,7 @@
           <Tag
             v-if="slotProps.data.status === -1"
             v-tooltip="$t('admin.servers.disabled')"
+            role="img"
             :aria-label="$t('admin.servers.disabled')"
             class="p-2"
             severity="danger"
@@ -131,6 +120,7 @@
           <Tag
             v-else-if="slotProps.data.status === 0"
             v-tooltip="$t('admin.servers.draining')"
+            role="img"
             :aria-label="$t('admin.servers.draining')"
             class="p-2"
             severity="info"
@@ -139,6 +129,7 @@
           <Tag
             v-else
             v-tooltip="$t('admin.servers.enabled')"
+            role="img"
             :aria-label="$t('admin.servers.enabled')"
             class="p-2"
             severity="success"
@@ -154,6 +145,7 @@
           <Tag
             v-if="slotProps.data.connection_status === -1"
             v-tooltip="$t('admin.servers.offline')"
+            role="img"
             :aria-label="$t('admin.servers.offline')"
             class="p-2"
             severity="danger"
@@ -162,6 +154,7 @@
           <Tag
             v-else-if="slotProps.data.connection_status === 0"
             v-tooltip="$t('admin.servers.faulty')"
+            role="img"
             :aria-label="$t('admin.servers.faulty')"
             class="p-2"
             severity="warning"
@@ -173,6 +166,7 @@
               slotProps.data.connection_status_always_online
             "
             v-tooltip="$t('admin.servers.always_online')"
+            role="img"
             :aria-label="$t('admin.servers.always_online')"
             class="relative gap-0 p-2"
             severity="success"
@@ -188,6 +182,7 @@
           <Tag
             v-else-if="slotProps.data.connection_status === 1"
             v-tooltip="$t('admin.servers.online')"
+            role="img"
             :aria-label="$t('admin.servers.online')"
             class="p-2"
             severity="success"
