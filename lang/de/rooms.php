@@ -180,7 +180,6 @@ return [
             'details' => 'Details',
             'last_ran_till' => 'Zuletzt gelaufen bis :date',
             'never_started' => 'Noch nie gestartet',
-            'open' => 'Öffnen',
             'owner' => 'Eigentümer',
             'room_type' => 'Raumart',
             'running_since' => 'Läuft seit :date',
