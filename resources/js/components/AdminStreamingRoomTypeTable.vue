@@ -93,6 +93,7 @@
         <Tag
           v-if="slotProps.data.streaming_settings.default_pause_image"
           v-tooltip="$t('admin.streaming.default_pause_image_set')"
+          role="img"
           :aria-label="$t('admin.streaming.default_pause_image_set')"
           severity="success"
           class="p-2"
@@ -101,6 +102,7 @@
         <Tag
           v-else
           v-tooltip="$t('admin.streaming.default_pause_image_not_set')"
+          role="img"
           :aria-label="$t('admin.streaming.default_pause_image_not_set')"
           severity="danger"
           class="p-2"
