@@ -110,7 +110,7 @@ services:
       PMA_PASSWORD: "${DB_PASSWORD}"
       UPLOAD_LIMIT: 2G
   openldap:
-    image: osixia/openldap
+    image: osixia/openldap:1.5.0
     environment:
       LDAP_ORGANISATION: "Demo University"
       LDAP_DOMAIN: "university.org"
