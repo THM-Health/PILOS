@@ -281,7 +281,7 @@ jobs:
       - name: Start app
         run: docker compose -f compose.test.yml -f compose.test.ci.yml up -d
       - name: Install dependencies
-        # Skip install scripts (e.g. the Cypress binary download), the browsers come from the Playwright image
+        # Skip install scripts, the browsers come from the Playwright image
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Wait for app
         run: timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:9080/; do sleep 2; done'
@@ -350,7 +350,7 @@ jobs:
         run: docker compose -f compose.test.yml -f compose.test.ci.yml up -d
 
       - name: Install dependencies
-        # Skip install scripts (e.g. the Cypress binary download), the browsers come from the Playwright image
+        # Skip install scripts, the browsers come from the Playwright image
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Wait for app
         run: timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:9080/; do sleep 2; done'

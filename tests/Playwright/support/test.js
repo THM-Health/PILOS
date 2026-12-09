@@ -22,21 +22,22 @@ import { mockApiRequest, readFixture } from "./utils.js";
 export const expect = baseExpect.extend(matchers);
 
 /**
- * Shared `test` object for the frontend and visual suites (API is mocked, the Cypress fixtures are reused).
+ * Shared `test` object for the frontend and visual suites (API is mocked).
  *
  * Fixtures:
  * - `configResponse`, `currentUserResponse`: mutable copies of the default responses, served for the whole test.
  *   Change them before `page.goto()` / `page.reload()` to change what the app receives.
- * - `authenticated` (option): `test.use({ authenticated: true })` mocks a logged in user (replaces `cy.init()`),
+ * - `authenticated` (option): `test.use({ authenticated: true })` mocks a logged in user,
  *   otherwise the current user request returns an empty user (guest).
  * - `mockLocale` (option, default true): frontend mocks `/api/v1/locale/en` from the fixture. Visual sets
- *   `mockLocale: false` so translations come from the real locale API (same as Cypress visual `cy.init()`).
+ *   `mockLocale: false` so translations come from the real locale API.
  * - `getConfigApiMock`, `getCurrentUserApiMock`, `getLocaleEnApiMock` (automatic): the mocks of the base requests of the
  *   app, a test changes their answer with `respondWith()`. `getLocaleEnApiMock` is `null` if `mockLocale` is `false`.
  * - `getLocaleDeApiMock` (automatic): the mock of the locale "de" (a copy of the English translations).
+ * - `getLocaleDeApiMock` (automatic): the mock of the locale "de" (a copy of the English translations).
  * - `postLocaleApiMock`: the mock of the locale change (POST locale), registered when a test requests it.
  * - every other API request that is not mocked by the test is blocked and fails the test (no real backend).
- * - automatic final state check (replaces `cy.checkFinalState()`): no unexpected toasts, no uncaught page errors.
+ * - automatic final state check: no unexpected toasts, no uncaught page errors.
  *
  * Dark mode: use Playwright's own `test.use({ colorScheme: "dark" })`.
  *
@@ -169,7 +170,7 @@ export async function expectToastAndClose(page, text) {
 }
 
 /**
- * Fake `Notification` API (replaces cy.stub(win, "Notification")). Returns a getter for what the app did with it.
+ * Fake `Notification` API. Returns a getter for what the app did with it.
  */
 export async function stubNotification(
   page,

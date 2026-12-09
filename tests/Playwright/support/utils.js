@@ -74,8 +74,8 @@ export function readFixture(name) {
 // Mocking API requests (paths relative to `api/v1/`)
 
 /**
- * Mocks the requests of a method to `api/v1/<path>`, other methods fall through to the next route (mocks registered
- * later win, like `cy.intercept`). All requests that reach the mock are recorded. Tests change the answer of an
+ * Mocks the requests of a method to `api/v1/<path>`, other methods fall through to the next route.
+ * All requests that reach the mock are recorded. Tests change the answer of an
  * existing mock with `respondWith()`, they register a new mock only for endpoints that have no mock yet.
  *
  * The response object is served as it is (not copied), so tests can change a mocked object after registering it, e.g.
@@ -449,7 +449,6 @@ export function getRequestQuery(request) {
 
 /**
  * Parses the multipart body of a request into a FormData object (File entries for uploaded files).
- * Replaces the hand written parser of the Cypress suite, uses the native `Response.formData()`.
  * @param {import("@playwright/test").Request} request
  * @returns {Promise<FormData>}
  */

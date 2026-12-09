@@ -32,7 +32,6 @@ test.describe("General", () => {
       page,
       configResponse,
     }) => {
-      // NOTE: the Cypress version mocked /api/v1/locales, which the app never calls, so it passed vacuously.
       configResponse.data.general.enabled_locales = { en: "English" };
 
       await page.goto("/rooms");

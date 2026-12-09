@@ -43,9 +43,6 @@ opencode.json
 GEMINI.md
 CLAUDE.md
 
-
-chrome
-
 # Playwright
 tests/Playwright/test-results/
 playwright-report/

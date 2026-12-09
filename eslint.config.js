@@ -1,6 +1,4 @@
 import vueI18n from "@intlify/eslint-plugin-vue-i18n";
-import pluginMocha from "eslint-plugin-mocha";
-import pluginCypress from "eslint-plugin-cypress";
 import pluginPlaywright from "eslint-plugin-playwright";
 import pluginVue from "eslint-plugin-vue";
 import js from "@eslint/js";
@@ -22,7 +20,6 @@ export default defineConfig([
       "storage/",
       "tests/Backend/Fixtures/Locales/",
       "resources/custom/",
-      "cypress.config.js",
       "vite.config.js",
       "vite.config.common.js",
       "vite.config.coverage.js",
@@ -101,31 +98,12 @@ export default defineConfig([
     extends: ["json/recommended"],
   },
   {
-    files: [
-      "**/*.cy.js",
-      "tests/Utils/cypress/**/*.js",
-      "tests/Frontend/**/*.js",
-      "tests/System/**/*.js",
-    ],
-    extends: [
-      pluginMocha.configs.recommended,
-      pluginCypress.configs.recommended,
-    ],
-    rules: {
-      "no-unused-expressions": "off",
-      "mocha/no-async-in-sync-tests": "off", // for Cypress compatibility
-      "mocha/no-exclusive-tests": "error",
-      "mocha/no-pending-tests": "error",
-      "mocha/no-mocha-arrows": "off",
-    },
-  },
-  {
     files: ["tests/Playwright/**/*.js", "playwright.config.js"],
     extends: [pluginPlaywright.configs["flat/recommended"]],
     rules: {
       // Assertions are mostly in helpers (expectXyz / checkXyz), which the rule cannot see
       "playwright/expect-expect": "off",
-      // Loops over roles/permissions generate tests and share assertions
+      // Loops over roles/permissions generate tests / test steps and share assertions
       "playwright/no-conditional-in-test": "off",
       "playwright/no-conditional-expect": "off",
     },
