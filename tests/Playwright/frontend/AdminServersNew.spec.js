@@ -270,7 +270,7 @@ test.describe("Admin servers new", () => {
           strength: 6,
         });
 
-        postServersApiMock.release();
+        await postServersApiMock.release();
         await getServerApiMock.waitForRequest();
 
         await expect(page).toHaveURL(/\/admin\/servers\/30$/);

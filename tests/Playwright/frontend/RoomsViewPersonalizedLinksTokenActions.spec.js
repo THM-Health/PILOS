@@ -114,7 +114,7 @@ test.describe("Rooms view personalized links token actions", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toContainText(
           "app.cancel",
         );
-        postRoomPersonalizedLinksApiMock.release();
+        await postRoomPersonalizedLinksApiMock.release();
 
         // Check that correct data was sent
         const request = await postRoomPersonalizedLinksApiMock.waitForRequest();
@@ -367,7 +367,7 @@ test.describe("Rooms view personalized links token actions", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toContainText(
           "app.cancel",
         );
-        putRoomPersonalizedLinkApiMock.release();
+        await putRoomPersonalizedLinkApiMock.release();
 
         // Check that correct data was sent
         const request = await putRoomPersonalizedLinkApiMock.waitForRequest();
@@ -621,7 +621,7 @@ test.describe("Rooms view personalized links token actions", () => {
           "app.no",
         );
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-        deleteRoomPersonalizedLinkApiMock.release();
+        await deleteRoomPersonalizedLinkApiMock.release();
 
         await deleteRoomPersonalizedLinkApiMock.waitForRequest();
         await expect(

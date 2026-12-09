@@ -69,7 +69,7 @@ test.describe("User profile email", () => {
       await expect(page.locator("#current_password")).toBeDisabled();
       await expect(page.locator("#email")).toBeDisabled();
 
-      putUserEmailApiMock.release();
+      await putUserEmailApiMock.release();
       await expect(page.locator("#email")).toBeEnabled();
 
       const request = await putUserEmailApiMock.waitForRequest();

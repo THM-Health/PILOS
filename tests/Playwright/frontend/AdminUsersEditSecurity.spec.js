@@ -222,7 +222,7 @@ test.describe("Admin users edit security", () => {
       );
       await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
 
-      getRolesApiMock.release();
+      await getRolesApiMock.release();
       await getRolesRequestsAfterChange.waitForRequest();
 
       await expect(page.getByTestId("users-roles-save-button")).toBeEnabled();
@@ -338,7 +338,7 @@ test.describe("Admin users edit security", () => {
       );
       await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
 
-      putUserApiMock.release();
+      await putUserApiMock.release();
 
       expect(
         (await putUserApiMock.waitForRequest()).postDataJSON(),
@@ -519,7 +519,7 @@ test.describe("Admin users edit security", () => {
       );
       await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
 
-      putUserPasswordApiMock.release();
+      await putUserPasswordApiMock.release();
 
       await expect(putUserPasswordApiMock).toHaveReceivedRequest({
         json: {
@@ -672,7 +672,7 @@ test.describe("Admin users edit security", () => {
       /multiselect--disabled/,
     );
 
-    getRolesApiMock.release();
+    await getRolesApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
       /multiselect--disabled/,

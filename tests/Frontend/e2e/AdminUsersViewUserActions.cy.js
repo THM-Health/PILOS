@@ -317,7 +317,7 @@ describe("Admin users view user actions", function () {
 
     cy.get('[data-test="upload-file-input"]')
       .should("not.be.visible")
-      .selectFile("tests/Playwright/fixtures/files/profileImage.jpg", {
+      .selectFile("tests/Playwright/test-data/files/profileImage.jpg", {
         force: true,
       });
 

@@ -12,7 +12,7 @@ test.describe("Rooms view history meeting actions", () => {
       page,
       "GET",
       "meetings/3a3e504a-d2c4-431c-8ca1-a62598e66761/stats",
-      { path: "tests/Playwright/fixtures/roomHistoryStats.json" },
+      { path: "tests/Playwright/test-data/roomHistoryStats.json" },
     );
 
     await page.goto("/rooms/abc-def-123#tab=history");

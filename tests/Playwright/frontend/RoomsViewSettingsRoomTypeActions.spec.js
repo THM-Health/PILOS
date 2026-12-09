@@ -1987,7 +1987,7 @@ test.describe("Rooms view settings room type actions", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toBeVisible();
       await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
 
-      getRoomTypesApiMock.release();
+      await getRoomTypesApiMock.release();
       await expect(dialog.getByTestId("overlay")).toBeHidden();
       await expect(dialog.getByTestId("dialog-cancel-button")).toBeEnabled();
       await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();

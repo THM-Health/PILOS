@@ -1,6 +1,6 @@
 import { test as base } from "../test.js";
 import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
-import { AdminServerPoolsServerSelect } from "../pages/AdminServerPoolsServerSelect.js";
+import { AdminServerPoolsServerSelect } from "../ui/AdminServerPoolsServerSelect.js";
 
 /**
  * @typedef {object} ServerPoolControllerFixtures
@@ -11,7 +11,7 @@ import { AdminServerPoolsServerSelect } from "../pages/AdminServerPoolsServerSel
  * @property {any} serverPoolsResponse
  * @property {import("../utils.js").ApiListMock} getServerPoolsApiMock
  * @property {any} serverPoolsFirstPageResponse
- * @property {import("../pages/AdminServerPoolsServerSelect.js").AdminServerPoolsServerSelect} serverSelect
+ * @property {import("../ui/AdminServerPoolsServerSelect.js").AdminServerPoolsServerSelect} serverSelect
  */
 
 /**

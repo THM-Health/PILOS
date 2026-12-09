@@ -97,7 +97,7 @@ test.describe("Admin users index user actions", () => {
 
       const reload = getUsersApiMock.waitForNextRequest();
       await deleteUserApiMock.waitForRequest();
-      deleteUserApiMock.release();
+      await deleteUserApiMock.release();
       await reload;
 
       // Check that user was deleted and the dialog is closed
@@ -241,7 +241,7 @@ test.describe("Admin users index user actions", () => {
       await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
       await postUserResetPasswordApiMock.waitForRequest();
-      postUserResetPasswordApiMock.release();
+      await postUserResetPasswordApiMock.release();
 
       // Check that toast message is shown and the dialog is closed
       await expectToastAndClose(

@@ -141,7 +141,7 @@ test.describe("Admin users edit base", () => {
       await expect(page.locator("#firstname")).toHaveValue("Laura");
       await page
         .getByTestId("upload-file-input")
-        .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
     });
 
     test("shows the crop dialog", async ({ page }) => {
@@ -208,7 +208,7 @@ test.describe("Admin users edit base", () => {
 
       await imageField
         .getByTestId("upload-file-input")
-        .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
 
       const dialog = page.getByTestId("crop-image-dialog");
       await expect(dialog).toBeVisible();
@@ -304,7 +304,7 @@ test.describe("Admin users edit base", () => {
 
       await page
         .getByTestId("upload-file-input")
-        .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
       await page.getByTestId("dialog-save-button").click();
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
     });
@@ -358,7 +358,7 @@ test.describe("Admin users edit base", () => {
 
       await expect(saveButton).toBeDisabled();
 
-      postUserApiMock.release();
+      await postUserApiMock.release();
       await expect(page).toHaveURL(/\/admin\/users\/2#tab=base/);
 
       const requestFormData = await getRequestFormData(
@@ -728,7 +728,7 @@ test.describe("Admin users edit base", () => {
       page.getByTestId("timezone-dropdown").locator(".p-select-label"),
     ).toHaveAttribute("aria-disabled", "true");
 
-    getTimezonesApiMock.release();
+    await getTimezonesApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(
       page.getByTestId("timezone-dropdown").locator(".p-select-label"),
@@ -761,7 +761,7 @@ test.describe("Admin users edit base", () => {
       await expect(label).toHaveAttribute("aria-disabled", "true");
 
       getTimezonesApiMock.respondWith({
-        path: "tests/Playwright/fixtures/timezones.json",
+        path: "tests/Playwright/test-data/timezones.json",
       });
       await page.getByTestId("timezone-reload-button").click();
 

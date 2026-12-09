@@ -56,7 +56,7 @@ test.describe("Rooms view history", () => {
       await expect(sortGroup.locator("button")).toBeDisabled();
       await expect(reload).toBeDisabled();
 
-      getRoomMeetingsApiMock.release();
+      await getRoomMeetingsApiMock.release();
 
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(sortLabel).not.toHaveAttribute("aria-disabled", "true");

@@ -362,7 +362,7 @@ test.describe("Admin servers edit", () => {
       const request = await putServerApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual(serverResponse.data);
 
-      putServerApiMock.release();
+      await putServerApiMock.release();
 
       await expect(page).toHaveURL(/\/admin\/servers\/1$/);
       await expectAdminBreadcrumbs(

@@ -87,7 +87,7 @@ test.describe("Admin users view", () => {
         await expect(page.getByTestId(id)).toHaveCount(0);
       }
 
-      getUserApiMock.release();
+      await getUserApiMock.release();
       await expect(page.getByTestId("overlay")).toBeHidden();
       for (const id of ["base", "email", "security", "others"]) {
         await expect(page.getByTestId(`${id}-tab-button`)).toBeVisible();
@@ -587,7 +587,7 @@ test.describe("Admin users view", () => {
           page.getByTestId("timezone-dropdown").locator(".p-select-label"),
         ).toHaveAttribute("aria-disabled", "true");
 
-        getTimezonesApiMock.release();
+        await getTimezonesApiMock.release();
         await expect(page.getByTestId("overlay")).toBeHidden();
         await expect(page.getByTestId("timezone-dropdown")).toHaveText("UTC");
         await expect(

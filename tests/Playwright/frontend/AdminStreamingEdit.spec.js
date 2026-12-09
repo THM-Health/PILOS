@@ -149,7 +149,7 @@ test.describe("Admin streaming settings with edit permission", () => {
           .setInputFiles({
             name: "pause.jpg",
             mimeType: "image/jpeg",
-            buffer: readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
+            buffer: readFileSync("tests/Playwright/test-data/files/pause.jpg"),
           });
         await page
           .getByTestId("css-file-field")
@@ -158,7 +158,7 @@ test.describe("Admin streaming settings with edit permission", () => {
             name: "streaming.css",
             mimeType: "text/css",
             buffer: readFileSync(
-              "tests/Playwright/fixtures/files/streaming.css",
+              "tests/Playwright/test-data/files/streaming.css",
             ),
           });
         await page
@@ -205,18 +205,18 @@ test.describe("Admin streaming settings with edit permission", () => {
         expect(pauseImage.name).toBe("pause.jpg");
         expect(pauseImage.type).toBe("image/jpeg");
         expect(Buffer.from(await pauseImage.arrayBuffer())).toEqual(
-          readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
+          readFileSync("tests/Playwright/test-data/files/pause.jpg"),
         );
         const cssFile = requestFormData.get("css_file");
         expect(cssFile.name).toBe("streaming.css");
         expect(cssFile.type).toBe("text/css");
         expect(Buffer.from(await cssFile.arrayBuffer())).toEqual(
-          readFileSync("tests/Playwright/fixtures/files/streaming.css"),
+          readFileSync("tests/Playwright/test-data/files/streaming.css"),
         );
         expect(requestFormData.get("join_parameters")).toBe(
           "userdata-bbb_hide_nav_bar=true\r\nuserdata-bbb_hide_notifications=true",
         );
-        postStreamingApiMock.release();
+        await postStreamingApiMock.release();
         await expect(page.getByTestId("overlay")).toHaveCount(0);
         await expect(page.getByTestId("save-button")).toBeEnabled();
         await expect(editButtons.nth(0)).toBeEnabled();
@@ -665,7 +665,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       await pauseImageField.getByTestId("file-input-input").setInputFiles({
         name: "pause.jpg",
         mimeType: "image/jpeg",
-        buffer: readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
+        buffer: readFileSync("tests/Playwright/test-data/files/pause.jpg"),
       });
 
       const postRoomTypeStreamingApiMock = await mockApiRequest(
@@ -689,7 +689,7 @@ test.describe("Admin streaming settings with edit permission", () => {
         dialog.getByTestId("settings-file-cancel-button"),
       ).toBeDisabled();
 
-      postRoomTypeStreamingApiMock.release();
+      await postRoomTypeStreamingApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postRoomTypeStreamingApiMock.waitForRequest(),
@@ -698,7 +698,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       expect(pauseImage.name).toBe("pause.jpg");
       expect(pauseImage.type).toBe("image/jpeg");
       expect(Buffer.from(await pauseImage.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
+        readFileSync("tests/Playwright/test-data/files/pause.jpg"),
       );
       expect(requestFormData.get("enabled")).toBe("1");
 

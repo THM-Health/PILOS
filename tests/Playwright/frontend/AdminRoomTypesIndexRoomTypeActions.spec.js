@@ -127,7 +127,7 @@ test.describe("Admin room types index room type actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(continueButton).toBeDisabled();
 
-      deleteRoomTypeApiMock.release();
+      await deleteRoomTypeApiMock.release();
       await expect(deleteRoomTypeApiMock).toHaveReceivedRequest({
         json: {
           replacement_room_type: null,

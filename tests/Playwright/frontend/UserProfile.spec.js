@@ -59,7 +59,7 @@ test.describe("User profile", () => {
     await expect(page.getByTestId("security-tab-button")).toHaveCount(0);
     await expect(page.getByTestId("others-tab-button")).toHaveCount(0);
 
-    getProfileUserApiMock.release();
+    await getProfileUserApiMock.release();
 
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("base-tab-button")).toBeVisible();

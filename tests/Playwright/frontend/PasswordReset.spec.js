@@ -122,7 +122,7 @@ test.describe("Password reset", () => {
         });
         expect(await request.headerValue("x-xsrf-token")).toBe("test-csrf");
 
-        postPasswordResetApiMock.release();
+        await postPasswordResetApiMock.release();
         await currentUserRequest;
         await expectToastAndClose(page, "Success!");
         await expect(page).not.toHaveURL(/reset_password/);

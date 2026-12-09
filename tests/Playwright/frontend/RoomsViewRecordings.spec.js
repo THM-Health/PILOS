@@ -71,7 +71,7 @@ test.describe("Rooms view recordings", () => {
         page.getByTestId("room-recordings-reload-button"),
       ).toBeDisabled();
 
-      getRoomRecordingsApiMock.release();
+      await getRoomRecordingsApiMock.release();
 
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeEnabled();
@@ -233,7 +233,7 @@ test.describe("Rooms view recordings", () => {
           item.locator('button[data-test="room-recordings-delete-button"]'),
         ).toBeDisabled();
 
-        getRoomRecordingsApiMock.release();
+        await getRoomRecordingsApiMock.release();
         await expect(page.getByTestId("overlay")).toBeHidden();
 
         await test.step("restores recording actions after reloading", async () => {

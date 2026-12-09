@@ -124,7 +124,7 @@ test.describe("Admin room types view room type actions", () => {
       await expect(continueButton).toBeDisabled();
 
       const roomTypesRequest = getRoomTypesApiMock.waitForNextRequest();
-      deleteRoomTypeApiMock.release();
+      await deleteRoomTypeApiMock.release();
       await expect(deleteRoomTypeApiMock).toHaveReceivedRequest({
         json: {
           replacement_room_type: null,
@@ -293,7 +293,7 @@ test.describe("Admin room types view room type actions", () => {
         .getByTestId("replacement-room-type-dropdown")
         .locator(".p-select-label");
       await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
-      getRoomTypesApiMock.release();
+      await getRoomTypesApiMock.release();
 
       await expectToastAndClose(page, [
         'app.flash.server_error.message_{"message":"Test"}',

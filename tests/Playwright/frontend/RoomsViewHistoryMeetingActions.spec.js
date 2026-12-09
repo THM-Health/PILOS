@@ -34,7 +34,7 @@ test.describe("Rooms view history meeting actions", () => {
         "GET",
         "meetings/3a3e504a-d2c4-431c-8ca1-a62598e66761/stats",
         {
-          path: "tests/Playwright/fixtures/roomHistoryStats.json",
+          path: "tests/Playwright/test-data/roomHistoryStats.json",
           hold: true,
         },
       );
@@ -56,7 +56,7 @@ test.describe("Rooms view history meeting actions", () => {
       // Check loading
       await expect(dialog.getByTestId("overlay")).toBeVisible();
       await getMeetingStatsApiMock.waitForRequest();
-      getMeetingStatsApiMock.release();
+      await getMeetingStatsApiMock.release();
 
       // Check that overlay is hidden
       await expect(dialog.getByTestId("overlay")).toHaveCount(0);
@@ -197,7 +197,7 @@ test.describe("Rooms view history meeting actions", () => {
         "GET",
         "meetings/3a3e504a-d2c4-431c-8ca1-a62598e66761/attendance",
         {
-          path: "tests/Playwright/fixtures/roomHistoryAttendance.json",
+          path: "tests/Playwright/test-data/roomHistoryAttendance.json",
           hold: true,
         },
       );
@@ -222,7 +222,7 @@ test.describe("Rooms view history meeting actions", () => {
       await expect(dialog.getByTestId("overlay")).toBeVisible();
       await expect(dialog.locator(".fa-solid.fa-circle-notch")).toBeVisible();
       await getMeetingAttendanceApiMock.waitForRequest();
-      getMeetingAttendanceApiMock.release();
+      await getMeetingAttendanceApiMock.release();
 
       // Check that overlay is hidden
       await expect(dialog.getByTestId("overlay")).toHaveCount(0);
@@ -238,7 +238,7 @@ test.describe("Rooms view history meeting actions", () => {
           "GET",
           "meetings/3a3e504a-d2c4-431c-8ca1-a62598e66761/attendance",
           {
-            path: "tests/Playwright/fixtures/roomHistoryAttendance.json",
+            path: "tests/Playwright/test-data/roomHistoryAttendance.json",
           },
         );
         await page
@@ -363,7 +363,7 @@ test.describe("Rooms view history meeting actions", () => {
         "GET",
         "meetings/3a3e504a-d2c4-431c-8ca1-a62598e66761/attendance",
         {
-          path: "tests/Playwright/fixtures/roomHistoryAttendance.json",
+          path: "tests/Playwright/test-data/roomHistoryAttendance.json",
         },
       );
       await page

@@ -53,7 +53,7 @@ test.describe("guest with personalized link", () => {
     );
 
     await expect(page.getByTestId("room-loading-spinner")).toBeVisible();
-    postRoomAuthApiMock.release();
+    await postRoomAuthApiMock.release();
 
     await expect(page).toHaveTitle("Meeting One - PILOS Test");
     await expect(page.getByTestId("room-loading-spinner")).toBeHidden();
@@ -786,7 +786,7 @@ test.describe("room request errors", () => {
     const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith(
       unauthorized("invalid_personalized_link", { hold: true }),
     );
-    getRoomApiMock.release();
+    await getRoomApiMock.release();
 
     expectAuthToken(await getRoomRequestsAfterChange.waitForRequest(), "1");
     await expect(postRoomAuthRequestsAfterChange).toHaveReceivedRequest({
@@ -807,7 +807,7 @@ test.describe("room request errors", () => {
         "xWDCevVTcMys1ftzt3nFPgU56Wf32fopFWgAEBtklSkFU22z1ntA4fBHsHeMygMiOa9szJbNEfBAgEWSLNWg2gcF65PwPZ2ylPQR",
       );
 
-    postRoomAuthApiMock.release();
+    await postRoomAuthApiMock.release();
 
     await expect
       .poll(() =>

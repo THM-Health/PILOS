@@ -442,7 +442,7 @@ test.describe("Admin room types index", () => {
           item.getByTestId("room-types-delete-button"),
         ).toBeDisabled();
 
-        getRoomTypesApiMock.release();
+        await getRoomTypesApiMock.release();
 
         await expect(page.getByTestId("overlay")).toBeHidden();
       });

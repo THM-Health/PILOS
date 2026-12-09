@@ -96,7 +96,7 @@ test.describe("Admin servers index server actions", () => {
 
         const reload = getServersApiMock.waitForNextRequest();
         await deleteServerApiMock.waitForRequest();
-        deleteServerApiMock.release();
+        await deleteServerApiMock.release();
         await reload;
 
         // Check that server was deleted and the dialog is closed
@@ -289,7 +289,7 @@ test.describe("Admin servers index server actions", () => {
         await expect(locator).toBeDisabled();
       }
 
-      getServersApiMock.release();
+      await getServersApiMock.release();
 
       expect(getRequestQuery(await request)).toMatchObject({
         update_usage: "1",

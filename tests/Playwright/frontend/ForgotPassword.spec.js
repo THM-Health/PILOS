@@ -92,7 +92,7 @@ test.describe("Forgot password", () => {
         "test-csrf",
       );
 
-      postPasswordEmailApiMock.release();
+      await postPasswordEmailApiMock.release();
       await expectToastAndClose(page, "Success!");
       await expect(page).not.toHaveURL(/forgot_password/);
       await expect(page.locator("h1")).toContainText("home.title");

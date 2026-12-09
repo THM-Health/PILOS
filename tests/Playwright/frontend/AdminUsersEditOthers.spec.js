@@ -92,7 +92,7 @@ test.describe("Admin users edit others", () => {
       ).toBeDisabled();
 
       const userRequest = getUserApiMock.waitForNextRequest();
-      postUserApiMock.release();
+      await postUserApiMock.release();
       const request = await postUserApiMock.waitForRequest();
       expect(request.postDataJSON()).toMatchObject({
         bbb_skip_check_audio: true,

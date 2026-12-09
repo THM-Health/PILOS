@@ -775,7 +775,7 @@ test.describe("Admin roles index", () => {
     await expect(row.getByTestId("roles-delete-button")).toBeDisabled();
 
     const response = getRolesApiMock.waitForNextResponse();
-    getRolesApiMock.release();
+    await getRolesApiMock.release();
     await response;
 
     await expect(page.getByTestId("overlay")).toBeHidden();

@@ -430,7 +430,7 @@ test.describe("Rooms index create new room", () => {
       );
       await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
 
-      postRoomsApiMock.release();
+      await postRoomsApiMock.release();
 
       const request = await postRoomsApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({
@@ -731,7 +731,7 @@ test.describe("Rooms index create new room", () => {
       await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
 
-      getRoomTypesApiMock.release();
+      await getRoomTypesApiMock.release();
       await expect(dialog.getByTestId("overlay")).toBeHidden();
       await expect(dialog.getByTestId("dialog-cancel-button")).toBeEnabled();
       await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();

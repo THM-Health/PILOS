@@ -438,7 +438,7 @@ test.describe("Rooms View access participant name", () => {
         await expect(name).toHaveValue("");
         await expect(name).toBeDisabled();
 
-        postParticipantNameCheckApiMock.release();
+        await postParticipantNameCheckApiMock.release();
 
         await expect(
           postParticipantNameCheckRequestsAfterChange,
@@ -486,7 +486,7 @@ test.describe("Rooms View access participant name", () => {
       await expect(overlay).toBeVisible();
       await expect(overlay.getByTestId("room-login-button")).toBeDisabled();
 
-      postParticipantNameCheckApiMock.release();
+      await postParticipantNameCheckApiMock.release();
       await postParticipantNameCheckRequestsAfterChange.waitForRequest();
 
       await expect(overlay).toBeHidden();

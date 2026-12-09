@@ -54,7 +54,7 @@ test.describe("User profile others", () => {
       page.getByTestId("user-tab-others-save-button"),
     ).toBeDisabled();
 
-    postUserApiMock.release();
+    await postUserApiMock.release();
 
     const request = await postUserApiMock.waitForRequest();
     expect(request.postDataJSON()).toMatchObject({

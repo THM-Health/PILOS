@@ -44,7 +44,7 @@ test.describe("verify email", () => {
     await expect(page.getByText("app.verify_email.title")).toBeVisible();
     await expect(page.getByTestId("overlay")).toBeVisible();
 
-    postEmailVerifyApiMock.release();
+    await postEmailVerifyApiMock.release();
 
     await expect(page.getByTestId("overlay")).toBeHidden();
   });

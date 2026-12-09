@@ -235,7 +235,7 @@ test.describe("Admin server pools edit", () => {
     await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
     await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
 
-    getServersApiMock.release();
+    await getServersApiMock.release();
 
     await expect(serverSelect.previousPageButton).toBeEnabled();
     await expect(serverSelect.dropdown).not.toHaveClass(
@@ -355,7 +355,7 @@ test.describe("Admin server pools edit", () => {
     await expect(page.getByTestId("server-pools-delete-button")).toBeDisabled();
     await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
 
-    putServerPoolApiMock.release();
+    await putServerPoolApiMock.release();
 
     await expect(page).toHaveURL(/\/admin\/server_pools\/1$/);
     await expectAdminBreadcrumbs(

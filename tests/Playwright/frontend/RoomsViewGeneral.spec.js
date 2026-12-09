@@ -643,7 +643,7 @@ test.describe("Room View general", () => {
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await joinButton.click();
       await expect(joinButton).toBeDisabled();
-      postRoomMembershipApiMock.release();
+      await postRoomMembershipApiMock.release();
 
       expectAuthToken(await postRoomMembershipApiMock.waitForRequest());
       expectNoAuthToken(await roomRequest);
@@ -703,7 +703,7 @@ test.describe("Room View general", () => {
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await continueButton.click();
       await expect(continueButton).toBeDisabled();
-      deleteRoomMembershipApiMock.release();
+      await deleteRoomMembershipApiMock.release();
 
       expectNoAuthToken(await deleteRoomMembershipApiMock.waitForRequest());
       expectNoAuthToken(await roomRequest);
@@ -1001,7 +1001,7 @@ test.describe("Room View general", () => {
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await button.click();
       await expect(button).toBeDisabled();
-      postRoomFavoritesApiMock.release();
+      await postRoomFavoritesApiMock.release();
 
       await postRoomFavoritesApiMock.waitForRequest();
       await roomRequest;
@@ -1037,7 +1037,7 @@ test.describe("Room View general", () => {
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await button.click();
       await expect(button).toBeDisabled();
-      deleteRoomFavoritesApiMock.release();
+      await deleteRoomFavoritesApiMock.release();
 
       await deleteRoomFavoritesApiMock.waitForRequest();
       await roomRequest;

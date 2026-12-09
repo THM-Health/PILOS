@@ -127,7 +127,7 @@ export const test = base.extend({
       await use(
         mockLocale
           ? await mockApiRequest(page, "GET", "locale/en", {
-              path: "tests/Playwright/fixtures/en.json",
+              path: "tests/Playwright/test-data/en.json",
             })
           : null,
       );
@@ -145,7 +145,7 @@ export const test = base.extend({
     async ({ page, mockApp }, use) => {
       await use(
         await mockApiRequest(page, "GET", "locale/de", {
-          path: "tests/Playwright/fixtures/en.json",
+          path: "tests/Playwright/test-data/en.json",
         }),
       );
     },

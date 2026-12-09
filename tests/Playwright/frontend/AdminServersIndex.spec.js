@@ -423,7 +423,7 @@ test.describe("Admin servers index", () => {
 
     // The second request resets the page
     const resetRequest = getServersApiMock.waitForNextRequest();
-    getServersApiMock.release();
+    await getServersApiMock.release();
     await resetRequest;
 
     await expect(page.getByTestId("server-item")).toHaveCount(2);

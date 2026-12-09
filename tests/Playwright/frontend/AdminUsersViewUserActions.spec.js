@@ -81,7 +81,7 @@ test.describe("Admin users view user actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
-      deleteUserApiMock.release();
+      await deleteUserApiMock.release();
 
       await expect(page).toHaveURL(/\/admin\/users(\?.*)?$/);
       await expect(page).not.toHaveURL(/\/admin\/users\/2/);
@@ -173,7 +173,7 @@ test.describe("Admin users view user actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
-      postUserResetPasswordApiMock.release();
+      await postUserResetPasswordApiMock.release();
 
       await expectToastAndClose(
         page,
@@ -251,7 +251,7 @@ test.describe("Admin users view user actions", () => {
       await expect(page.getByTestId("upload-file-input")).toBeHidden();
       await page
         .getByTestId("upload-file-input")
-        .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
 
       const cropDialog = page.getByTestId("crop-image-dialog");
       await expect(cropDialog).toBeVisible();

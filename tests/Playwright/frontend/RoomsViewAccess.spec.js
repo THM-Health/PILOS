@@ -81,7 +81,7 @@ test.describe("Rooms View access", () => {
       const request =
         await postParticipantNameCheckRequestsAfterChange.waitForRequest();
       expect(request.postDataJSON()).toEqual({ name: "Laura Rivera" });
-      postParticipantNameCheckApiMock.release();
+      await postParticipantNameCheckApiMock.release();
 
       await expect(page.getByTestId("room-access-overlay")).toBeHidden();
     });
@@ -279,7 +279,7 @@ test.describe("Rooms View access", () => {
       await page.getByTestId("reload-room-button").click();
       await expect(page.getByTestId("reload-room-button")).toBeDisabled();
       await getRoomRequestsAfterChange.waitForRequest();
-      getRoomApiMock.release();
+      await getRoomApiMock.release();
 
       await expect(page).toHaveTitle("Meeting Two - PILOS Test");
       await expect(page.getByText("Meeting Two")).toBeVisible();

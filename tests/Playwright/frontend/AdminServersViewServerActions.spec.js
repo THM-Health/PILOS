@@ -75,7 +75,7 @@ test.describe("Admin servers view server actions", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
-        deleteServerApiMock.release();
+        await deleteServerApiMock.release();
         await deleteServerApiMock.waitForRequest();
 
         // Check that redirect worked and the server was deleted
@@ -169,7 +169,7 @@ test.describe("Admin servers view server actions", () => {
       // Check loading
       await expect(button).toBeDisabled();
 
-      postServersCheckApiMock.release();
+      await postServersCheckApiMock.release();
       const request = await postServersCheckApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({
         base_url: "https://localhost/bigbluebutton",
@@ -327,7 +327,7 @@ test.describe("Admin servers view server actions", () => {
       // Check loading
       await expect(button).toBeDisabled();
 
-      postServerPanicApiMock.release();
+      await postServerPanicApiMock.release();
       await postServerPanicApiMock.waitForRequest();
 
       await expectToastAndClose(page, [

@@ -189,7 +189,7 @@ test.describe("Rooms view description", () => {
       await expect(
         page.getByTestId("room-description-save-button"),
       ).toBeDisabled();
-      putRoomDescriptionApiMock.release();
+      await putRoomDescriptionApiMock.release();
 
       const request = await putRoomDescriptionApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({

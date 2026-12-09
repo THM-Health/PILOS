@@ -256,7 +256,7 @@ test.describe("Rooms view streaming config actions", () => {
       await dialog.getByTestId("file-input-input").setInputFiles({
         name: "pause.jpg",
         mimeType: "image/jpeg",
-        buffer: readFileSync("tests/Playwright/fixtures/files/pause.jpg"),
+        buffer: readFileSync("tests/Playwright/test-data/files/pause.jpg"),
       });
 
       const postRoomStreamingConfigApiMock = await mockApiRequest(
@@ -279,7 +279,7 @@ test.describe("Rooms view streaming config actions", () => {
       ).toBeDisabled();
       await expect(saveButton).toBeDisabled();
 
-      postRoomStreamingConfigApiMock.release();
+      await postRoomStreamingConfigApiMock.release();
       await postRoomStreamingConfigApiMock.waitForRequest();
       await expect(dialog).toHaveCount(0);
 
@@ -293,7 +293,7 @@ test.describe("Rooms view streaming config actions", () => {
         expect(
           arrayBufferToBase64(await uploadedPauseImage.arrayBuffer()),
         ).toBe(
-          readFileSync("tests/Playwright/fixtures/files/pause.jpg", "base64"),
+          readFileSync("tests/Playwright/test-data/files/pause.jpg", "base64"),
         );
         expect(requestFormData.get("enabled")).toBe("1");
         expect(requestFormData.get("url")).toBe(
@@ -374,7 +374,7 @@ test.describe("Rooms view streaming config actions", () => {
         ).toBeDisabled();
         await expect(saveButton).toBeDisabled();
 
-        postRoomStreamingConfigApiMock.release();
+        await postRoomStreamingConfigApiMock.release();
         await postRoomStreamingConfigApiMock.waitForRequest();
         await expect(dialog).toHaveCount(0);
 

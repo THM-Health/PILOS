@@ -77,7 +77,7 @@ test.describe("Admin server pools index server pool actions", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(continueButton).toBeDisabled();
 
-        deleteServerPoolApiMock.release();
+        await deleteServerPoolApiMock.release();
         await deleteServerPoolApiMock.waitForRequest();
 
         // Check that server pool was deleted and dialog is closed

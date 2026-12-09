@@ -674,7 +674,7 @@ test.describe("Admin room types new", () => {
         json: expectedRequestBody,
       });
 
-      postRoomTypesApiMock.release();
+      await postRoomTypesApiMock.release();
       await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
       await expect(page.getByTestId("overlay")).toBeHidden();
       await getCreatedRoomTypeApiMock.waitForRequest();
@@ -732,7 +732,7 @@ test.describe("Admin room types new", () => {
       );
       await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
 
-      getRolesApiMock.release();
+      await getRolesApiMock.release();
 
       await expect(content).toBeVisible();
       await expect(content.getByTestId("previous-page-button")).toBeEnabled();
@@ -873,7 +873,7 @@ test.describe("Admin room types new", () => {
       );
       await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
 
-      postRoomTypesApiMock.release();
+      await postRoomTypesApiMock.release();
 
       const expectedRequestBody = {
         ...roomTypeResponse.data,

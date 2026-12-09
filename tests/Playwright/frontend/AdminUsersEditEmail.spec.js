@@ -132,7 +132,7 @@ test.describe("Admin users edit email", () => {
       await expect(page.locator("#current_password")).toHaveCount(0);
       await expect(page.locator("#email")).toBeDisabled();
 
-      putUserEmailApiMock.release();
+      await putUserEmailApiMock.release();
 
       await expect(putUserEmailApiMock).toHaveReceivedRequest({
         json: {

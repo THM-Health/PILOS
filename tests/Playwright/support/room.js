@@ -237,7 +237,7 @@ export async function checkRoomAuthErrorsLoadingTab(
   },
 ) {
   const roomFiles = getRoomFilesApiMock.respondWith({
-    path: "tests/Playwright/fixtures/roomFiles.json",
+    path: "tests/Playwright/test-data/roomFiles.json",
   });
   getRoomApiMock.respondWith(roomFixtureResponse());
 
@@ -387,13 +387,13 @@ export async function checkRoomAuthErrors(
   },
 ) {
   const roomFiles = getRoomFilesApiMock.respondWith({
-    path: "tests/Playwright/fixtures/roomFiles.json",
+    path: "tests/Playwright/test-data/roomFiles.json",
   });
 
   let roomRecordings;
   if (roomTabName === "recordings") {
     roomRecordings = getRoomRecordingsApiMock.respondWith({
-      path: "tests/Playwright/fixtures/roomRecordings.json",
+      path: "tests/Playwright/test-data/roomRecordings.json",
     });
   }
 

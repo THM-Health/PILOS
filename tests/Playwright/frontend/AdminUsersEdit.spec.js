@@ -150,7 +150,7 @@ test.describe("Admin users edit", () => {
         await expect(page.getByTestId(id)).toHaveCount(0);
       }
 
-      getUserApiMock.release();
+      await getUserApiMock.release();
       await expect(page.getByTestId("overlay")).toBeHidden();
       for (const id of [
         "base-tab-button",

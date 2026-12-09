@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { expectImageToMatchScreenshot } from "./utils.js";
 
-const FILES_DIR = "tests/Playwright/fixtures/files/";
+const FILES_DIR = "tests/Playwright/test-data/files/";
 
 /**
  * Check the admin breadcrumbs contain the given texts.

@@ -58,7 +58,7 @@ test.describe("Admin settings general", () => {
     await expect(page.getByTestId("overlay")).toBeVisible();
     await expect(page.getByTestId("settings-save-button")).toHaveCount(0);
 
-    getSettingsApiMock.release();
+    await getSettingsApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("application-name-field")).toBeVisible();
     await expect(page.locator("#application-name")).toBeDisabled();
@@ -95,7 +95,7 @@ test.describe("Admin settings general", () => {
       "app.save",
     );
 
-    getSettingsApiMock.release();
+    await getSettingsApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.locator("#application-name")).toBeEnabled();
     await expect(page.getByTestId("settings-save-button")).toBeEnabled();

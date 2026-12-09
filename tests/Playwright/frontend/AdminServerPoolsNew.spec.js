@@ -199,7 +199,7 @@ test.describe("Admin server pools new", () => {
       );
       await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
 
-      postServerPoolsApiMock.release();
+      await postServerPoolsApiMock.release();
 
       await expect(page).toHaveURL(/\/admin\/server_pools\/20$/);
       await expect(page.getByTestId("overlay")).toBeHidden();
@@ -273,7 +273,7 @@ test.describe("Admin server pools new", () => {
       await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
       await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
 
-      getServersApiMock.release();
+      await getServersApiMock.release();
 
       await expect(serverSelect.dropdown).not.toHaveClass(
         /multiselect--disabled/,

@@ -325,7 +325,7 @@ test.describe("Rooms view members member actions", () => {
           await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
           await expect(page.getByTestId("dialog-save-button")).toBeDisabled();
 
-          postRoomMemberApiMock.release();
+          await postRoomMemberApiMock.release();
 
           await expect(postRoomMemberApiMock).toHaveReceivedRequest({
             json: {
@@ -619,7 +619,7 @@ test.describe("Rooms view members member actions", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-save-button")).toBeDisabled();
 
-        putRoomMemberApiMock.release();
+        await putRoomMemberApiMock.release();
 
         await expect(putRoomMemberApiMock).toHaveReceivedRequest({
           json: {
@@ -845,7 +845,7 @@ test.describe("Rooms view members member actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
-      deleteRoomMemberApiMock.release();
+      await deleteRoomMemberApiMock.release();
       await deleteRoomMemberApiMock.waitForRequest();
 
       await expect(page.getByTestId("room-member-item")).toHaveCount(2);

@@ -330,7 +330,7 @@ test.describe("Admin users new", () => {
       await expect(page.locator("#new_password_confirmation")).toBeDisabled();
       await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
 
-      postUsersApiMock.release();
+      await postUsersApiMock.release();
 
       await expect(postUsersApiMock).toHaveReceivedRequest({
         json: {
@@ -470,7 +470,7 @@ test.describe("Admin users new", () => {
       );
       await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
 
-      getRolesApiMock.release();
+      await getRolesApiMock.release();
       await getRolesRequestsAfterChange.waitForRequest();
 
       await expect(page.getByTestId("users-new-save-button")).toBeEnabled();
@@ -624,7 +624,7 @@ test.describe("Admin users new", () => {
       page.getByTestId("timezone-dropdown").locator(".p-select-label"),
     ).toHaveAttribute("aria-disabled", "true");
 
-    getTimezonesApiMock.release();
+    await getTimezonesApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(
       page.getByTestId("timezone-dropdown").locator(".p-select-label"),
@@ -739,7 +739,7 @@ test.describe("Admin users new", () => {
       /multiselect--disabled/,
     );
 
-    getRolesApiMock.release();
+    await getRolesApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
       /multiselect--disabled/,

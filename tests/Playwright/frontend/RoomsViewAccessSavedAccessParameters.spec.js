@@ -342,7 +342,7 @@ test.describe("hash change with no saved access parameters", () => {
 
     // Check loading state
     await expect(page.getByTestId("room-loading-spinner")).toBeVisible();
-    postRoomAuthApiMock.release();
+    await postRoomAuthApiMock.release();
 
     await expect(postRoomAuthRequestsAfterChange).toHaveReceivedRequest({
       json: {
@@ -398,7 +398,7 @@ test.describe("hash change with no saved access parameters", () => {
 
     // Check loading state
     await expect(page.getByTestId("room-loading-spinner")).toBeVisible();
-    postRoomAuthApiMock.release();
+    await postRoomAuthApiMock.release();
 
     await expect(postRoomAuthRequestsAfterChange).toHaveReceivedRequest({
       json: {

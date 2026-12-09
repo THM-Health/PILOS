@@ -125,7 +125,7 @@ test.describe("logged in user", () => {
     await expect(page.getByTestId("reload-room-button")).toBeDisabled();
     await expect(page.getByTestId("room-login-button")).toBeDisabled();
     await postRoomAuthRequestsAfterChange.waitForRequest();
-    postRoomAuthApiMock.release();
+    await postRoomAuthApiMock.release();
 
     await expect(postRoomAuthRequestsAfterChange).toHaveReceivedRequest({
       json: {
@@ -366,7 +366,7 @@ test.describe("logged in user", () => {
     const getRoomRequestsAfterChange2 = getRoomApiMock.respondWith({
       json: roomResponse,
     });
-    getRoomApiMock.release();
+    await getRoomApiMock.release();
 
     expectAuthToken(await getRoomRequestsAfterChange1.waitForRequest());
     expectNoAuthToken(await getRoomRequestsAfterChange2.waitForRequest());
@@ -839,7 +839,7 @@ test.describe("logged in user", () => {
       const getRoomRequestsAfterChange2 = getRoomApiMock.respondWith({
         json: roomResponse,
       });
-      getRoomApiMock.release();
+      await getRoomApiMock.release();
 
       expectAuthToken(await getRoomRequestsAfterChange1.waitForRequest());
       expectNoAuthToken(await getRoomRequestsAfterChange2.waitForRequest());
@@ -933,7 +933,7 @@ test.describe("logged in user", () => {
       const getRoomRequestsAfterChange2 = getRoomApiMock.respondWith({
         json: roomResponse,
       });
-      getRoomApiMock.release();
+      await getRoomApiMock.release();
 
       // The first request has the access code, the second request (reload room) not
       expectAuthToken(await getRoomRequestsAfterChange1.waitForRequest());
@@ -1161,7 +1161,7 @@ test.describe("guest", () => {
     await expect(page.locator("#access-code")).toBeDisabled();
     await expect(page.getByTestId("room-login-button")).toBeDisabled();
     await postParticipantNameCheckRequestsAfterChange.waitForRequest();
-    postParticipantNameCheckApiMock.release();
+    await postParticipantNameCheckApiMock.release();
 
     await expect(
       postParticipantNameCheckRequestsAfterChange,
@@ -1178,7 +1178,7 @@ test.describe("guest", () => {
     await expect(page.locator("#access-code")).toBeDisabled();
     await expect(page.getByTestId("reload-room-button")).toBeDisabled();
     await expect(page.getByTestId("room-login-button")).toBeDisabled();
-    postRoomAuthApiMock.release();
+    await postRoomAuthApiMock.release();
 
     await expect(postRoomAuthRequestsAfterChange).toHaveReceivedRequest({
       json: {
@@ -1345,7 +1345,7 @@ test.describe("guest", () => {
     // Check loading
     await expect(page.getByTestId("room-loading-spinner")).toBeVisible();
     await postParticipantNameCheckRequestsAfterChange.waitForRequest();
-    postParticipantNameCheckApiMock.release();
+    await postParticipantNameCheckApiMock.release();
 
     // The guest name is prefilled
     await expect(page.getByTestId("room-access-overlay")).toBeVisible();

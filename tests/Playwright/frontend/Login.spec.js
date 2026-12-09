@@ -141,7 +141,7 @@ for (const form of [
       });
       expect(await request.headerValue("x-xsrf-token")).toBe("test-csrf");
 
-      postLoginApiMock.release();
+      await postLoginApiMock.release();
       await expectToastAndClose(page, "auth.flash.login");
       await expect(page).toHaveURL(/\/rooms/);
       await expect(page).not.toHaveURL(/\/login/);

@@ -84,7 +84,7 @@ test.describe("Admin server pools view", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
 
-        deleteServerPoolApiMock.release();
+        await deleteServerPoolApiMock.release();
         await deleteServerPoolApiMock.waitForRequest();
 
         // Check that redirect worked

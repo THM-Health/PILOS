@@ -1,6 +1,6 @@
 import { test as base } from "../test.js";
 import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
-import { AdminServersForm } from "../pages/AdminServersForm.js";
+import { AdminServersForm } from "../ui/AdminServersForm.js";
 
 /**
  * @typedef {object} ServerControllerFixtures
@@ -8,7 +8,7 @@ import { AdminServersForm } from "../pages/AdminServersForm.js";
  * @property {import("../utils.js").ApiMock} getServerApiMock
  * @property {any} serversResponse
  * @property {import("../utils.js").ApiListMock} getServersApiMock
- * @property {import("../pages/AdminServersForm.js").AdminServersForm} serverForm
+ * @property {import("../ui/AdminServersForm.js").AdminServersForm} serverForm
  */
 
 /**

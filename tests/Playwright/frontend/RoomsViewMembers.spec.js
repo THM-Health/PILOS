@@ -72,7 +72,7 @@ test.describe("Rooms view members", () => {
       await expect(addButton).toBeDisabled();
       await expect(reloadButton).toBeDisabled();
 
-      getRoomMembersApiMock.release();
+      await getRoomMembersApiMock.release();
 
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeEnabled();

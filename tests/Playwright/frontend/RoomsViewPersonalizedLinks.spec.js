@@ -72,7 +72,7 @@ test.describe("Rooms view personalized links", () => {
       await expect(addButton).toBeDisabled();
       await expect(reloadButton).toBeDisabled();
 
-      getRoomPersonalizedLinksApiMock.release();
+      await getRoomPersonalizedLinksApiMock.release();
 
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeEnabled();

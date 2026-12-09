@@ -52,7 +52,7 @@ test.describe("Admin settings with edit permission", () => {
         page.getByTestId("timezone-dropdown").locator(".p-select-label"),
       ).toHaveAttribute("aria-disabled", "true");
 
-      getTimezonesApiMock.release();
+      await getTimezonesApiMock.release();
       await expect(
         page.getByTestId("timezone-dropdown").locator(".p-select-label"),
       ).not.toHaveAttribute("aria-disabled", "true");
@@ -286,7 +286,7 @@ test.describe("Admin settings with edit permission", () => {
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(saveButton).toBeDisabled();
-      postSettingsApiMock.release();
+      await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postSettingsApiMock.waitForRequest(),
@@ -544,7 +544,7 @@ test.describe("Admin settings with edit permission", () => {
         .setInputFiles({
           name: "logo.svg",
           mimeType: "image/svg+xml",
-          buffer: readFileSync("tests/Playwright/fixtures/files/logo.svg"),
+          buffer: readFileSync("tests/Playwright/test-data/files/logo.svg"),
         });
       await page
         .getByTestId("logo-dark-field")
@@ -552,7 +552,9 @@ test.describe("Admin settings with edit permission", () => {
         .setInputFiles({
           name: "logo-dark.svg",
           mimeType: "image/svg+xml",
-          buffer: readFileSync("tests/Playwright/fixtures/files/logo-dark.svg"),
+          buffer: readFileSync(
+            "tests/Playwright/test-data/files/logo-dark.svg",
+          ),
         });
 
       const colorField = page.getByTestId("primary-color-field");
@@ -621,7 +623,7 @@ test.describe("Admin settings with edit permission", () => {
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(saveButton).toBeDisabled();
-      postSettingsApiMock.release();
+      await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postSettingsApiMock.waitForRequest(),
@@ -636,14 +638,14 @@ test.describe("Admin settings with edit permission", () => {
       expect(logoFile.name).toBe("logo.svg");
       expect(logoFile.type).toBe("image/svg+xml");
       expect(Buffer.from(await logoFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/logo.svg"),
+        readFileSync("tests/Playwright/test-data/files/logo.svg"),
       );
       expect(requestFormData.get("theme_logo")).toBeNull();
       const logoDarkFile = requestFormData.get("theme_logo_dark_file");
       expect(logoDarkFile.name).toBe("logo-dark.svg");
       expect(logoDarkFile.type).toBe("image/svg+xml");
       expect(Buffer.from(await logoDarkFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/logo-dark.svg"),
+        readFileSync("tests/Playwright/test-data/files/logo-dark.svg"),
       );
       expect(requestFormData.get("theme_logo_dark")).toBeNull();
       expect(requestFormData.get("theme_primary_color")).toBe("#14b8a6");
@@ -894,7 +896,7 @@ test.describe("Admin settings with edit permission", () => {
         .setInputFiles({
           name: "favicon.ico",
           mimeType: getFileContentType("favicon.ico"),
-          buffer: readFileSync("tests/Playwright/fixtures/files/favicon.ico"),
+          buffer: readFileSync("tests/Playwright/test-data/files/favicon.ico"),
         });
 
       settingsResponse.data.theme_favicon = "/images/favicon2.ico";
@@ -917,7 +919,7 @@ test.describe("Admin settings with edit permission", () => {
       expect(faviconFile.name).toBe("favicon.ico");
       expect(faviconFile.type).toBe("image/vnd.microsoft.icon");
       expect(Buffer.from(await faviconFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/favicon.ico"),
+        readFileSync("tests/Playwright/test-data/files/favicon.ico"),
       );
       expect(requestFormData.get("theme_favicon")).toBeNull();
 
@@ -1014,7 +1016,7 @@ test.describe("Admin settings with edit permission", () => {
           name: "favicon-dark.ico",
           mimeType: getFileContentType("favicon-dark.ico"),
           buffer: readFileSync(
-            "tests/Playwright/fixtures/files/favicon-dark.ico",
+            "tests/Playwright/test-data/files/favicon-dark.ico",
           ),
         });
 
@@ -1038,7 +1040,7 @@ test.describe("Admin settings with edit permission", () => {
       expect(faviconDarkFile.name).toBe("favicon-dark.ico");
       expect(faviconDarkFile.type).toBe("image/vnd.microsoft.icon");
       expect(Buffer.from(await faviconDarkFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/favicon-dark.ico"),
+        readFileSync("tests/Playwright/test-data/files/favicon-dark.ico"),
       );
       expect(requestFormData.get("theme_favicon_dark")).toBeNull();
 
@@ -1139,7 +1141,7 @@ test.describe("Admin settings with edit permission", () => {
           name: "theme_custom_css.css",
           mimeType: "text/css",
           buffer: readFileSync(
-            "tests/Playwright/fixtures/files/theme_custom_css.css",
+            "tests/Playwright/test-data/files/theme_custom_css.css",
           ),
         });
 
@@ -1164,7 +1166,7 @@ test.describe("Admin settings with edit permission", () => {
       expect(cssFile.name).toBe("theme_custom_css.css");
       expect(cssFile.type).toBe("text/css");
       expect(Buffer.from(await cssFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/theme_custom_css.css"),
+        readFileSync("tests/Playwright/test-data/files/theme_custom_css.css"),
       );
 
       await configRequest;
@@ -1718,7 +1720,7 @@ test.describe("Admin settings with edit permission", () => {
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(saveButton).toBeDisabled();
-      postSettingsApiMock.release();
+      await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postSettingsApiMock.waitForRequest(),
@@ -2296,7 +2298,7 @@ test.describe("Admin settings with edit permission", () => {
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(saveButton).toBeDisabled();
-      postSettingsApiMock.release();
+      await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postSettingsApiMock.waitForRequest(),
@@ -2482,7 +2484,7 @@ test.describe("Admin settings with edit permission", () => {
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(saveButton).toBeDisabled();
-      postSettingsApiMock.release();
+      await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postSettingsApiMock.waitForRequest(),
@@ -2745,7 +2747,7 @@ test.describe("Admin settings with edit permission", () => {
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(saveButton).toBeDisabled();
-      postSettingsApiMock.release();
+      await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postSettingsApiMock.waitForRequest(),
@@ -2897,7 +2899,7 @@ test.describe("Admin settings with edit permission", () => {
         .setInputFiles({
           name: "logo.svg",
           mimeType: "image/svg+xml",
-          buffer: readFileSync("tests/Playwright/fixtures/files/logo.svg"),
+          buffer: readFileSync("tests/Playwright/test-data/files/logo.svg"),
         });
       await page
         .getByTestId("bbb-logo-dark-field")
@@ -2905,7 +2907,9 @@ test.describe("Admin settings with edit permission", () => {
         .setInputFiles({
           name: "logo-dark.svg",
           mimeType: "image/svg+xml",
-          buffer: readFileSync("tests/Playwright/fixtures/files/logo-dark.svg"),
+          buffer: readFileSync(
+            "tests/Playwright/test-data/files/logo-dark.svg",
+          ),
         });
       await page
         .getByTestId("bbb-style-field")
@@ -2913,7 +2917,9 @@ test.describe("Admin settings with edit permission", () => {
         .setInputFiles({
           name: "bbb_style.css",
           mimeType: "text/css",
-          buffer: readFileSync("tests/Playwright/fixtures/files/bbb_style.css"),
+          buffer: readFileSync(
+            "tests/Playwright/test-data/files/bbb_style.css",
+          ),
         });
       await page
         .getByTestId("default-presentation-field")
@@ -2921,7 +2927,7 @@ test.describe("Admin settings with edit permission", () => {
         .setInputFiles({
           name: "testFile.txt",
           mimeType: "text/plain",
-          buffer: readFileSync("tests/Playwright/fixtures/files/testFile.txt"),
+          buffer: readFileSync("tests/Playwright/test-data/files/testFile.txt"),
         });
       await page.locator("#bbb-default-welcome-message").fill("Welcome to BBB");
 
@@ -2946,7 +2952,7 @@ test.describe("Admin settings with edit permission", () => {
 
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(saveButton).toBeDisabled();
-      postSettingsApiMock.release();
+      await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
         await postSettingsApiMock.waitForRequest(),
@@ -2955,27 +2961,27 @@ test.describe("Admin settings with edit permission", () => {
       expect(logoFile.name).toBe("logo.svg");
       expect(logoFile.type).toBe("image/svg+xml");
       expect(Buffer.from(await logoFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/logo.svg"),
+        readFileSync("tests/Playwright/test-data/files/logo.svg"),
       );
       expect(requestFormData.get("bbb_logo")).toBeNull();
       const logoDarkFile = requestFormData.get("bbb_logo_dark_file");
       expect(logoDarkFile.name).toBe("logo-dark.svg");
       expect(logoDarkFile.type).toBe("image/svg+xml");
       expect(Buffer.from(await logoDarkFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/logo-dark.svg"),
+        readFileSync("tests/Playwright/test-data/files/logo-dark.svg"),
       );
       expect(requestFormData.get("bbb_logo_dark")).toBeNull();
       const styleFile = requestFormData.get("bbb_style");
       expect(styleFile.name).toBe("bbb_style.css");
       expect(styleFile.type).toBe("text/css");
       expect(Buffer.from(await styleFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/bbb_style.css"),
+        readFileSync("tests/Playwright/test-data/files/bbb_style.css"),
       );
       const presentationFile = requestFormData.get("bbb_default_presentation");
       expect(presentationFile.name).toBe("testFile.txt");
       expect(presentationFile.type).toBe("text/plain");
       expect(Buffer.from(await presentationFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/fixtures/files/testFile.txt"),
+        readFileSync("tests/Playwright/test-data/files/testFile.txt"),
       );
       expect(requestFormData.get("bbb_default_welcome_message")).toBe(
         "Welcome to BBB",

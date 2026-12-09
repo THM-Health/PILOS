@@ -15,7 +15,6 @@
     "cypress:run": "TZ=America/New_York cypress run",
     "playwright:run": "playwright test --project=frontend",
     "playwright:ui": "playwright test --ui",
-    "playwright:run:all": "playwright test",
     "playwright:run:system": "playwright test --project=system --workers=1",
     "playwright:run:visual": "docker run --rm -v \"$PWD\":/work -w /work --ipc=host mcr.microsoft.com/playwright:v1.65.0-noble npx playwright test --project=visual"
   },

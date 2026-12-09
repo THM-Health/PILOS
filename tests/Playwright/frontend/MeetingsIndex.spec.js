@@ -66,7 +66,7 @@ test.describe("Meetings index", () => {
       await expect(page.getByTestId("meetings-reload-button")).toBeDisabled();
       await expect(page.getByTestId("overlay")).toBeVisible();
 
-      getMeetingsApiMock.release();
+      await getMeetingsApiMock.release();
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeEnabled();
       await expect(search.getByRole("button")).toBeEnabled();
@@ -97,7 +97,7 @@ test.describe("Meetings index", () => {
         firstItem.locator('button[data-test="meeting-view-room-button"]'),
       ).toBeDisabled();
 
-      getMeetingsApiMock.release();
+      await getMeetingsApiMock.release();
 
       // Check that overlay is hidden after reload
       await expect(page.getByTestId("overlay")).toBeHidden();

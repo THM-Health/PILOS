@@ -754,7 +754,7 @@ test.describe("Admin room types edit", () => {
         });
 
         await test.step("shows the room type view after saving", async () => {
-          putRoomTypeApiMock.release();
+          await putRoomTypeApiMock.release();
           await expect(page).toHaveURL(/\/admin\/room_types\/3$/);
           await expectAdminBreadcrumbs(
             page,
@@ -853,7 +853,7 @@ test.describe("Admin room types edit", () => {
       );
       await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
 
-      getRolesApiMock.release();
+      await getRolesApiMock.release();
 
       await expect(content).toBeVisible();
       await expect(content.getByTestId("previous-page-button")).toBeEnabled();
@@ -918,7 +918,7 @@ test.describe("Admin room types edit", () => {
       await expect(page.getByTestId("room-types-delete-button")).toBeDisabled();
       await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
 
-      putRoomTypeApiMock.release();
+      await putRoomTypeApiMock.release();
 
       await expect(putRoomTypeApiMock).toHaveReceivedRequest({
         json: {

@@ -96,7 +96,7 @@ test.describe("Rooms view meetings", () => {
         await expect(button).toBeDisabled();
 
         await optionsRoomJoinOrStartApiMock.waitForRequest();
-        postRoomJoinOrStartApiMock.release();
+        await postRoomJoinOrStartApiMock.release();
 
         await expect(
           postRoomJoinOrStartRequestsAfterChange,
@@ -146,7 +146,7 @@ test.describe("Rooms view meetings", () => {
         await expect(
           dialog.getByTestId("dialog-continue-button"),
         ).toBeDisabled();
-        postRoomJoinOrStartApiMock.release();
+        await postRoomJoinOrStartApiMock.release();
 
         await expect(
           postRoomJoinOrStartRequestsAfterChange,
@@ -195,7 +195,7 @@ test.describe("Rooms view meetings", () => {
         await expect(
           dialog.getByTestId("dialog-continue-button"),
         ).toBeDisabled();
-        postRoomJoinOrStartApiMock.release();
+        await postRoomJoinOrStartApiMock.release();
 
         await expect(
           postRoomJoinOrStartRequestsAfterChange,
@@ -250,7 +250,7 @@ test.describe("Rooms view meetings", () => {
         await expect(
           dialog.getByTestId("dialog-continue-button"),
         ).toBeDisabled();
-        postRoomJoinOrStartApiMock.release();
+        await postRoomJoinOrStartApiMock.release();
 
         await expect(
           postRoomJoinOrStartRequestsAfterChange,
@@ -487,7 +487,7 @@ test.describe("Rooms view meetings", () => {
 
         optionsRoomJoinOrStartApiMock.features.recording = true;
         optionsRoomJoinOrStartApiMock.features.attendance_recording = true;
-        postRoomJoinOrStartApiMock.release();
+        await postRoomJoinOrStartApiMock.release();
         await postRoomJoinOrStartRequestsAfterChange.waitForRequest();
 
         // Check that checkboxes for agreements are shown

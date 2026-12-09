@@ -132,7 +132,7 @@ test.describe("Rooms view members bulk actions", () => {
         "app.cancel",
       );
 
-      putRoomMemberBulkApiMock.release();
+      await putRoomMemberBulkApiMock.release();
 
       await expect(putRoomMemberBulkApiMock).toHaveReceivedRequest({
         json: {
@@ -446,7 +446,7 @@ test.describe("Rooms view members bulk actions", () => {
       );
       await expect(dialog.getByTestId("dialog-continue-button")).toBeDisabled();
 
-      deleteRoomMemberBulkApiMock.release();
+      await deleteRoomMemberBulkApiMock.release();
 
       await expect(deleteRoomMemberBulkApiMock).toHaveReceivedRequest({
         json: {
@@ -741,7 +741,7 @@ test.describe("Rooms view members bulk actions", () => {
       await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(dialog.locator("#user-emails")).toBeDisabled();
 
-      postRoomMemberBulkApiMock.release();
+      await postRoomMemberBulkApiMock.release();
 
       await expect(postRoomMemberBulkApiMock).toHaveReceivedRequest({
         json: {

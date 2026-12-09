@@ -67,7 +67,7 @@ test.describe("General", () => {
       }) => {
         await expect(page.getByTestId("overlay")).toBeVisible();
 
-        postLocaleApiMock.release();
+        await postLocaleApiMock.release();
         await expect(page.getByTestId("overlay")).toBeHidden();
 
         await expect(postLocaleApiMock).toHaveReceivedRequest({
@@ -143,7 +143,7 @@ test.describe("General", () => {
         getLocaleDeApiMock,
       }) => {
         const getLocaleDeRequestsAfterChange = getLocaleDeApiMock.respondWith({
-          path: "tests/Playwright/fixtures/en.json",
+          path: "tests/Playwright/test-data/en.json",
         });
 
         await page.goto("/rooms");
@@ -180,7 +180,7 @@ test.describe("General", () => {
           page,
           "GET",
           "locale/de-xx",
-          { path: "tests/Playwright/fixtures/en.json" },
+          { path: "tests/Playwright/test-data/en.json" },
         );
 
         await page.goto("/rooms");
@@ -217,7 +217,7 @@ test.describe("General", () => {
           page,
           "GET",
           "locale/xx",
-          { path: "tests/Playwright/fixtures/en.json" },
+          { path: "tests/Playwright/test-data/en.json" },
         );
 
         await page.goto("/rooms");

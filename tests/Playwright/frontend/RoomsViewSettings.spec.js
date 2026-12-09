@@ -75,7 +75,7 @@ test.describe("Rooms view settings", () => {
       await expect(saveButton).toHaveText("app.save");
       await expect(saveButton).toBeDisabled();
 
-      getRoomSettingsApiMock.release();
+      await getRoomSettingsApiMock.release();
 
       await expect(page.getByTestId("overlay")).toHaveCount(0);
       await expect(deleteButton).toBeEnabled();
@@ -1235,7 +1235,7 @@ test.describe("Rooms view settings", () => {
         page.getByTestId("room-settings-save-button"),
       ).toBeDisabled();
 
-      putRoomApiMock.release();
+      await putRoomApiMock.release();
 
       // Check that overlay and message are hidden and buttons are enabled
       await expect(page.getByTestId("overlay")).toHaveCount(0);
@@ -1819,7 +1819,7 @@ test.describe("Rooms view settings", () => {
         await continueButton.click();
         await expect(continueButton).toBeDisabled();
 
-        deleteRoomApiMock.release();
+        await deleteRoomApiMock.release();
 
         await expect(page).toHaveURL((url) => url.pathname === "/rooms");
       });
@@ -2083,7 +2083,7 @@ test.describe("Rooms view settings", () => {
       await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(dialog.getByTestId("dialog-continue-button")).toBeDisabled();
 
-      postRoomTransferApiMock.release();
+      await postRoomTransferApiMock.release();
 
       await expect(postRoomTransferApiMock).toHaveReceivedRequest({
         json: {

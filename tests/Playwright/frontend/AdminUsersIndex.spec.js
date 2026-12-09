@@ -78,7 +78,7 @@ test.describe("Admin users index", () => {
       await expect(page.getByTestId("users-add-button")).toHaveCount(0);
 
       const response = getUsersApiMock.waitForNextResponse();
-      getUsersApiMock.release();
+      await getUsersApiMock.release();
       await response;
 
       // Check that loading is over
@@ -454,7 +454,7 @@ test.describe("Admin users index", () => {
         /multiselect--disabled/,
       );
 
-      getRolesApiMock.release();
+      await getRolesApiMock.release();
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
         /multiselect--disabled/,
@@ -943,7 +943,7 @@ test.describe("Admin users index", () => {
         await expect(content.getByTestId("next-page-button")).toBeDisabled();
 
         const response = getRolesApiMock.waitForNextResponse();
-        getRolesApiMock.release();
+        await getRolesApiMock.release();
         await response;
 
         await expect(content).toBeVisible();
@@ -1658,7 +1658,7 @@ test.describe("Admin users index", () => {
       ).toBeDisabled();
 
       const response = getUsersApiMock.waitForNextResponse();
-      getUsersApiMock.release();
+      await getUsersApiMock.release();
       await response;
 
       // Check that loading is over

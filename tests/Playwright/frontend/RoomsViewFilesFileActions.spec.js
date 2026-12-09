@@ -117,7 +117,7 @@ test.describe("Rooms view files file actions", () => {
 
         await page
           .locator("#file")
-          .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+          .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
 
         const dialog = page.getByTestId("room-files-upload-dialog");
         await expect(dialog.getByTestId("upload-file-button")).toHaveClass(
@@ -128,7 +128,7 @@ test.describe("Rooms view files file actions", () => {
         await expect(dropZone).toHaveText("testFile.txt");
         await expect(dialog.getByTestId("progress-bar")).toBeVisible();
 
-        postRoomFilesApiMock.release();
+        await postRoomFilesApiMock.release();
 
         await expect(dialog.getByTestId("uploaded-file-message")).toHaveCount(
           1,
@@ -168,7 +168,7 @@ test.describe("Rooms view files file actions", () => {
           await page.locator("#file").setInputFiles({
             name,
             mimeType: "text/plain",
-            buffer: readFileSync(`tests/Playwright/fixtures/files/${name}`),
+            buffer: readFileSync(`tests/Playwright/test-data/files/${name}`),
           });
 
           const requestFormData = await getRequestFormData(await uploadRequest);
@@ -176,10 +176,10 @@ test.describe("Rooms view files file actions", () => {
           expect(uploadedFile.name).toBe(name);
           expect(uploadedFile.type).toBe("text/plain");
           expect(await uploadedFile.text()).toBe(
-            readFileSync(`tests/Playwright/fixtures/files/${name}`, "utf8"),
+            readFileSync(`tests/Playwright/test-data/files/${name}`, "utf8"),
           );
 
-          postRoomFilesApiMock.release();
+          await postRoomFilesApiMock.release();
 
           // Files are reloaded
           await getRoomFilesRequestsAfterChange.waitForRequest(1);
@@ -226,7 +226,7 @@ test.describe("Rooms view files file actions", () => {
         const dialog = page.getByTestId("room-files-upload-dialog");
         await page
           .locator("#file")
-          .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+          .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
         await expect(dialog.getByTestId("uploaded-file-message")).toHaveCount(
           1,
         );
@@ -245,7 +245,7 @@ test.describe("Rooms view files file actions", () => {
         roomFilesResponse.meta.total_no_filter = 5;
         await page
           .locator("#file")
-          .setInputFiles("tests/Playwright/fixtures/files/testFile2.txt");
+          .setInputFiles("tests/Playwright/test-data/files/testFile2.txt");
 
         const messages = dialog.getByTestId("uploaded-file-message");
         await expect(messages).toHaveCount(2);
@@ -285,10 +285,10 @@ test.describe("Rooms view files file actions", () => {
         const dialog = page.getByTestId("room-files-upload-dialog");
         await page
           .locator("#file")
-          .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+          .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
         await page
           .locator("#file")
-          .setInputFiles("tests/Playwright/fixtures/files/testFile2.txt");
+          .setInputFiles("tests/Playwright/test-data/files/testFile2.txt");
         await expect(dialog.getByTestId("uploaded-file-message")).toHaveCount(
           2,
         );
@@ -322,7 +322,7 @@ test.describe("Rooms view files file actions", () => {
 
           await page
             .locator("#file")
-            .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+            .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
 
           const dialog = page.getByTestId("room-files-upload-dialog");
           await expect(dialog).toBeVisible();
@@ -342,7 +342,7 @@ test.describe("Rooms view files file actions", () => {
 
           await page
             .locator("#file")
-            .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+            .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
 
           const dialog = page.getByTestId("room-files-upload-dialog");
           await expect(dialog).toBeVisible();
@@ -361,7 +361,7 @@ test.describe("Rooms view files file actions", () => {
 
           await page
             .locator("#file")
-            .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+            .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
 
           await expectToastAndClose(page, [
             'app.flash.server_error.message_{"message":"Test"}',
@@ -387,7 +387,7 @@ test.describe("Rooms view files file actions", () => {
           );
           await page
             .locator("#file")
-            .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+            .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
           await expect(dialog).toContainText(
             "The File must be a file of type: pdf, doc.",
           );
@@ -400,7 +400,7 @@ test.describe("Rooms view files file actions", () => {
           );
           await page
             .locator("#file")
-            .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+            .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
 
           await expectToastAndClose(page, [
             'app.flash.server_error.message_{"message":"Test"}',
@@ -439,7 +439,7 @@ test.describe("Rooms view files file actions", () => {
             ).toBeVisible();
             await page
               .locator("#file")
-              .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+              .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
           },
         });
       });
@@ -460,7 +460,7 @@ test.describe("Rooms view files file actions", () => {
         ).toBeVisible();
         await page
           .locator("#file")
-          .setInputFiles("tests/Playwright/fixtures/files/testFile.txt");
+          .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
 
         await expect(page).toHaveURL(
           (url) =>
@@ -525,7 +525,7 @@ test.describe("Rooms view files file actions", () => {
       );
       await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
 
-      deleteRoomFileApiMock.release();
+      await deleteRoomFileApiMock.release();
 
       await expect(dialog).toBeHidden();
 
@@ -745,7 +745,7 @@ test.describe("Rooms view files file actions", () => {
         });
 
         await test.step("sends the changed settings and reloads the file", async () => {
-          patchRoomFileApiMock.release();
+          await patchRoomFileApiMock.release();
           const request = await patchRoomFileApiMock.waitForRequest();
           expect(request.postDataJSON()).toEqual({
             download: false,
@@ -1017,7 +1017,7 @@ test.describe("Rooms view files file actions", () => {
 
       const request = await patchRoomFileApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ is_start_file: true });
-      patchRoomFileApiMock.release();
+      await patchRoomFileApiMock.release();
       await getRoomFilesRequestsAfterChange.waitForRequest();
 
       // The file is the start file now
@@ -1197,7 +1197,7 @@ test.describe("Rooms view files file actions", () => {
 
       const request = await patchRoomFilesSystemDefaultApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ prefer_as_start: true });
-      patchRoomFilesSystemDefaultApiMock.release();
+      await patchRoomFilesSystemDefaultApiMock.release();
       await getRoomFilesRequestsAfterChange.waitForRequest();
 
       // The system default is the start file now
@@ -1710,7 +1710,7 @@ test.describe("Rooms view files file actions", () => {
         filesWithoutDetails.meta.to = 1;
         filesWithoutDetails.meta.total = 1;
         filesWithoutDetails.meta.total_no_filter = 1;
-        getRoomApiMock.release();
+        await getRoomApiMock.release();
         await getRoomRequestsAfterChange.waitForRequest();
         await postParticipantNameCheckRequestsAfterChange.waitForRequest();
 

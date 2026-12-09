@@ -144,7 +144,7 @@ test.describe("User profile security", () => {
           page.getByTestId("logout-all-sessions-button"),
         ).toBeDisabled();
 
-        putUserPasswordApiMock.release();
+        await putUserPasswordApiMock.release();
         await expectToastAndClose(page, "auth.flash.password_changed");
 
         const request = await putUserPasswordApiMock.waitForRequest();
@@ -326,7 +326,7 @@ test.describe("User profile security", () => {
           page.getByTestId("logout-all-sessions-button"),
         ).toBeDisabled();
 
-        deleteSessionsApiMock.release();
+        await deleteSessionsApiMock.release();
         await expectToastAndClose(page, "auth.flash.logout_all_others");
         await getSessionsRequestsAfterChange.waitForRequest();
         const panels = page.getByTestId("session-panel");
@@ -482,7 +482,7 @@ test.describe("User profile security", () => {
     await expect(page.getByTestId("session-panel")).toHaveCount(0);
     await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
 
-    getSessionsApiMock.release();
+    await getSessionsApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("logout-all-sessions-button")).toBeVisible();
     await expect(page.getByTestId("logout-all-sessions-button")).toBeEnabled();

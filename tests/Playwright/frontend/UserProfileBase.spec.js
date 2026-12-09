@@ -71,7 +71,7 @@ test.describe("User profile base", () => {
       page.getByTestId("timezone-dropdown").locator(".p-select-label"),
     ).toHaveAttribute("aria-disabled", "true");
 
-    getTimezonesApiMock.release();
+    await getTimezonesApiMock.release();
     await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(
       page.getByTestId("user-tab-profile-save-button"),
@@ -187,7 +187,7 @@ test.describe("User profile base", () => {
       await page.locator("#lastname").fill("Rivera");
       await page
         .getByTestId("upload-file-input")
-        .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
     });
 
     test("shows the crop dialog", async ({ page }) => {
@@ -306,7 +306,7 @@ test.describe("User profile base", () => {
 
       await imageField
         .getByTestId("upload-file-input")
-        .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
 
       const dialog = page.getByTestId("crop-image-dialog");
       await expect(dialog).toBeVisible();
@@ -365,7 +365,7 @@ test.describe("User profile base", () => {
       await page
         .getByTestId("profile-image-field")
         .getByTestId("upload-file-input")
-        .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
 
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("admin.users.image.crop");
@@ -461,7 +461,7 @@ test.describe("User profile base", () => {
 
         await page
           .getByTestId("upload-file-input")
-          .setInputFiles("tests/Playwright/fixtures/files/profileImage.jpg");
+          .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
         await page.getByTestId("dialog-save-button").click();
         await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
       },
@@ -497,7 +497,7 @@ test.describe("User profile base", () => {
 
       await expect(saveButton).toBeDisabled();
 
-      postUserApiMock.release();
+      await postUserApiMock.release();
       await expect(page.locator("#firstname")).toBeEnabled();
 
       const requestFormData = await getRequestFormData(

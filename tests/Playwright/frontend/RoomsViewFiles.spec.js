@@ -70,7 +70,7 @@ test.describe("Rooms view files", () => {
       await expect(page.getByTestId("room-files-reload-button")).toBeDisabled();
       await expect(page.getByTestId("room-files-upload-button")).toBeDisabled();
 
-      getRoomFilesApiMock.release();
+      await getRoomFilesApiMock.release();
 
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expect(search.locator("input")).toBeEnabled();

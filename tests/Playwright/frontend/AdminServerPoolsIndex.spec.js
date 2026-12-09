@@ -291,7 +291,7 @@ test.describe("Admin server pools index", () => {
 
     // The second request resets the page
     const resetRequest = getServerPoolsApiMock.waitForNextRequest();
-    getServerPoolsApiMock.release();
+    await getServerPoolsApiMock.release();
     await resetRequest;
 
     await expect(page.getByTestId("server-pool-item")).toHaveCount(2);
@@ -808,7 +808,7 @@ test.describe("Admin server pools index", () => {
       ).toBeDisabled();
 
       const response = getServerPoolsApiMock.waitForNextResponse();
-      getServerPoolsApiMock.release();
+      await getServerPoolsApiMock.release();
       await response;
 
       await expect(page.getByTestId("overlay")).toBeHidden();

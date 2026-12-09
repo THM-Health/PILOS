@@ -363,7 +363,7 @@ test.describe("Rooms view recordings recording actions", () => {
       // The room request is still pending, so the rest of the page is not yet updated
       await expect(page.getByText("auth.login")).toHaveCount(0);
 
-      getRoomApiMock.release();
+      await getRoomApiMock.release();
       await expect(page.getByText("auth.login").first()).toBeVisible();
     });
 
@@ -537,7 +537,7 @@ test.describe("Rooms view recordings recording actions", () => {
       roomRecordingsResponse.meta.to = 3;
       roomRecordingsResponse.meta.total = 3;
       roomRecordingsResponse.meta.total_no_filter = 3;
-      deleteRoomRecordingApiMock.release();
+      await deleteRoomRecordingApiMock.release();
       await expect(dialog).toBeHidden();
     });
 
@@ -802,7 +802,7 @@ test.describe("Rooms view recordings recording actions", () => {
         await expect(page.locator(`#${id}`)).toBeDisabled();
       }
 
-      putRoomRecordingApiMock.release();
+      await putRoomRecordingApiMock.release();
       await expect(dialog).toBeHidden();
     });
 

@@ -59,7 +59,7 @@ test.describe("Rooms index", () => {
         page.getByTestId("sorting-type-dropdown").locator(".p-select-label"),
       ).toHaveAttribute("aria-disabled", "true");
 
-      getRoomsApiMock.release();
+      await getRoomsApiMock.release();
       await expect(page.getByTestId("room-card")).toHaveCount(3);
       await expect(page.getByTestId("room-skeletons")).toHaveCount(0);
       await expect(page.getByTestId("overlay")).toHaveCount(0);
@@ -114,7 +114,7 @@ test.describe("Rooms index", () => {
         page.getByTestId("sorting-type-dropdown").locator(".p-select-label"),
       ).toHaveAttribute("aria-disabled", "true");
 
-      getRoomsApiMock.release();
+      await getRoomsApiMock.release();
       await expect(page.getByTestId("room-card")).toHaveCount(3);
       await expect(page.getByTestId("room-skeletons")).toHaveCount(0);
       await expect(page.getByTestId("overlay")).toHaveCount(0);
@@ -250,7 +250,7 @@ test.describe("Rooms index", () => {
       );
 
       await expect(page.getByTestId("no-room-overlay")).toBeVisible();
-      getRoomApiMock.release();
+      await getRoomApiMock.release();
       await expect(page.getByTestId("no-room-overlay")).toBeHidden();
     });
   });
@@ -1459,7 +1459,7 @@ test.describe("Rooms index", () => {
       await expect(favoritesButton).toBeDisabled();
 
       const roomsRequest = getRoomsApiMock.waitForNextRequest();
-      postRoomFavoritesApiMock.release();
+      await postRoomFavoritesApiMock.release();
       expect(getRequestQuery(await roomsRequest)).toMatchObject({ page: "1" });
 
       await expect(favoritesButton).toHaveAttribute(
@@ -1516,7 +1516,7 @@ test.describe("Rooms index", () => {
       await expect(favoritesButton).toBeDisabled();
 
       const roomsRequest = getRoomsApiMock.waitForNextRequest();
-      deleteRoomFavoritesApiMock.release();
+      await deleteRoomFavoritesApiMock.release();
       // Check that page stayed the same
       expect(getRequestQuery(await roomsRequest)).toMatchObject({ page: "2" });
 
@@ -2136,7 +2136,7 @@ test.describe("Rooms index", () => {
         "true",
       );
 
-      getRoomTypesApiMock.release();
+      await getRoomTypesApiMock.release();
       await expect(dropdown.locator(".p-select-label")).not.toHaveAttribute(
         "aria-disabled",
         "true",
@@ -2180,7 +2180,7 @@ test.describe("Rooms index", () => {
       await expect(reloadButton).toBeDisabled();
 
       // Send correct response and check that reload button does not exist after reload
-      getRoomTypesApiMock.release();
+      await getRoomTypesApiMock.release();
       await expect(inputGroup.getByRole("button")).toHaveCount(0);
 
       // Check that dropdown exists and error message is not shown after correct response
