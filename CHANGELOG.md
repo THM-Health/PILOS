@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Environment variables `LDAP_VERIFY_CERT`, `LDAP_CA_CERT_FILE` and `LDAP_DEBUG_LEVEL` for LDAP TLS certificate verification, custom CA certificates and connection debugging ([#3609], [#3610])
+- Docs: LDAP TLS certificate verification and mounting a custom CA with Docker Compose ([#3609], [#3610])
+
+### Changed
+
+- Searching the attendance list now requires pressing Enter or clicking the search button ([#3675])
+
+### Fixed
+
+- Several frontend inconsistencies (e.g. button colors, search inputs, cancel buttons, labels, icons) ([#3675])
+- File download buttons in admin settings incorrectly labeled “View” ([#3675])
+- Selected role not being reset when reopening the bulk member import dialog ([#3675])
+
+### Deprecated
+
+- Disabling LDAP TLS certificate verification by default; the next major version will enable `LDAP_VERIFY_CERT` by default and require an explicit opt-out ([#3609], [#3610])
+
+### Removed
+
+- Bundled OpenLDAP client config (`/etc/openldap/ldap.conf` with `TLS_REQCERT never`) from the application container image ([#3609], [#3610])
+
 ## [v4.21.0] - 2026-11-30
 
 ### Added
@@ -1014,11 +1037,14 @@ You can find the changelog for older versions there [here](https://github.com/TH
 [#3588]: https://github.com/THM-Health/PILOS/pull/3588
 [#3603]: https://github.com/THM-Health/PILOS/issues/3603
 [#3604]: https://github.com/THM-Health/PILOS/pull/3604
+[#3609]: https://github.com/THM-Health/PILOS/issues/3609
+[#3610]: https://github.com/THM-Health/PILOS/pull/3610
 [#3631]: https://github.com/THM-Health/PILOS/issues/3631
 [#3632]: https://github.com/THM-Health/PILOS/pull/3632
 [#3633]: https://github.com/THM-Health/PILOS/issues/3633
 [#3635]: https://github.com/THM-Health/PILOS/pull/3635
 [#3656]: https://github.com/THM-Health/PILOS/pull/3656
+[#3675]: https://github.com/THM-Health/PILOS/pull/3675
 [unreleased]: https://github.com/THM-Health/PILOS/compare/v4.21.0...develop
 [v3.0.0]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.0
 [v3.0.1]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.1
