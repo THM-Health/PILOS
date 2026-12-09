@@ -1,5 +1,5 @@
 import { expect as baseExpect } from "@playwright/test";
-import { getRequestQuery } from "./utils.js";
+import { getRequestQuery } from "./api.js";
 
 /**
  * Custom matchers for the mock handles of `mockApiRequest` (added to `expect` in `test.js`).

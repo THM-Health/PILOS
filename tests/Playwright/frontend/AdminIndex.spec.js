@@ -7,8 +7,9 @@ import { test as roomTypeControllerTest } from "../support/fixtures/roomTypeCont
 import { test as serverControllerTest } from "../support/fixtures/serverController.js";
 import { test as serverPoolControllerTest } from "../support/fixtures/serverPoolController.js";
 import { test as streamingControllerTest } from "../support/fixtures/streamingController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
-import { testVisitAsUnauthenticated } from "../support/general.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
+import { testVisitAsUnauthenticated } from "../support/authRedirects.js";
 
 const test = mergeTests(
   settingsControllerTest,

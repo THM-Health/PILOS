@@ -1,17 +1,15 @@
 import { mergeTests } from "@playwright/test";
 import { test as roleControllerTest } from "../support/fixtures/roleController.js";
 import { test as permissionControllerTest } from "../support/fixtures/permissionController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
-import {
-  expectActivePage,
-  getRequestQuery,
-  readFixture,
-  serverError,
-} from "../support/utils.js";
+} from "../support/authRedirects.js";
+import { getRequestQuery, serverError } from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 const test = mergeTests(roleControllerTest, permissionControllerTest);
 
@@ -252,7 +250,7 @@ test.describe("Admin roles index", () => {
     rolesResponse,
     getRolesApiMock,
   }) => {
-    const all = readFixture("roles.json");
+    const all = readTestData("roles.json");
     rolesResponse.data = all.data.slice(0, 1);
     rolesResponse.meta = {
       ...all.meta,
@@ -412,7 +410,7 @@ test.describe("Admin roles index", () => {
         rolesResponse,
         getRolesApiMock,
       }) => {
-        const all = readFixture("roles.json");
+        const all = readTestData("roles.json");
         rolesResponse.data = all.data.slice(1, 2);
         rolesResponse.meta = {
           ...all.meta,
@@ -444,7 +442,7 @@ test.describe("Admin roles index", () => {
         rolesResponse,
         getRolesApiMock,
       }) => {
-        const all = readFixture("roles.json");
+        const all = readTestData("roles.json");
         await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         rolesResponse.data = all.data.slice(1, 2);
         rolesResponse.meta = {
@@ -558,7 +556,7 @@ test.describe("Admin roles index", () => {
         await header.click();
         await expect(header).toHaveAttribute("aria-sort", "descending");
 
-        const all = readFixture("roles.json");
+        const all = readTestData("roles.json");
         rolesResponse.data = all.data.slice(1, 2);
         rolesResponse.meta = {
           ...all.meta,
@@ -596,7 +594,7 @@ test.describe("Admin roles index", () => {
         await header.click();
         await expect(header).toHaveAttribute("aria-sort", "descending");
 
-        const all = readFixture("roles.json");
+        const all = readTestData("roles.json");
         rolesResponse.data = all.data.slice(1, 2);
         rolesResponse.meta = {
           ...all.meta,

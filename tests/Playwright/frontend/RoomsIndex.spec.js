@@ -1,19 +1,20 @@
 import { mergeTests } from "@playwright/test";
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as roomTypeControllerTest } from "../support/fixtures/roomTypeController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import {
-  expectActivePage,
   mockApiRequest,
   getRequestQuery,
-  readFixture,
   modelNotFound,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 const test = mergeTests(roomControllerTest, roomTypeControllerTest);
 
@@ -1796,7 +1797,7 @@ test.describe("Rooms index", () => {
         );
 
         // Respond with no rooms on the second page and with 2 rooms on the first page
-        const emptyPage = readFixture("rooms.json");
+        const emptyPage = readTestData("rooms.json");
         emptyPage.data = [];
         Object.assign(emptyPage.meta, {
           current_page: 2,
@@ -1806,7 +1807,7 @@ test.describe("Rooms index", () => {
           total: 2,
           total_no_filter: 2,
         });
-        const firstPage = readFixture("rooms.json");
+        const firstPage = readTestData("rooms.json");
         firstPage.data = firstPage.data.slice(0, 2);
         Object.assign(firstPage.meta, {
           per_page: 2,
@@ -2123,7 +2124,7 @@ test.describe("Rooms index", () => {
       getRoomTypesApiMock,
     }) => {
       getRoomTypesApiMock.respondWith({
-        json: readFixture("roomTypes.json"),
+        json: readTestData("roomTypes.json"),
         hold: true,
       });
       await page.goto("/rooms");
@@ -2170,7 +2171,7 @@ test.describe("Rooms index", () => {
       });
 
       getRoomTypesApiMock.respondWith({
-        json: readFixture("roomTypes.json"),
+        json: readTestData("roomTypes.json"),
         hold: true,
       });
 

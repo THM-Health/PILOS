@@ -1,17 +1,4 @@
-import { readFileSync } from "node:fs";
 import { expect } from "@playwright/test";
-
-// ----------------------------------------------------------------------------
-// Fixtures
-
-/**
- * Reads a JSON fixture from `tests/Playwright/test-data`. Returns a new object each time, so tests can change it.
- * @param {string} name e.g. "room.json"
- * @returns {any}
- */
-export function readFixture(name) {
-  return JSON.parse(readFileSync(`tests/Playwright/test-data/${name}`, "utf8"));
-}
 
 // ----------------------------------------------------------------------------
 // Types of the mock handles (`mockApiRequest`, `mockApiCollection` and `mockApiList` return them, the fixtures hand
@@ -246,7 +233,7 @@ export async function mockApiCollection(page, path, collection) {
  * - `respondWithDefault()`: the whole list again
  * @param {import("@playwright/test").Page} page
  * @param {string} path - glob relative to `api/v1/`
- * @param {{ data: object[], meta: object }} body e.g. `readFixture("rooms.json")`
+ * @param {{ data: object[], meta: object }} body e.g. `readTestData("rooms.json")`
  * @returns {Promise<ApiListMock>}
  */
 export async function mockApiList(page, path, body) {
@@ -456,77 +443,4 @@ export async function getRequestFormData(request) {
   return new Response(request.postDataBuffer(), {
     headers: { "content-type": await request.headerValue("content-type") },
   }).formData();
-}
-
-// ----------------------------------------------------------------------------
-// Assertions
-
-/**
- * Check that the given paginator page button is the active one.
- * @param {import("@playwright/test").Page} page
- * @param {number} index
- */
-export async function expectActivePage(page, index) {
-  await expect(page.getByTestId("paginator-page").nth(index)).toHaveAttribute(
-    "data-p-active",
-    "true",
-  );
-}
-
-/**
- * Tolerance for comparing cropped and resized images: the resampling differs slightly between browser versions,
- * but a different crop or zoom is still detected.
- */
-export const IMAGE_SNAPSHOT_OPTIONS = {
-  threshold: 0.3,
-  maxDiffPixelRatio: 0.05,
-};
-
-/**
- * Checks that the (blob url) image is loaded and looks like the screenshot.
- * The blob can't be fetched because of the CSP (connect-src).
- * @param {import("@playwright/test").Locator} image
- * @param {string} name file name of the screenshot, e.g. "profile-image.png"
- */
-export async function expectImageToMatchScreenshot(image, name) {
-  await expect
-    .poll(() => image.evaluate((element) => element.naturalWidth))
-    .toBeGreaterThan(0);
-  await expect(image).toHaveScreenshot(name);
-}
-
-// ----------------------------------------------------------------------------
-// Files
-
-/**
- * Converts an ArrayBuffer (or Node Buffer) to a base64 string.
- * @param {ArrayBuffer|Uint8Array} buffer
- * @returns {string}
- */
-export function arrayBufferToBase64(buffer) {
-  return Buffer.from(buffer).toString("base64");
-}
-
-const FILE_CONTENT_TYPES = {
-  svg: "image/svg+xml",
-  ico: "image/vnd.microsoft.icon",
-};
-
-/**
- * Content type of a file by its extension (only the types used by the tests).
- * @param {string} fileName
- * @returns {string}
- */
-export function getFileContentType(fileName) {
-  const fileExtension = fileName.split(".").pop().toLowerCase();
-
-  const contentType = FILE_CONTENT_TYPES[fileExtension];
-
-  if (!contentType) {
-    throw new Error(
-      "No file content type listed for given file extension: " + fileExtension,
-    );
-  }
-
-  return contentType;
 }

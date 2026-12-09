@@ -1,19 +1,19 @@
 import { mergeTests } from "@playwright/test";
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as browserApisTest } from "../support/fixtures/browserApis.js";
-import {
-  expect,
-  expectToastAndClose,
-  stubNotification,
-} from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 
 const test = mergeTests(roomControllerTest, browserApisTest);
 
 test.describe("Rooms view browser notification", () => {
   test.use({ authenticated: true });
 
-  test("enable notifications with granted permission", async ({ page }) => {
-    await stubNotification(page, { permission: "granted" });
+  test("enable notifications with granted permission", async ({
+    page,
+    stubNotification,
+  }) => {
+    await stubNotification({ permission: "granted" });
     await page.goto("/rooms/abc-def-123");
 
     const button = page.getByTestId("room-notification-button");
@@ -30,8 +30,11 @@ test.describe("Rooms view browser notification", () => {
     );
   });
 
-  test("enable notifications with denied permission", async ({ page }) => {
-    await stubNotification(page, { permission: "denied" });
+  test("enable notifications with denied permission", async ({
+    page,
+    stubNotification,
+  }) => {
+    await stubNotification({ permission: "denied" });
     await page.goto("/rooms/abc-def-123");
 
     const button = page.getByTestId("room-notification-button");
@@ -46,8 +49,9 @@ test.describe("Rooms view browser notification", () => {
 
   test("enable notification with default permission, but granted on request", async ({
     page,
+    stubNotification,
   }) => {
-    const getState = await stubNotification(page, {
+    const getState = await stubNotification({
       permission: "default",
       requestPermissionResult: "granted",
     });
@@ -55,9 +59,9 @@ test.describe("Rooms view browser notification", () => {
 
     // Test notification is created once with "" and closed
     await expect
-      .poll(async () => (await getState()).constructed)
+      .poll(async () => (await getState()).notifications)
       .toEqual([[""]]);
-    await expect.poll(async () => (await getState()).closed).toBe(1);
+    await expect.poll(async () => (await getState()).closed.length).toBe(1);
 
     const button = page.getByTestId("room-notification-button");
     await expect(button).toHaveAttribute(
@@ -76,8 +80,9 @@ test.describe("Rooms view browser notification", () => {
 
   test("enable notification with default permission, but denied on request", async ({
     page,
+    stubNotification,
   }) => {
-    const getState = await stubNotification(page, {
+    const getState = await stubNotification({
       permission: "default",
       requestPermissionResult: "denied",
     });
@@ -85,9 +90,9 @@ test.describe("Rooms view browser notification", () => {
 
     // Test notification is created once with "" and closed
     await expect
-      .poll(async () => (await getState()).constructed)
+      .poll(async () => (await getState()).notifications)
       .toEqual([[""]]);
-    await expect.poll(async () => (await getState()).closed).toBe(1);
+    await expect.poll(async () => (await getState()).closed.length).toBe(1);
 
     const button = page.getByTestId("room-notification-button");
     await expect(button).toHaveAttribute(

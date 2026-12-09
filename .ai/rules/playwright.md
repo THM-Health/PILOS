@@ -7,7 +7,7 @@ paths:
 
 ## Mocked suites mock every API request through the fixtures
 
-The `frontend` and `visual` projects never talk to the backend. Every API request is mocked, a request that no test or fixture mocked fails the test ("API requests that were not mocked"). Mock, change, wait for and assert requests only with the fixtures and the helpers of `tests/Playwright/support/utils.js`. The `system` project uses the real backend and is not affected.
+The `frontend` and `visual` projects never talk to the backend. Every API request is mocked, a request that no test or fixture mocked fails the test ("API requests that were not mocked"). Mock, change, wait for and assert requests only with the fixtures and the helpers of `tests/Playwright/support/api.js`. The `system` project uses the real backend and is not affected.
 
 ## Naming
 
@@ -72,7 +72,7 @@ const putServerApiMock = await mockApiRequest(page, "PUT", "servers/1", {
 
 ## Responses of the API
 
-Use the builders of `utils.js` for errors instead of writing the JSON: `serverError()`, `unauthorized(message)`, `forbidden(message)`, `modelNotFound(model, ids)`, `validationErrors(errors, message)`, `errorResponse(status, message)`.
+Use the builders of `api.js` for errors instead of writing the JSON: `serverError()`, `unauthorized(message)`, `forbidden(message)`, `modelNotFound(model, ids)`, `validationErrors(errors, message)`, `errorResponse(status, message)`.
 
 ## Not allowed
 

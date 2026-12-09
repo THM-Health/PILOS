@@ -1,9 +1,9 @@
 import { test as base } from "../test.js";
-import { mockApiRequest } from "../utils.js";
+import { mockApiRequest } from "../api.js";
 
 /**
  * @typedef {object} ParticipantNameCheckFixtures
- * @property {import("../utils.js").ApiMock} postParticipantNameCheckApiMock
+ * @property {import("../api.js").ApiMock} postParticipantNameCheckApiMock
  */
 
 /**

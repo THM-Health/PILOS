@@ -1,26 +1,22 @@
 import { test as base } from "../test.js";
-import {
-  createRequestRecorder,
-  mockApiList,
-  mockApiRequest,
-  readFixture,
-} from "../utils.js";
+import { createRequestRecorder, mockApiList, mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} RoomControllerFixtures
  * @property {any} roomResponse
- * @property {import("../utils.js").ApiMock} getRoomApiMock
- * @property {import("../utils.js").ApiMock} postRoomAuthApiMock
+ * @property {import("../api.js").ApiMock} getRoomApiMock
+ * @property {import("../api.js").ApiMock} postRoomAuthApiMock
  * @property {string} roomJoinOrStartRedirectUrl
  * @property {object} roomJoinOrStartRequestBodyWithoutConsent
- * @property {import("../utils.js").ApiMock} postRoomJoinOrStartApiMock
- * @property {import("../utils.js").ApiMock & { status: number, features: { recording: boolean, attendance_recording: boolean, streaming: boolean }, error: object|undefined }} optionsRoomJoinOrStartApiMock
+ * @property {import("../api.js").ApiMock} postRoomJoinOrStartApiMock
+ * @property {import("../api.js").ApiMock & { status: number, features: { recording: boolean, attendance_recording: boolean, streaming: boolean }, error: object|undefined }} optionsRoomJoinOrStartApiMock
  * @property {any} roomMeetingsResponse
- * @property {import("../utils.js").ApiListMock} getRoomMeetingsApiMock
+ * @property {import("../api.js").ApiListMock} getRoomMeetingsApiMock
  * @property {any} roomSettingsResponse
- * @property {import("../utils.js").ApiMock} getRoomSettingsApiMock
+ * @property {import("../api.js").ApiMock} getRoomSettingsApiMock
  * @property {any} roomsResponse
- * @property {import("../utils.js").ApiListMock} getRoomsApiMock
+ * @property {import("../api.js").ApiListMock} getRoomsApiMock
  */
 
 /**
@@ -50,7 +46,7 @@ import {
  */
 export const test = base.extend({
   roomResponse: async ({}, use) => {
-    await use(readFixture("room.json"));
+    await use(readTestData("room.json"));
   },
   getRoomApiMock: [
     async ({ page, roomResponse }, use) => {
@@ -131,7 +127,7 @@ export const test = base.extend({
     { auto: true },
   ],
   roomMeetingsResponse: async ({}, use) => {
-    await use(readFixture("roomHistory.json"));
+    await use(readTestData("roomHistory.json"));
   },
   getRoomMeetingsApiMock: [
     async ({ page, roomMeetingsResponse }, use) => {
@@ -146,7 +142,7 @@ export const test = base.extend({
     { auto: true },
   ],
   roomSettingsResponse: async ({}, use) => {
-    const roomSettingsResponse = readFixture("roomSettings.json");
+    const roomSettingsResponse = readTestData("roomSettings.json");
     await use(roomSettingsResponse);
   },
   getRoomSettingsApiMock: [
@@ -160,7 +156,7 @@ export const test = base.extend({
     { auto: true },
   ],
   roomsResponse: async ({}, use) => {
-    await use(readFixture("rooms.json"));
+    await use(readTestData("rooms.json"));
   },
   getRoomsApiMock: [
     async ({ page, roomsResponse }, use) => {

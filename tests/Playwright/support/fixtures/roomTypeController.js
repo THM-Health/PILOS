@@ -1,12 +1,13 @@
 import { test as base } from "../test.js";
-import { mockApiRequest, readFixture } from "../utils.js";
+import { mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} RoomTypeControllerFixtures
  * @property {string} roomTypesFixtureName
- * @property {import("../utils.js").ApiMock & { status: number, json: object, respondWithSettings: () => void }} getRoomTypesApiMock
+ * @property {import("../api.js").ApiMock & { status: number, json: object, respondWithSettings: () => void }} getRoomTypesApiMock
  * @property {any} roomTypeResponse
- * @property {import("../utils.js").ApiMock} getRoomTypeApiMock
+ * @property {import("../api.js").ApiMock} getRoomTypeApiMock
  * @property {any} roomTypeFieldsAfterEditingEverySetting
  * @property {any} roomTypeValidationErrorsResponse
  * @property {[string, string[]][]} roomTypeErrorFieldMessages
@@ -118,9 +119,9 @@ export const test = base.extend({
     async ({ page, roomTypesFixtureName }, use) => {
       const getRoomTypesApiMock = {
         status: 200,
-        json: readFixture(roomTypesFixtureName),
+        json: readTestData(roomTypesFixtureName),
         respondWithSettings() {
-          getRoomTypesApiMock.json = readFixture("roomTypesWithSettings.json");
+          getRoomTypesApiMock.json = readTestData("roomTypesWithSettings.json");
         },
       };
       Object.assign(
@@ -136,7 +137,7 @@ export const test = base.extend({
   ],
 
   roomTypeResponse: async ({}, use) => {
-    const roomTypeResponse = readFixture("roomType.json");
+    const roomTypeResponse = readTestData("roomType.json");
     await use(roomTypeResponse);
   },
   getRoomTypeApiMock: [

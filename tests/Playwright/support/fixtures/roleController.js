@@ -1,12 +1,13 @@
 import { test as base } from "../test.js";
-import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
+import { mockApiList, mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} RoleControllerFixtures
  * @property {any} rolesResponse
- * @property {import("../utils.js").ApiListMock} getRolesApiMock
+ * @property {import("../api.js").ApiListMock} getRolesApiMock
  * @property {any} roleResponse
- * @property {import("../utils.js").ApiMock} getRoleApiMock
+ * @property {import("../api.js").ApiMock} getRoleApiMock
  * @property {any} rolesSecondPageResponse
  */
 
@@ -24,7 +25,7 @@ import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
  */
 export const test = base.extend({
   rolesResponse: async ({}, use) => {
-    await use(readFixture("roles.json"));
+    await use(readTestData("roles.json"));
   },
   getRolesApiMock: [
     async ({ page, rolesResponse }, use) => {
@@ -33,7 +34,7 @@ export const test = base.extend({
     { auto: true },
   ],
   roleResponse: async ({}, use) => {
-    const roleResponse = readFixture("role.json");
+    const roleResponse = readTestData("role.json");
     await use(roleResponse);
   },
   getRoleApiMock: [

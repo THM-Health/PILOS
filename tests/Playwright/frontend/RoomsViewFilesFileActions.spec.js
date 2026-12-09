@@ -5,17 +5,18 @@ import { test as roomControllerTest } from "../support/fixtures/roomController.j
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
 import { test as postMessageToAppTest } from "../support/fixtures/postMessageToApp.js";
 import { readFileSync } from "node:fs";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   mockApiRequest,
   getRequestFormData,
   getRequestQuery,
-  readFixture,
   validationErrors,
   serverError,
   modelNotFound,
   unauthorized,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 
 import {
   checkRoomAuthErrors,
@@ -1472,7 +1473,7 @@ test.describe("Rooms view files file actions", () => {
         json: roomResponse,
       });
       const getRoomFilesRequestsAfterChange = getRoomFilesApiMock.respondWith({
-        json: readFixture("roomFilesNoDetails.json"),
+        json: readTestData("roomFilesNoDetails.json"),
       });
 
       roomResponse.data.authenticated = false;
@@ -1659,7 +1660,7 @@ test.describe("Rooms view files file actions", () => {
         getRoomFilesApiMock,
       }) => {
         getRoomFilesApiMock.respondWith({
-          json: readFixture("roomFilesNoDetails.json"),
+          json: readTestData("roomFilesNoDetails.json"),
         });
 
         // The room is only reloaded after the files, to check the intermediate state
@@ -1686,7 +1687,7 @@ test.describe("Rooms view files file actions", () => {
         postParticipantNameCheckApiMock,
         getRoomFilesApiMock,
       }) => {
-        const filesWithoutDetails = readFixture("roomFilesNoDetails.json");
+        const filesWithoutDetails = readTestData("roomFilesNoDetails.json");
         const getRoomFilesRequestsAfterChange = getRoomFilesApiMock.respondWith(
           { json: filesWithoutDetails },
         );

@@ -3,13 +3,14 @@ import { test as userProfileTest } from "../support/fixtures/userProfile.js";
 import { test as userControllerTest } from "../support/fixtures/userController.js";
 import { test as timezonesTest } from "../support/fixtures/timezones.js";
 import { test as sessionControllerTest } from "../support/fixtures/sessionController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
-import { expectLoginRedirect } from "../support/general.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
+import { expectLoginRedirect } from "../support/authRedirects.js";
 import {
   mockApiRequest,
   validationErrors,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
 
 const test = mergeTests(
   userProfileTest,

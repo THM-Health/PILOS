@@ -1,6 +1,6 @@
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { expect } from "../support/test.js";
-import { mockApiRequest } from "../support/utils.js";
+import { mockApiRequest } from "../support/api.js";
 
 const test = roomControllerTest;
 

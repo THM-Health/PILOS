@@ -1,16 +1,17 @@
 import { test as base } from "../test.js";
-import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
+import { mockApiList, mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} UserControllerFixtures
  * @property {any} usersResponse
- * @property {import("../utils.js").ApiListMock} getUsersApiMock
+ * @property {import("../api.js").ApiListMock} getUsersApiMock
  * @property {any} userResponse
- * @property {import("../utils.js").ApiMock} getUserApiMock
+ * @property {import("../api.js").ApiMock} getUserApiMock
  * @property {any} profileUserResponse
- * @property {import("../utils.js").ApiMock} getProfileUserApiMock
+ * @property {import("../api.js").ApiMock} getProfileUserApiMock
  * @property {any} userSearchResponse
- * @property {import("../utils.js").ApiMock} getUsersSearchApiMock
+ * @property {import("../api.js").ApiMock} getUsersSearchApiMock
  */
 
 /**
@@ -29,7 +30,7 @@ import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
  */
 export const test = base.extend({
   usersResponse: async ({}, use) => {
-    await use(readFixture("users.json"));
+    await use(readTestData("users.json"));
   },
   getUsersApiMock: [
     async ({ page, usersResponse }, use) => {
@@ -39,7 +40,7 @@ export const test = base.extend({
   ],
 
   userResponse: async ({}, use) => {
-    const userResponse = readFixture("userDataUser.json");
+    const userResponse = readTestData("userDataUser.json");
     await use(userResponse);
   },
   getUserApiMock: [
@@ -53,7 +54,7 @@ export const test = base.extend({
     { auto: true },
   ],
   profileUserResponse: async ({}, use) => {
-    const profileUserResponse = readFixture("userDataCurrentUser.json");
+    const profileUserResponse = readTestData("userDataCurrentUser.json");
     await use(profileUserResponse);
   },
   getProfileUserApiMock: [

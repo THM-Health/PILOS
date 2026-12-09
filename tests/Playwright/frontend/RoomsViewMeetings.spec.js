@@ -4,14 +4,15 @@ import {
   validationErrors,
   serverError,
   modelNotFound,
-  expectImageToMatchScreenshot,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { expectImageToMatchScreenshot } from "../support/assertions.js";
 import { mergeTests } from "@playwright/test";
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
 import { test as roomTypeControllerTest } from "../support/fixtures/roomTypeController.js";
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as participantNameCheckTest } from "../support/fixtures/participantNameCheck.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 
 import {
   setValidRememberedParticipantName,

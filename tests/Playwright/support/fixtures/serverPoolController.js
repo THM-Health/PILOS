@@ -1,15 +1,16 @@
 import { test as base } from "../test.js";
-import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
+import { mockApiList, mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 import { AdminServerPoolsServerSelect } from "../ui/AdminServerPoolsServerSelect.js";
 
 /**
  * @typedef {object} ServerPoolControllerFixtures
  * @property {any} serverPoolResponse
- * @property {import("../utils.js").ApiMock} getServerPoolApiMock
+ * @property {import("../api.js").ApiMock} getServerPoolApiMock
  * @property {any} createdServerPoolResponse
- * @property {import("../utils.js").ApiMock} getCreatedServerPoolApiMock
+ * @property {import("../api.js").ApiMock} getCreatedServerPoolApiMock
  * @property {any} serverPoolsResponse
- * @property {import("../utils.js").ApiListMock} getServerPoolsApiMock
+ * @property {import("../api.js").ApiListMock} getServerPoolsApiMock
  * @property {any} serverPoolsFirstPageResponse
  * @property {import("../ui/AdminServerPoolsServerSelect.js").AdminServerPoolsServerSelect} serverSelect
  */
@@ -31,7 +32,7 @@ import { AdminServerPoolsServerSelect } from "../ui/AdminServerPoolsServerSelect
  */
 export const test = base.extend({
   serverPoolResponse: async ({}, use) => {
-    const serverPoolResponse = readFixture("serverPool.json");
+    const serverPoolResponse = readTestData("serverPool.json");
     await use(serverPoolResponse);
   },
   getServerPoolApiMock: [
@@ -46,7 +47,7 @@ export const test = base.extend({
   ],
 
   createdServerPoolResponse: async ({}, use) => {
-    const createdServerPoolResponse = readFixture("serverPool.json");
+    const createdServerPoolResponse = readTestData("serverPool.json");
     createdServerPoolResponse.data.id = 20;
     createdServerPoolResponse.data.name = "Server Pool 1";
     createdServerPoolResponse.data.description = "Server Pool 1 description";
@@ -65,7 +66,7 @@ export const test = base.extend({
   ],
 
   serverPoolsResponse: async ({}, use) => {
-    await use(readFixture("serverPools.json"));
+    await use(readTestData("serverPools.json"));
   },
   getServerPoolsApiMock: [
     async ({ page, serverPoolsResponse }, use) => {
@@ -76,7 +77,7 @@ export const test = base.extend({
 
   /** First of two pages of the server pools (the fixture server pools are one page). */
   serverPoolsFirstPageResponse: async ({}, use) => {
-    const serverPools = readFixture("serverPools.json");
+    const serverPools = readTestData("serverPools.json");
     serverPools.data = serverPools.data.slice(0, 1);
     serverPools.meta.last_page = 2;
     serverPools.meta.per_page = 1;

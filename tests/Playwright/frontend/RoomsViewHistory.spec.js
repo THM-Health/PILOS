@@ -3,13 +3,11 @@ import { test as roomTypeControllerTest } from "../support/fixtures/roomTypeCont
 import { mergeTests } from "@playwright/test";
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as participantNameCheckTest } from "../support/fixtures/participantNameCheck.js";
-import { expect, expectToastAndClose } from "../support/test.js";
-import {
-  expectActivePage,
-  getRequestQuery,
-  readFixture,
-  forbidden,
-} from "../support/utils.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
+import { getRequestQuery, forbidden } from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 import {
   checkRoomAuthErrorsLoadingTab,
@@ -38,7 +36,7 @@ test.describe("Rooms view history", () => {
       getRoomMeetingsApiMock,
     }) => {
       getRoomMeetingsApiMock.respondWith({
-        json: readFixture("roomHistory.json"),
+        json: readTestData("roomHistory.json"),
         hold: true,
       });
 
@@ -472,7 +470,7 @@ test.describe("Rooms view history", () => {
     await expect(page.getByTestId("room-history-item")).toHaveCount(1);
 
     // The second page is empty, the following request (first page) returns the meetings
-    const emptyPage = readFixture("roomHistory.json");
+    const emptyPage = readTestData("roomHistory.json");
     emptyPage.data = [];
     emptyPage.meta.current_page = 2;
     emptyPage.meta.from = null;
@@ -480,7 +478,7 @@ test.describe("Rooms view history", () => {
     emptyPage.meta.to = null;
     emptyPage.meta.total = 2;
     emptyPage.meta.total_no_filter = 2;
-    const firstPage = readFixture("roomHistory.json");
+    const firstPage = readTestData("roomHistory.json");
     firstPage.data = firstPage.data.slice(0, 2);
     firstPage.meta.per_page = 2;
     firstPage.meta.to = 2;

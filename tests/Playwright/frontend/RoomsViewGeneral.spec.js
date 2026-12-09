@@ -4,17 +4,18 @@ import { mergeTests } from "@playwright/test";
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as participantNameCheckTest } from "../support/fixtures/participantNameCheck.js";
 import { test as browserApisTest } from "../support/fixtures/browserApis.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 
 import { expectAuthToken, expectNoAuthToken } from "../support/room.js";
 import {
   mockApiRequest,
-  readFixture,
   unauthorized,
   forbidden,
   modelNotFound,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 
 const test = mergeTests(
   roomControllerTest,
@@ -841,7 +842,7 @@ test.describe("Room View general", () => {
           { status: 401 },
         );
         roomResponse.data = {
-          ...readFixture("room.json").data,
+          ...readTestData("room.json").data,
           current_user: null,
           description: "<p>Test</p>",
         };
@@ -923,7 +924,7 @@ test.describe("Room View general", () => {
           { status: 401 },
         );
         roomResponse.data = {
-          ...readFixture("room.json").data,
+          ...readTestData("room.json").data,
           current_user: null,
           authenticated: false,
           allow_membership: true,
@@ -1093,7 +1094,7 @@ test.describe("Room View general", () => {
           { status: 401 },
         );
         roomResponse.data = {
-          ...readFixture("room.json").data,
+          ...readTestData("room.json").data,
           current_user: null,
           description: "<p>Test</p>",
         };
@@ -1180,7 +1181,7 @@ test.describe("Room View general", () => {
           { status: 401 },
         );
         roomResponse.data = {
-          ...readFixture("room.json").data,
+          ...readTestData("room.json").data,
           current_user: null,
           authenticated: false,
           allow_membership: true,
@@ -1449,7 +1450,7 @@ test.describe("Room View general", () => {
       roomResponse.data.allow_membership = true;
       roomResponse.data.current_user = null;
 
-      const locale = readFixture("en.json");
+      const locale = readTestData("en.json");
       locale.data = {
         rooms: {
           bbb_error_message: {

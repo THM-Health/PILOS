@@ -1,17 +1,18 @@
 import { mergeTests } from "@playwright/test";
 import { test as streamingControllerTest } from "../support/fixtures/streamingController.js";
 import { test as roomTypeStreamingControllerTest } from "../support/fixtures/roomTypeStreamingController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import { readFileSync } from "node:fs";
 import { checkSettingsFileSelector } from "../support/admin.js";
 import {
   mockApiRequest,
   getRequestFormData,
-  expectActivePage,
-  readFixture,
   validationErrors,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 const test = mergeTests(
   streamingControllerTest,
@@ -171,7 +172,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       test("saves uploaded files and join parameters with loading and saved states", async ({
         page,
       }) => {
-        const settings = readFixture("streaming.json");
+        const settings = readTestData("streaming.json");
         settings.data.default_pause_image = "https://example.com/pause.jpg";
         settings.data.css_file = "https://example.com/streaming.css";
         settings.data.join_parameters =
@@ -278,7 +279,7 @@ test.describe("Admin streaming settings with edit permission", () => {
           .getByTestId("settings-file-delete-button")
           .click();
 
-        const settings = readFixture("streaming.json");
+        const settings = readTestData("streaming.json");
         settings.data.join_parameters =
           "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
         const postStreamingApiMock = await mockApiRequest(
@@ -672,7 +673,7 @@ test.describe("Admin streaming settings with edit permission", () => {
         page,
         "POST",
         "roomTypes/3/streaming",
-        { json: readFixture("roomTypeStreamingSettings.json"), hold: true },
+        { json: readTestData("roomTypeStreamingSettings.json"), hold: true },
       );
       streamingResponse.data.room_types[2].streaming_settings.enabled = true;
       streamingResponse.data.room_types[2].streaming_settings.default_pause_image =
@@ -761,7 +762,7 @@ test.describe("Admin streaming settings with edit permission", () => {
         page,
         "POST",
         "roomTypes/3/streaming",
-        { json: readFixture("roomTypeStreamingSettings.json") },
+        { json: readTestData("roomTypeStreamingSettings.json") },
       );
       streamingResponse.data.room_types[2].streaming_settings.enabled = false;
       streamingResponse.data.room_types[2].streaming_settings.default_pause_image =

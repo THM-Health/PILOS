@@ -1,10 +1,11 @@
 import { test as base } from "../test.js";
-import { mockApiRequest, readFixture } from "../utils.js";
+import { mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} StreamingControllerFixtures
  * @property {any} streamingResponse
- * @property {import("../utils.js").ApiMock} getStreamingApiMock
+ * @property {import("../api.js").ApiMock} getStreamingApiMock
  */
 
 /**
@@ -19,7 +20,7 @@ import { mockApiRequest, readFixture } from "../utils.js";
  */
 export const test = base.extend({
   streamingResponse: async ({}, use) => {
-    const streamingResponse = readFixture("streaming.json");
+    const streamingResponse = readTestData("streaming.json");
     await use(streamingResponse);
   },
   getStreamingApiMock: [

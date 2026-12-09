@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectImageToMatchScreenshot } from "./utils.js";
+import { expectImageToMatchScreenshot } from "./assertions.js";
 
 const FILES_DIR = "tests/Playwright/test-data/files/";
 

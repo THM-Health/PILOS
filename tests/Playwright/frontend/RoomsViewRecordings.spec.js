@@ -4,17 +4,18 @@ import { test as participantNameCheckTest } from "../support/fixtures/participan
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as recordingControllerTest } from "../support/fixtures/recordingController.js";
 import { test as postMessageToAppTest } from "../support/fixtures/postMessageToApp.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
-  expectActivePage,
   getRequestQuery,
-  readFixture,
   unauthorized,
   forbidden,
   errorResponse,
   serverError,
   modelNotFound,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 import {
   setValidRememberedParticipantName,
@@ -707,7 +708,7 @@ test.describe("Rooms view recordings", () => {
     await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
 
     // The second page is empty, the following request (first page) returns the recordings
-    const emptyPage = readFixture("roomRecordings.json");
+    const emptyPage = readTestData("roomRecordings.json");
     emptyPage.data = [];
     emptyPage.meta.current_page = 2;
     emptyPage.meta.from = null;
@@ -715,7 +716,7 @@ test.describe("Rooms view recordings", () => {
     emptyPage.meta.to = null;
     emptyPage.meta.total = 2;
     emptyPage.meta.total_no_filter = 2;
-    const firstPage = readFixture("roomRecordings.json");
+    const firstPage = readTestData("roomRecordings.json");
     firstPage.data = firstPage.data.slice(0, 2);
     firstPage.meta.per_page = 2;
     firstPage.meta.to = 2;

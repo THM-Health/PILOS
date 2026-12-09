@@ -1,21 +1,22 @@
 import { mergeTests } from "@playwright/test";
 import { test as serverPoolControllerTest } from "../support/fixtures/serverPoolController.js";
 import { test as serverControllerTest } from "../support/fixtures/serverController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import {
   expectAdminBreadcrumbs,
   expectMultiselectOptions,
 } from "../support/admin.js";
 import {
   mockApiRequest,
-  readFixture,
   validationErrors,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 
 const test = mergeTests(serverPoolControllerTest, serverControllerTest);
 
@@ -168,7 +169,7 @@ test.describe("Admin server pools new", () => {
       await serverSelect.close();
       await expect(serverSelect.content).toHaveCount(0);
 
-      createdServerPoolResponse.data.servers = readFixture(
+      createdServerPoolResponse.data.servers = readTestData(
         "serverPool.json",
       ).data.servers.slice(1, 2);
       const postServerPoolsApiMock = await mockApiRequest(
@@ -321,7 +322,7 @@ test.describe("Admin server pools new", () => {
       await serverSelect.close();
       await expect(serverSelect.content).toHaveCount(0);
 
-      createdServerPoolResponse.data.servers = readFixture(
+      createdServerPoolResponse.data.servers = readTestData(
         "servers.json",
       ).data.filter((server) => server.id === 1 || server.id === 4);
       const postServerPoolsApiMock = await mockApiRequest(

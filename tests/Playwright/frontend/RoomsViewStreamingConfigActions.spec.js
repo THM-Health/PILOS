@@ -5,15 +5,16 @@ import { test as roomTypeControllerTest } from "../support/fixtures/roomTypeCont
 import { test as userControllerTest } from "../support/fixtures/userController.js";
 import { test as roomStreamingControllerTest } from "../support/fixtures/roomStreamingController.js";
 import { readFileSync } from "node:fs";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   mockApiRequest,
   getRequestFormData,
-  arrayBufferToBase64,
-  readFixture,
   modelNotFound,
   validationErrors,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { arrayBufferToBase64 } from "../support/files.js";
 
 import { checkSettingsFileSelector } from "../support/admin.js";
 
@@ -325,7 +326,7 @@ test.describe("Rooms view streaming config actions", () => {
           page,
           "POST",
           "rooms/abc-def-123/streaming/config",
-          { json: readFixture("roomStreamingConfig.json") },
+          { json: readTestData("roomStreamingConfig.json") },
         );
 
         const saveButton = dialog.getByTestId("dialog-save-button");
@@ -360,7 +361,7 @@ test.describe("Rooms view streaming config actions", () => {
           page,
           "POST",
           "rooms/abc-def-123/streaming/config",
-          { json: readFixture("roomStreamingConfig.json"), hold: true },
+          { json: readTestData("roomStreamingConfig.json"), hold: true },
         );
         const saveButton = dialog.getByTestId("dialog-save-button");
         await expect(saveButton).toContainText("app.save");

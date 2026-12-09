@@ -5,15 +5,16 @@ import { test as roomControllerTest } from "../support/fixtures/roomController.j
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
 import { test as roomMemberControllerTest } from "../support/fixtures/roomMemberController.js";
 import { test as roomPersonalizedLinkControllerTest } from "../support/fixtures/roomPersonalizedLinkController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
-  expectActivePage,
   getRequestQuery,
-  readFixture,
   serverError,
   forbidden,
   modelNotFound,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 import {
   checkRoomAuthErrorsLoadingTab,
@@ -398,7 +399,7 @@ test.describe("Rooms view members", () => {
     await expect(page.getByTestId("room-member-item")).toHaveCount(1);
 
     // The second page is empty, the following request (first page) returns the members
-    const emptyPage = readFixture("roomMembers.json");
+    const emptyPage = readTestData("roomMembers.json");
     emptyPage.data = [];
     emptyPage.meta.current_page = 2;
     emptyPage.meta.from = null;
@@ -406,7 +407,7 @@ test.describe("Rooms view members", () => {
     emptyPage.meta.to = null;
     emptyPage.meta.total = 2;
     emptyPage.meta.total_no_filter = 2;
-    const firstPage = readFixture("roomMembers.json");
+    const firstPage = readTestData("roomMembers.json");
     firstPage.data = firstPage.data.slice(0, 2);
     firstPage.meta.per_page = 2;
     firstPage.meta.to = 2;

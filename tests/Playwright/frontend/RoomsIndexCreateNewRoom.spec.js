@@ -1,17 +1,18 @@
 import { mergeTests } from "@playwright/test";
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as roomTypeControllerTest } from "../support/fixtures/roomTypeController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 
-import { expectLoginRedirect } from "../support/general.js";
+import { expectLoginRedirect } from "../support/authRedirects.js";
 import { checkDefaultRoomSettingField } from "../support/room.js";
 import {
   mockApiRequest,
   getRequestQuery,
-  readFixture,
   validationErrors,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 
 const test = mergeTests(roomControllerTest, roomTypeControllerTest);
 
@@ -447,7 +448,7 @@ test.describe("Rooms index create new room", () => {
       page,
       getRoomTypesApiMock,
     }) => {
-      getRoomTypesApiMock.json = readFixture("roomTypes.json");
+      getRoomTypesApiMock.json = readTestData("roomTypes.json");
       const invalidType = structuredClone(getRoomTypesApiMock.json.data[0]);
       invalidType.id = 999;
       invalidType.name = "Invalid Type";
@@ -494,7 +495,7 @@ test.describe("Rooms index create new room", () => {
         dialog.locator('[data-test="room-type-details"] > h3'),
       ).toContainText("Invalid Type");
       // The reloaded list has no invalid type anymore
-      getRoomTypesApiMock.json = readFixture("roomTypes.json");
+      getRoomTypesApiMock.json = readTestData("roomTypes.json");
       await dialog.getByTestId("dialog-save-button").click();
 
       // New error is shown, old error is gone
@@ -717,7 +718,7 @@ test.describe("Rooms index create new room", () => {
       await expect(page.getByTestId("room-card")).toHaveCount(3);
 
       getRoomTypesApiMock.respondWith({
-        json: readFixture("roomTypesWithSettings.json"),
+        json: readTestData("roomTypesWithSettings.json"),
         hold: true,
       });
 
@@ -767,7 +768,7 @@ test.describe("Rooms index create new room", () => {
 
       // Reload with valid room types
       getRoomTypesApiMock.respondWith({
-        json: readFixture("roomTypesWithSettings.json"),
+        json: readTestData("roomTypesWithSettings.json"),
       });
       await dialog.getByTestId("reload-room-types-button").click();
 

@@ -1,11 +1,12 @@
 import { test as base } from "../test.js";
-import { mockApiCollection, readFixture } from "../utils.js";
+import { mockApiCollection } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} RoomFileControllerFixtures
  * @property {string} roomFilesFixtureName
  * @property {any} roomFilesResponse
- * @property {import("../utils.js").ApiMock} getRoomFilesApiMock
+ * @property {import("../api.js").ApiMock} getRoomFilesApiMock
  */
 
 /**
@@ -22,7 +23,7 @@ import { mockApiCollection, readFixture } from "../utils.js";
 export const test = base.extend({
   roomFilesFixtureName: ["roomFiles.json", { option: true }],
   roomFilesResponse: async ({ roomFilesFixtureName }, use) => {
-    await use(readFixture(roomFilesFixtureName));
+    await use(readTestData(roomFilesFixtureName));
   },
   getRoomFilesApiMock: [
     async ({ page, roomFilesResponse }, use) => {

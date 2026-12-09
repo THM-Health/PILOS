@@ -1,7 +1,8 @@
 import { test as base, expect as baseExpect } from "@playwright/test";
 import { coverageFixture } from "./coverage.js";
 import { matchers } from "./matchers.js";
-import { mockApiRequest, readFixture } from "./utils.js";
+import { mockApiRequest } from "./api.js";
+import { readTestData } from "./testData.js";
 
 /**
  * @typedef {object} TestFixtures
@@ -11,11 +12,11 @@ import { mockApiRequest, readFixture } from "./utils.js";
  * @property {any} configResponse
  * @property {any} currentUserResponse
  * @property {void} mockApp
- * @property {import("./utils.js").ApiMock} getConfigApiMock
- * @property {import("./utils.js").ApiMock} getCurrentUserApiMock
- * @property {import("./utils.js").ApiMock|null} getLocaleEnApiMock
- * @property {import("./utils.js").ApiMock} postLocaleApiMock
- * @property {import("./utils.js").ApiMock} getLocaleDeApiMock
+ * @property {import("./api.js").ApiMock} getConfigApiMock
+ * @property {import("./api.js").ApiMock} getCurrentUserApiMock
+ * @property {import("./api.js").ApiMock|null} getLocaleEnApiMock
+ * @property {import("./api.js").ApiMock} postLocaleApiMock
+ * @property {import("./api.js").ApiMock} getLocaleDeApiMock
  */
 
 /** `expect` of Playwright with the matchers for mock handles, see `matchers.js`. */
@@ -34,7 +35,6 @@ export const expect = baseExpect.extend(matchers);
  * - `getConfigApiMock`, `getCurrentUserApiMock`, `getLocaleEnApiMock` (automatic): the mocks of the base requests of the
  *   app, a test changes their answer with `respondWith()`. `getLocaleEnApiMock` is `null` if `mockLocale` is `false`.
  * - `getLocaleDeApiMock` (automatic): the mock of the locale "de" (a copy of the English translations).
- * - `getLocaleDeApiMock` (automatic): the mock of the locale "de" (a copy of the English translations).
  * - `postLocaleApiMock`: the mock of the locale change (POST locale), registered when a test requests it.
  * - every other API request that is not mocked by the test is blocked and fails the test (no real backend).
  * - automatic final state check: no unexpected toasts, no uncaught page errors.
@@ -48,12 +48,12 @@ export const test = base.extend({
   authenticated: [false, { option: true }],
   mockLocale: [true, { option: true }],
   configResponse: async ({ baseURL }, use) => {
-    const configResponse = readFixture("config.json");
+    const configResponse = readTestData("config.json");
     configResponse.data.general.base_url = baseURL;
     await use(configResponse);
   },
   currentUserResponse: async ({}, use) => {
-    await use(readFixture("currentUser.json"));
+    await use(readTestData("currentUser.json"));
   },
 
   mockApp: [
@@ -153,49 +153,3 @@ export const test = base.extend({
     { auto: true },
   ],
 });
-
-/**
- * Check a toast that contains all given texts, then close it (open toasts fail the final state check).
- * @param {import("@playwright/test").Page} page
- * @param {string|string[]} text
- */
-export async function expectToastAndClose(page, text) {
-  let toast = page.locator(".p-toast-message");
-  for (const part of [].concat(text)) {
-    toast = toast.filter({ hasText: part });
-  }
-  await expect(toast).toBeVisible();
-  await toast.getByRole("button").click();
-  await expect(toast).toBeHidden();
-}
-
-/**
- * Fake `Notification` API. Returns a getter for what the app did with it.
- */
-export async function stubNotification(
-  page,
-  { permission, requestPermissionResult = permission },
-) {
-  await page.addInitScript(
-    ({ permission, requestPermissionResult }) => {
-      const state = { constructed: [], closed: 0, requestPermission: 0 };
-      window.__notification = state;
-      window.Notification = class {
-        static permission = permission;
-        static requestPermission = async () => {
-          state.requestPermission++;
-          return requestPermissionResult;
-        };
-        constructor(...args) {
-          state.constructed.push(args);
-        }
-        close() {
-          state.closed++;
-        }
-        addEventListener() {}
-      };
-    },
-    { permission, requestPermissionResult },
-  );
-  return () => page.evaluate(() => window.__notification);
-}

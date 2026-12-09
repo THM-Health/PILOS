@@ -1,10 +1,11 @@
 import { test as base } from "../test.js";
-import { mockApiCollection, readFixture } from "../utils.js";
+import { mockApiCollection } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} RecordingControllerFixtures
  * @property {any} roomRecordingsResponse
- * @property {import("../utils.js").ApiMock} getRoomRecordingsApiMock
+ * @property {import("../api.js").ApiMock} getRoomRecordingsApiMock
  */
 
 /**
@@ -18,7 +19,7 @@ import { mockApiCollection, readFixture } from "../utils.js";
  */
 export const test = base.extend({
   roomRecordingsResponse: async ({}, use) => {
-    await use(readFixture("roomRecordings.json"));
+    await use(readTestData("roomRecordings.json"));
   },
   getRoomRecordingsApiMock: [
     async ({ page, roomRecordingsResponse }, use) => {

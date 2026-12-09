@@ -3,7 +3,8 @@ import { test as userControllerTest } from "../support/fixtures/userController.j
 import { test as roleControllerTest } from "../support/fixtures/roleController.js";
 import { test as timezonesTest } from "../support/fixtures/timezones.js";
 import { test as sessionControllerTest } from "../support/fixtures/sessionController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   expectAdminBreadcrumbs,
   expectMultiselectOptions,
@@ -11,12 +12,12 @@ import {
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import {
   mockApiRequest,
   validationErrors,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
 
 const test = mergeTests(
   userControllerTest,

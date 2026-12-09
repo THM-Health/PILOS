@@ -4,17 +4,18 @@ import { test as participantNameCheckTest } from "../support/fixtures/participan
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
 import { test as postMessageToAppTest } from "../support/fixtures/postMessageToApp.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
-  expectActivePage,
   getRequestQuery,
-  readFixture,
   unauthorized,
   forbidden,
   errorResponse,
   serverError,
   modelNotFound,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 import {
   setValidRememberedParticipantName,
@@ -807,7 +808,7 @@ test.describe("Rooms view files", () => {
     await expect(page.getByTestId("room-file-item")).toHaveCount(1);
 
     // The second page is empty, the following request (first page) returns the files
-    const emptyPage = readFixture("roomFiles.json");
+    const emptyPage = readTestData("roomFiles.json");
     emptyPage.data = [];
     emptyPage.meta.current_page = 2;
     emptyPage.meta.from = null;
@@ -815,7 +816,7 @@ test.describe("Rooms view files", () => {
     emptyPage.meta.to = null;
     emptyPage.meta.total = 2;
     emptyPage.meta.total_no_filter = 2;
-    const firstPage = readFixture("roomFiles.json");
+    const firstPage = readTestData("roomFiles.json");
     firstPage.data = firstPage.data.slice(0, 2);
     firstPage.meta.per_page = 2;
     firstPage.meta.to = 2;

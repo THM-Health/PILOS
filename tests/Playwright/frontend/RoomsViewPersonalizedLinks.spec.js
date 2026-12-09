@@ -5,15 +5,16 @@ import { test as roomControllerTest } from "../support/fixtures/roomController.j
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
 import { test as roomMemberControllerTest } from "../support/fixtures/roomMemberController.js";
 import { test as roomPersonalizedLinkControllerTest } from "../support/fixtures/roomPersonalizedLinkController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
-  expectActivePage,
   getRequestQuery,
-  readFixture,
   serverError,
   forbidden,
   modelNotFound,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 import {
   checkRoomAuthErrorsLoadingTab,
@@ -443,7 +444,7 @@ test.describe("Rooms view personalized links", () => {
     );
 
     // The second page is empty, the following request (first page) returns the links
-    const emptyPage = readFixture("roomPersonalizedLinks.json");
+    const emptyPage = readTestData("roomPersonalizedLinks.json");
     emptyPage.data = [];
     Object.assign(emptyPage.meta, {
       current_page: 2,
@@ -453,7 +454,7 @@ test.describe("Rooms view personalized links", () => {
       total: 2,
       total_no_filter: 2,
     });
-    const firstPage = readFixture("roomPersonalizedLinks.json");
+    const firstPage = readTestData("roomPersonalizedLinks.json");
     firstPage.data = firstPage.data.slice(0, 2);
     Object.assign(firstPage.meta, {
       per_page: 2,

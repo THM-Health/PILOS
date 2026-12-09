@@ -1,10 +1,11 @@
 import { test as base } from "../test.js";
-import { mockApiRequest, readFixture } from "../utils.js";
+import { mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} SettingsControllerFixtures
  * @property {any} settingsResponse
- * @property {import("../utils.js").ApiMock} getSettingsApiMock
+ * @property {import("../api.js").ApiMock} getSettingsApiMock
  */
 
 /**
@@ -20,7 +21,7 @@ import { mockApiRequest, readFixture } from "../utils.js";
  */
 export const test = base.extend({
   settingsResponse: async ({}, use) => {
-    await use(readFixture("settings.json"));
+    await use(readTestData("settings.json"));
   },
   getSettingsApiMock: [
     async ({ page, settingsResponse }, use) => {

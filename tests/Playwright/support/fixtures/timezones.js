@@ -1,10 +1,11 @@
 import { test as base } from "../test.js";
-import { mockApiRequest, readFixture } from "../utils.js";
+import { mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} TimezonesFixtures
  * @property {any} timezonesResponse
- * @property {import("../utils.js").ApiMock} getTimezonesApiMock
+ * @property {import("../api.js").ApiMock} getTimezonesApiMock
  */
 
 /**
@@ -19,7 +20,7 @@ import { mockApiRequest, readFixture } from "../utils.js";
  */
 export const test = base.extend({
   timezonesResponse: async ({}, use) => {
-    const timezonesResponse = readFixture("timezones.json");
+    const timezonesResponse = readTestData("timezones.json");
     await use(timezonesResponse);
   },
   getTimezonesApiMock: [

@@ -1,18 +1,19 @@
 import { mergeTests } from "@playwright/test";
 import { test as roleControllerTest } from "../support/fixtures/roleController.js";
 import { test as permissionControllerTest } from "../support/fixtures/permissionController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import { expectAdminBreadcrumbs } from "../support/admin.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import {
   mockApiRequest,
-  readFixture,
   validationErrors,
   serverError,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 
 const test = mergeTests(roleControllerTest, permissionControllerTest);
 
@@ -306,7 +307,7 @@ test.describe("Admin roles new", () => {
         23, 22, 21, 29, 28, 27, 26, 25, 34, 33, 32, 31, 30,
       ];
 
-      const role = readFixture("superuserRole.json");
+      const role = readTestData("superuserRole.json");
       role.data.id = 40;
       role.data.name = "Standard role";
       role.data.superuser = false;

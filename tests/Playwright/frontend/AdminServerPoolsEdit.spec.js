@@ -1,22 +1,23 @@
 import { mergeTests } from "@playwright/test";
 import { test as serverPoolControllerTest } from "../support/fixtures/serverPoolController.js";
 import { test as serverControllerTest } from "../support/fixtures/serverController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import {
   expectAdminBreadcrumbs,
   expectMultiselectOptions,
 } from "../support/admin.js";
 import {
   mockApiRequest,
-  readFixture,
   validationErrors,
   serverError,
   modelNotFound,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 
 const test = mergeTests(serverPoolControllerTest, serverControllerTest);
 
@@ -322,7 +323,7 @@ test.describe("Admin server pools edit", () => {
 
     serverPoolResponse.data.name = "Server Pool 1";
     serverPoolResponse.data.description = "Server Pool 1 description";
-    serverPoolResponse.data.servers = readFixture("servers.json").data.filter(
+    serverPoolResponse.data.servers = readTestData("servers.json").data.filter(
       (server) => server.id !== 2,
     );
     const putServerPoolApiMock = await mockApiRequest(

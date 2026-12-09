@@ -1,17 +1,16 @@
 import { mergeTests } from "@playwright/test";
 import { test as meetingControllerTest } from "../support/fixtures/meetingController.js";
 import { test as roomControllerTest } from "../support/fixtures/roomController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 
-import {
-  expectActivePage,
-  getRequestQuery,
-  readFixture,
-} from "../support/utils.js";
+import { getRequestQuery } from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 const test = mergeTests(meetingControllerTest, roomControllerTest);
 
@@ -378,7 +377,7 @@ test.describe("Meetings index", () => {
     await expect(page.getByTestId("meeting-item")).toHaveCount(1);
 
     // Switch to next page but respond with no meetings on second page, then with both meetings on the first page
-    const emptyPage = readFixture("meetings.json");
+    const emptyPage = readTestData("meetings.json");
     emptyPage.data = [];
     Object.assign(emptyPage.meta, {
       current_page: 2,
@@ -388,7 +387,7 @@ test.describe("Meetings index", () => {
       total: 2,
       total_no_filter: 2,
     });
-    const firstPage = readFixture("meetings.json");
+    const firstPage = readTestData("meetings.json");
     firstPage.data = firstPage.data.slice(0, 2);
     Object.assign(firstPage.meta, {
       per_page: 2,

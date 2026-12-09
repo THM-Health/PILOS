@@ -1,19 +1,16 @@
 import { mergeTests } from "@playwright/test";
 import { test as serverPoolControllerTest } from "../support/fixtures/serverPoolController.js";
 import { test as serverControllerTest } from "../support/fixtures/serverController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import { expectAdminBreadcrumbs } from "../support/admin.js";
-import {
-  expectActivePage,
-  getRequestQuery,
-  readFixture,
-  serverError,
-  unauthorized,
-} from "../support/utils.js";
+import { getRequestQuery, serverError, unauthorized } from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 const test = mergeTests(serverPoolControllerTest, serverControllerTest);
 
@@ -266,7 +263,7 @@ test.describe("Admin server pools index", () => {
     await expect(page.getByTestId("server-pool-item")).toContainText("Test");
 
     // Switch to next page but respond with no server pools on second page
-    const emptyServerPools = readFixture("serverPools.json");
+    const emptyServerPools = readTestData("serverPools.json");
     emptyServerPools.data = [];
     Object.assign(emptyServerPools.meta, {
       current_page: 2,
@@ -286,7 +283,7 @@ test.describe("Admin server pools index", () => {
     expect(getRequestQuery(await secondPageRequest).page).toBe("2");
 
     getServerPoolsApiMock.respondWith({
-      json: readFixture("serverPools.json"),
+      json: readTestData("serverPools.json"),
     });
 
     // The second request resets the page

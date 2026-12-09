@@ -2,14 +2,15 @@ import { mergeTests } from "@playwright/test";
 import { test as settingsControllerTest } from "../support/fixtures/settingsController.js";
 import { test as timezonesTest } from "../support/fixtures/timezones.js";
 import { readFileSync } from "node:fs";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
-  getFileContentType,
   mockApiRequest,
   getRequestFormData,
   serverError,
   unauthorized,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { getFileContentType } from "../support/files.js";
 import {
   checkSettingsImageSelector,
   checkSettingsFileSelector,

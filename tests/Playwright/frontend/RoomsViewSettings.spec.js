@@ -5,7 +5,8 @@ import { test as roomFileControllerTest } from "../support/fixtures/roomFileCont
 import { test as roomTypeControllerTest } from "../support/fixtures/roomTypeController.js";
 import { test as userControllerTest } from "../support/fixtures/userController.js";
 import { test as roomStreamingControllerTest } from "../support/fixtures/roomStreamingController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 
 import {
   checkRoomAuthErrors,
@@ -13,11 +14,11 @@ import {
 } from "../support/room.js";
 import {
   mockApiRequest,
-  readFixture,
   serverError,
   modelNotFound,
   validationErrors,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 
 const test = mergeTests(
   roomControllerTest,
@@ -868,7 +869,7 @@ test.describe("Rooms view settings", () => {
 
   test.describe("change settings", () => {
     test.beforeEach(async ({ roomSettingsResponse }) => {
-      roomSettingsResponse.data.room_type = readFixture(
+      roomSettingsResponse.data.room_type = readTestData(
         "roomTypesWithSettings.json",
       ).data[0];
     });
@@ -1079,7 +1080,7 @@ test.describe("Rooms view settings", () => {
       await page.getByTestId("room-setting-default_role-button").nth(1).click();
       await page.getByTestId("room-setting-visibility-button").nth(0).click();
 
-      const savedSettings = readFixture("roomSettings.json");
+      const savedSettings = readTestData("roomSettings.json");
       Object.assign(savedSettings.data, {
         name: "Meeting Two",
         access_code: newAccessCode,
@@ -1101,7 +1102,7 @@ test.describe("Rooms view settings", () => {
         allow_membership: true,
         default_role: 2,
         visibility: 0,
-        room_type: readFixture("roomTypesWithSettings.json").data[0],
+        room_type: readTestData("roomTypesWithSettings.json").data[0],
       });
       const putRoomApiMock = await mockApiRequest(
         page,
@@ -1199,9 +1200,9 @@ test.describe("Rooms view settings", () => {
       await page.locator("#room-setting-name").fill("Meeting Two");
       await page.evaluate(() => window.scrollTo(0, 0));
 
-      const savedSettings = readFixture("roomSettings.json");
+      const savedSettings = readTestData("roomSettings.json");
       savedSettings.data.name = "Meeting Two";
-      savedSettings.data.room_type = readFixture(
+      savedSettings.data.room_type = readTestData(
         "roomTypesWithSettings.json",
       ).data[0];
       const putRoomApiMock = await mockApiRequest(
@@ -1299,7 +1300,7 @@ test.describe("Rooms view settings", () => {
         await page.locator("#room-setting-allow_guests").click();
         await page.locator("#room-setting-short_description").clear();
 
-        const savedSettings = readFixture("roomSettings.json");
+        const savedSettings = readTestData("roomSettings.json");
         Object.assign(savedSettings.data, {
           name: "Meeting Three",
           expert_mode: false,
@@ -1307,7 +1308,7 @@ test.describe("Rooms view settings", () => {
           access_code: null,
           allow_guests: true,
           short_description: null,
-          room_type: readFixture("roomTypesWithSettings.json").data[0],
+          room_type: readTestData("roomTypesWithSettings.json").data[0],
         });
         const putRoomApiMock = await mockApiRequest(
           page,
@@ -1362,7 +1363,7 @@ test.describe("Rooms view settings", () => {
       roomSettingsResponse,
     }) => {
       roomSettingsResponse.data.room_type =
-        readFixture("roomSettings.json").data.room_type;
+        readTestData("roomSettings.json").data.room_type;
       roomSettingsResponse.data.access_code = "012abc";
 
       await page.goto("/rooms/abc-def-123#tab=settings");
@@ -1376,7 +1377,7 @@ test.describe("Rooms view settings", () => {
 
       await page.locator("#room-setting-name").fill("Meeting Two");
 
-      const savedSettings = readFixture("roomSettings.json");
+      const savedSettings = readTestData("roomSettings.json");
       savedSettings.data.name = "Meeting Two";
       savedSettings.data.access_code = "012abc";
       const putRoomApiMock = await mockApiRequest(
@@ -1426,7 +1427,7 @@ test.describe("Rooms view settings", () => {
 
   test.describe("change settings errors", () => {
     test.beforeEach(async ({ page, roomSettingsResponse }) => {
-      roomSettingsResponse.data.room_type = readFixture(
+      roomSettingsResponse.data.room_type = readTestData(
         "roomTypesWithSettings.json",
       ).data[0];
       roomSettingsResponse.data.room_type.has_access_code_enforced = true;
@@ -1616,9 +1617,9 @@ test.describe("Rooms view settings", () => {
       await page.getByTestId("generate-access-code-button").click();
 
       // Save settings without error
-      const savedSettings = readFixture("roomSettings.json");
+      const savedSettings = readTestData("roomSettings.json");
       savedSettings.data.welcome = "";
-      savedSettings.data.room_type = readFixture(
+      savedSettings.data.room_type = readTestData(
         "roomTypesWithSettings.json",
       ).data[0];
       savedSettings.data.room_type.has_access_code_enforced = true;

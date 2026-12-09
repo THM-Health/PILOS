@@ -1,5 +1,6 @@
 import { test as base } from "../test.js";
-import { mockApiRequest, readFixture } from "../utils.js";
+import { mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 import { checkPermissionGroup } from "../admin.js";
 
 // Permissions in the order of the permission list of the role pages
@@ -25,7 +26,7 @@ const permissionNames = [
 /**
  * @typedef {object} PermissionControllerFixtures
  * @property {any} permissionsResponse
- * @property {import("../utils.js").ApiMock} getPermissionsApiMock
+ * @property {import("../api.js").ApiMock} getPermissionsApiMock
  * @property {(explicit: string[], options?: { restrictions?: string[] }) => Promise<void>} expectPermissions
  */
 
@@ -42,7 +43,7 @@ const permissionNames = [
  */
 export const test = base.extend({
   permissionsResponse: async ({}, use) => {
-    const permissionsResponse = readFixture("permissions.json");
+    const permissionsResponse = readTestData("permissions.json");
     await use(permissionsResponse);
   },
   getPermissionsApiMock: [

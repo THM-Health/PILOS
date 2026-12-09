@@ -1,10 +1,11 @@
-import { expect, expectToastAndClose } from "./test.js";
-import { mockApiRequest } from "./utils.js";
+import { expect } from "./test.js";
+import { expectToastAndClose } from "./assertions.js";
+import { mockApiRequest } from "./api.js";
 
 /**
  * Check that a user who was never logged in is redirected to the login page (without a toast) when visiting the page.
- * The opposite of `test.use({ authenticated: true })`. A session that ends with a 401 is checked with
- * `expectLoginRedirect` instead.
+ * Use this helper to test visiting a page without an authenticated user. For a redirect caused by a 401 response,
+ * use expectLoginRedirect instead.
  * @param {import("@playwright/test").Page} page
  * @param {string} path
  */

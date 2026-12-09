@@ -1,13 +1,14 @@
 import { test as base } from "../test.js";
-import { mockApiList, mockApiRequest, readFixture } from "../utils.js";
+import { mockApiList, mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 import { AdminServersForm } from "../ui/AdminServersForm.js";
 
 /**
  * @typedef {object} ServerControllerFixtures
  * @property {any} serverResponse
- * @property {import("../utils.js").ApiMock} getServerApiMock
+ * @property {import("../api.js").ApiMock} getServerApiMock
  * @property {any} serversResponse
- * @property {import("../utils.js").ApiListMock} getServersApiMock
+ * @property {import("../api.js").ApiListMock} getServersApiMock
  * @property {import("../ui/AdminServersForm.js").AdminServersForm} serverForm
  */
 
@@ -26,7 +27,7 @@ import { AdminServersForm } from "../ui/AdminServersForm.js";
  */
 export const test = base.extend({
   serverResponse: async ({}, use) => {
-    const serverResponse = readFixture("server.json");
+    const serverResponse = readTestData("server.json");
     await use(serverResponse);
   },
   getServerApiMock: [
@@ -41,7 +42,7 @@ export const test = base.extend({
   ],
 
   serversResponse: async ({}, use) => {
-    await use(readFixture("servers.json"));
+    await use(readTestData("servers.json"));
   },
   getServersApiMock: [
     async ({ page, serversResponse }, use) => {

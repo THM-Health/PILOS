@@ -1,7 +1,8 @@
 import { mergeTests } from "@playwright/test";
 import { test as roleControllerTest } from "../support/fixtures/roleController.js";
 import { test as permissionControllerTest } from "../support/fixtures/permissionController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   checkPermissionGroup,
   expectAdminBreadcrumbs,
@@ -9,8 +10,8 @@ import {
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
-import { serverError, modelNotFound } from "../support/utils.js";
+} from "../support/authRedirects.js";
+import { serverError, modelNotFound } from "../support/api.js";
 
 const test = mergeTests(roleControllerTest, permissionControllerTest);
 

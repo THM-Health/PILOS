@@ -1,5 +1,7 @@
-import { expect, expectToastAndClose } from "./test.js";
-import { forbidden, getRequestQuery, readFixture } from "./utils.js";
+import { expect } from "./test.js";
+import { expectToastAndClose } from "./assertions.js";
+import { forbidden, getRequestQuery } from "./api.js";
+import { readTestData } from "./testData.js";
 
 /**
  * Select a filter dropdown option by index.
@@ -75,7 +77,7 @@ export function expectNoAuthToken(request) {
  * @param {(room: any) => void} [mutate]
  */
 function roomFixtureResponse(mutate = () => {}) {
-  const room = readFixture("room.json");
+  const room = readTestData("room.json");
   mutate(room);
   return { json: room };
 }
@@ -83,7 +85,7 @@ function roomFixtureResponse(mutate = () => {}) {
 /**
  * Enter the guest name in the room access overlay and login as guest
  * @param {import("@playwright/test").Page} page
- * @param {import("./utils.js").ApiMock} postParticipantNameCheckApiMock
+ * @param {import("./api.js").ApiMock} postParticipantNameCheckApiMock
  */
 async function loginAsGuest(page, postParticipantNameCheckApiMock) {
   await expect(page.getByTestId("room-access-overlay")).toBeVisible();
@@ -214,10 +216,10 @@ export async function checkCompareRoomSettingField(
 
 /**
  * @typedef {object} RoomAuthErrorMocks The handles the room auth error checks change.
- * @property {import("./utils.js").ApiMock} getRoomApiMock
- * @property {import("./utils.js").ApiMock} getRoomFilesApiMock
- * @property {import("./utils.js").ApiMock} postParticipantNameCheckApiMock
- * @property {import("./utils.js").ApiMock} requestApiMock The request that is checked: a fixture handle, or a mock of
+ * @property {import("./api.js").ApiMock} getRoomApiMock
+ * @property {import("./api.js").ApiMock} getRoomFilesApiMock
+ * @property {import("./api.js").ApiMock} postParticipantNameCheckApiMock
+ * @property {import("./api.js").ApiMock} requestApiMock The request that is checked: a fixture handle, or a mock of
  *   `mockApiRequest` for endpoints without a fixture.
  */
 
@@ -369,7 +371,7 @@ export async function checkRoomAuthErrorsLoadingTab(
  * Check that the auth errors for room actions are handled correctly for the given request actions.
  * @param {import("@playwright/test").Page} page
  * @param {RoomAuthErrorMocks & {
- *   getRoomRecordingsApiMock?: import("./utils.js").ApiMock,
+ *   getRoomRecordingsApiMock?: import("./api.js").ApiMock,
  *   roomTabName: string,
  *   triggerRequestActions: (page: import("@playwright/test").Page) => Promise<void>,
  * }} options `getRoomRecordingsApiMock` is needed for the recordings tab

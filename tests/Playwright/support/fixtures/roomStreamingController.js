@@ -1,12 +1,13 @@
 import { test as base } from "../test.js";
-import { mockApiRequest, readFixture } from "../utils.js";
+import { mockApiRequest } from "../api.js";
+import { readTestData } from "../testData.js";
 
 /**
  * @typedef {object} RoomStreamingControllerFixtures
  * @property {any} roomStreamingStatusResponse
- * @property {import("../utils.js").ApiMock} getRoomStreamingStatusApiMock
+ * @property {import("../api.js").ApiMock} getRoomStreamingStatusApiMock
  * @property {any} roomStreamingConfigResponse
- * @property {import("../utils.js").ApiMock} getRoomStreamingConfigApiMock
+ * @property {import("../api.js").ApiMock} getRoomStreamingConfigApiMock
  */
 
 /**
@@ -20,7 +21,9 @@ import { mockApiRequest, readFixture } from "../utils.js";
  */
 export const test = base.extend({
   roomStreamingStatusResponse: async ({}, use) => {
-    const roomStreamingStatusResponse = readFixture("roomStreamingStatus.json");
+    const roomStreamingStatusResponse = readTestData(
+      "roomStreamingStatus.json",
+    );
     await use(roomStreamingStatusResponse);
   },
   getRoomStreamingStatusApiMock: [
@@ -37,7 +40,9 @@ export const test = base.extend({
     { auto: true },
   ],
   roomStreamingConfigResponse: async ({}, use) => {
-    const roomStreamingConfigResponse = readFixture("roomStreamingConfig.json");
+    const roomStreamingConfigResponse = readTestData(
+      "roomStreamingConfig.json",
+    );
     await use(roomStreamingConfigResponse);
   },
   getRoomStreamingConfigApiMock: [

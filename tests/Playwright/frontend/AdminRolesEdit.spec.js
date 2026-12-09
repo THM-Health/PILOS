@@ -1,14 +1,15 @@
 import { mergeTests } from "@playwright/test";
 import { test as roleControllerTest } from "../support/fixtures/roleController.js";
 import { test as permissionControllerTest } from "../support/fixtures/permissionController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   mockApiRequest,
-  readFixture,
   validationErrors,
   serverError,
   modelNotFound,
-} from "../support/utils.js";
+} from "../support/api.js";
+import { readTestData } from "../support/testData.js";
 import {
   checkPermissionGroup,
   expectAdminBreadcrumbs,
@@ -16,7 +17,7 @@ import {
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 
 const test = mergeTests(roleControllerTest, permissionControllerTest);
 
@@ -1724,7 +1725,7 @@ test.describe("Admin roles edit", () => {
         const dialog = page.getByTestId("stale-role-dialog");
         await expect(dialog).toHaveCount(0);
 
-        const role = readFixture("role.json");
+        const role = readTestData("role.json");
         role.data.name = "Standard role";
         role.data.room_limit = -1;
         await mockApiRequest(page, "PUT", "roles/2", {
@@ -1800,7 +1801,7 @@ test.describe("Admin roles edit", () => {
         await expect(dialog).toHaveCount(0);
 
         // First stale error, reload to get the new data
-        const reloadedRole = readFixture("role.json");
+        const reloadedRole = readTestData("role.json");
         reloadedRole.data.name = "Standard role";
         reloadedRole.data.room_limit = -1;
         const putRoleApiMock = await mockApiRequest(page, "PUT", "roles/2", {
@@ -1816,7 +1817,7 @@ test.describe("Admin roles edit", () => {
         });
 
         await test.step("shows the second stale role dialog", async () => {
-          const newerRole = readFixture("superuserRole.json");
+          const newerRole = readTestData("superuserRole.json");
           newerRole.data.name = "Standard role 2";
           newerRole.data.room_limit = -1;
           newerRole.data.superuser = false;
@@ -2107,7 +2108,7 @@ test.describe("Admin roles edit", () => {
         getRoleApiMock,
       }) => {
         getRoleApiMock.respondWith({
-          json: readFixture("superuserRole.json"),
+          json: readTestData("superuserRole.json"),
         });
 
         await page.goto("/admin/roles/2/edit");

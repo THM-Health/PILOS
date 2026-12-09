@@ -1,13 +1,13 @@
 import { test as base } from "../test.js";
-import { mockApiRequest } from "../utils.js";
+import { mockApiRequest } from "../api.js";
 
 /**
  * @typedef {object} AuthGeneralFixtures
- * @property {import("../utils.js").ApiMock} getCsrfCookieApiMock
- * @property {import("../utils.js").ApiMock} postPasswordEmailApiMock
- * @property {import("../utils.js").ApiMock} postPasswordResetApiMock
- * @property {import("../utils.js").ApiMock} postEmailVerifyApiMock
- * @property {import("../utils.js").ApiMock} postLogoutApiMock
+ * @property {import("../api.js").ApiMock} getCsrfCookieApiMock
+ * @property {import("../api.js").ApiMock} postPasswordEmailApiMock
+ * @property {import("../api.js").ApiMock} postPasswordResetApiMock
+ * @property {import("../api.js").ApiMock} postEmailVerifyApiMock
+ * @property {import("../api.js").ApiMock} postLogoutApiMock
  */
 
 /**

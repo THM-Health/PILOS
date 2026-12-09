@@ -1,13 +1,14 @@
 import { mergeTests } from "@playwright/test";
 import { test as settingsControllerTest } from "../support/fixtures/settingsController.js";
 import { test as timezonesTest } from "../support/fixtures/timezones.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import { expectAdminBreadcrumbs } from "../support/admin.js";
-import { serverError } from "../support/utils.js";
+import { serverError } from "../support/api.js";
 
 const test = mergeTests(settingsControllerTest, timezonesTest);
 

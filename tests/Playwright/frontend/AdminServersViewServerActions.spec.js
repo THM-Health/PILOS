@@ -1,11 +1,8 @@
 import { test } from "../support/fixtures/serverController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
-import { expectLoginRedirect } from "../support/general.js";
-import {
-  mockApiRequest,
-  serverError,
-  modelNotFound,
-} from "../support/utils.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
+import { expectLoginRedirect } from "../support/authRedirects.js";
+import { mockApiRequest, serverError, modelNotFound } from "../support/api.js";
 
 test.describe("Admin servers view server actions", () => {
   test.use({ authenticated: true });

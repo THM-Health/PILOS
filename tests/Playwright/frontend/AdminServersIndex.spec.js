@@ -1,16 +1,14 @@
 import { test } from "../support/fixtures/serverController.js";
-import { expect, expectToastAndClose } from "../support/test.js";
+import { expect } from "../support/test.js";
+import { expectToastAndClose } from "../support/assertions.js";
 import {
   testVisitAsUnauthenticated,
   expectLoginRedirect,
-} from "../support/general.js";
+} from "../support/authRedirects.js";
 import { expectAdminBreadcrumbs } from "../support/admin.js";
-import {
-  expectActivePage,
-  getRequestQuery,
-  readFixture,
-  serverError,
-} from "../support/utils.js";
+import { getRequestQuery, serverError } from "../support/api.js";
+import { readTestData } from "../support/testData.js";
+import { expectActivePage } from "../support/assertions.js";
 
 test.describe("Admin servers index", () => {
   test.use({ authenticated: true });
@@ -391,7 +389,7 @@ test.describe("Admin servers index", () => {
     await expect(page.getByTestId("server-item")).toContainText("Server 01");
 
     // Switch to next page but respond with no servers on second page
-    const emptyServers = readFixture("servers.json");
+    const emptyServers = readTestData("servers.json");
     emptyServers.data = [];
     Object.assign(emptyServers.meta, {
       current_page: 2,
@@ -409,7 +407,7 @@ test.describe("Admin servers index", () => {
     // The page is still the same on the first request
     expect(getRequestQuery(await secondPageRequest).page).toBe("2");
 
-    const twoServers = readFixture("servers.json");
+    const twoServers = readTestData("servers.json");
     twoServers.data = twoServers.data.slice(0, 2);
     Object.assign(twoServers.meta, {
       per_page: 2,
