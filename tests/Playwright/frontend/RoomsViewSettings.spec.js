@@ -457,6 +457,27 @@ test.describe("Rooms view settings", () => {
         );
       });
     });
+
+    test("hides video recording settings when recording is disabled", async ({
+      page,
+      configResponse,
+    }) => {
+      configResponse.data.recording.enabled = false;
+
+      await page.goto("/rooms/abc-def-123#tab=settings");
+
+      await expect(
+        page.getByText("rooms.settings.recordings.title"),
+      ).toBeVisible();
+
+      await expect(
+        page.getByTestId("room-setting-record_attendance"),
+      ).toBeVisible();
+      await expect(page.getByTestId("room-setting-record")).toHaveCount(0);
+      await expect(
+        page.getByTestId("room-setting-auto_start_recording"),
+      ).toHaveCount(0);
+    });
   });
 
   test.describe("load settings errors", () => {

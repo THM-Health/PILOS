@@ -4,6 +4,7 @@ import {
   validationErrors,
   serverError,
   modelNotFound,
+  expectImageToMatchScreenshot,
 } from "../support/utils.js";
 import { mergeTests } from "@playwright/test";
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
@@ -1186,6 +1187,62 @@ test.describe("Rooms view meetings", () => {
         "rooms.start",
       );
       await expect(page.getByTestId("room-join-button")).toHaveCount(0);
+    });
+
+    test("join by phone", async ({ page, roomResponse }) => {
+      roomResponse.data.last_meeting = {
+        start: "2023-08-21T08:18:28.000000Z",
+        end: null,
+        dial_in: {
+          number: "+49 123 456789",
+          pin: "01234",
+        },
+      };
+
+      await page.goto("/rooms/abc-def-123");
+
+      const joinByPhoneButton = page.getByTestId("room-join-by-phone-button");
+      await expect(joinByPhoneButton).toBeVisible();
+      await expect(joinByPhoneButton).toHaveText("rooms.phone.join_by_phone");
+      await joinByPhoneButton.click();
+
+      await expect(
+        page.getByTestId("room-join-by-phone-overlay"),
+      ).toBeVisible();
+
+      await expect(page.locator("#phone-number")).toHaveValue("+49 123 456789");
+      await expect(page.locator("#phone-pin")).toHaveValue("01234");
+
+      const joinByPhoneCallButton = page.getByTestId(
+        "join-by-phone-call-button",
+      );
+      await expect(joinByPhoneCallButton).toBeVisible();
+      await expect(joinByPhoneCallButton).toHaveText("rooms.phone.call");
+      await expect(joinByPhoneCallButton).toHaveAttribute(
+        "href",
+        "tel:+49123456789,01234#",
+      );
+
+      const qrCodeField = page.getByTestId("join-by-phone-qr-code");
+      await expect(qrCodeField).toBeVisible();
+      await expect(qrCodeField).toHaveAttribute("src");
+      await expectImageToMatchScreenshot(qrCodeField, "dial-in-qr-code.png");
+    });
+
+    test("join by phone hidden if no dial-in info is available", async ({
+      page,
+      roomResponse,
+    }) => {
+      roomResponse.data.last_meeting = {
+        start: "2023-08-21T08:18:28.000000Z",
+        end: null,
+        dial_in: null,
+      };
+
+      await page.goto("/rooms/abc-def-123");
+      await expect(page.getByTestId("room-join-by-phone-button")).toHaveCount(
+        0,
+      );
     });
   });
 

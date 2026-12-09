@@ -765,6 +765,51 @@ test.describe("Admin room types edit", () => {
         });
       });
     });
+
+    test("hides recording settings when recordings are disabled and preserves their values on save", async ({
+      page,
+      roomTypeResponse,
+      configResponse,
+    }) => {
+      roomTypeResponse.data.record_default = true;
+      roomTypeResponse.data.record_enforced = true;
+      roomTypeResponse.data.auto_start_recording_default = true;
+      roomTypeResponse.data.auto_start_recording_enforced = true;
+
+      configResponse.data.recording.enabled = false;
+
+      await page.goto("/admin/room_types/3/edit");
+      await expect(page.locator("#room-type-name")).toHaveValue("Exam");
+
+      // Check that recording settings are hidden
+      await expect(page.getByTestId("record-attendance-field")).toBeVisible();
+      await expect(page.getByTestId("record-field")).toHaveCount(0);
+      await expect(page.getByTestId("auto-start-recording-field")).toHaveCount(
+        0,
+      );
+
+      const putRoomTypeApiMock = await mockApiRequest(
+        page,
+        "PUT",
+        "roomTypes/3",
+        {
+          status: 201,
+          json: roomTypeResponse,
+          hold: true,
+        },
+      );
+
+      // Check that the hidden recording settings are still sent unchanged
+      await page.getByTestId("room-types-save-button").click();
+
+      await expect(putRoomTypeApiMock).toHaveReceivedRequest({
+        json: {
+          ...roomTypeResponse.data,
+          server_pool: roomTypeResponse.data.server_pool.id,
+          roles: roomTypeResponse.data.roles.map((role) => role.id),
+        },
+      });
+    });
   });
 
   test.describe("roles with restriction", () => {

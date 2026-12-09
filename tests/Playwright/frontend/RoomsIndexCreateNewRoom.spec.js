@@ -111,8 +111,11 @@ test.describe("Rooms index create new room", () => {
     });
   });
 
-  test.describe("room type details", () => {
-    test.beforeEach(async ({ page, getRoomTypesApiMock }) => {
+  test.describe("room type details and default settings", () => {
+    test("shows selected room type details and expands its default settings", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
       getRoomTypesApiMock.respondWithSettings();
       await page.goto("/rooms");
       await expect(page.getByTestId("room-card")).toHaveCount(3);
@@ -122,11 +125,7 @@ test.describe("Rooms index create new room", () => {
         .getByTestId("room-type-select-option")
         .nth(1)
         .click();
-    });
 
-    test("shows selected room type details and expands its default settings", async ({
-      page,
-    }) => {
       await test.step("show details of the selected room type", async () => {
         const details = page.getByTestId("room-type-details");
         await expect(details).toBeVisible();
@@ -292,6 +291,32 @@ test.describe("Rooms index create new room", () => {
           ).toBeVisible();
         }
       });
+    });
+
+    test("hides recording settings in room type details when recordings are disabled", async ({
+      page,
+      configResponse,
+      getRoomTypesApiMock,
+    }) => {
+      configResponse.data.recording.enabled = false;
+      getRoomTypesApiMock.respondWithSettings();
+
+      await page.goto("/rooms");
+      await expect(page.getByTestId("room-card")).toHaveCount(3);
+      await page.getByTestId("room-create-button").click();
+      const dialog = page.getByTestId("room-create-dialog");
+      await dialog.getByTestId("room-type-select-option").nth(1).click();
+      await expect(dialog.getByTestId("room-type-details")).toBeVisible();
+
+      await page.getByTestId("show-default-settings-button").click();
+
+      await expect(
+        page.getByTestId("room-type-record_attendance-setting"),
+      ).toBeVisible();
+      await expect(page.getByTestId("room-type-record-setting")).toHaveCount(0);
+      await expect(
+        page.getByTestId("room-type-auto_start_recording-setting"),
+      ).toHaveCount(0);
     });
   });
 

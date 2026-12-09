@@ -203,6 +203,107 @@ test.describe("Room View general", () => {
     }
   });
 
+  test.describe("keyboard navigation", () => {
+    test("supports keyboard navigation between room tabs", async ({ page }) => {
+      await page.goto("/rooms/abc-def-123");
+
+      await expect(page.locator("#tab-description")).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await page.locator("#tab-description").focus();
+
+      await test.step("wraps from the first tab to the last tab and back", async () => {
+        await page.keyboard.press("ArrowLeft");
+        await expect(page.locator("#tab-settings")).toBeFocused();
+        await expect(page.locator("#tab-settings")).toHaveAttribute(
+          "aria-selected",
+          "false",
+        );
+
+        await page.keyboard.press("ArrowRight");
+        await expect(page.locator("#tab-description")).toBeFocused();
+        await expect(page.locator("#tab-description")).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+      });
+
+      await test.step("moves focus across multiple tabs without activating them", async () => {
+        await page.keyboard.press("ArrowRight");
+
+        await expect(page.locator("#tab-members")).toBeFocused();
+        await expect(page.locator("#tab-members")).toHaveAttribute(
+          "aria-selected",
+          "false",
+        );
+
+        await page.keyboard.press("ArrowRight");
+        await expect(page.locator("#tab-tokens")).toBeFocused();
+        await expect(page.locator("#tab-tokens")).toHaveAttribute(
+          "aria-selected",
+          "false",
+        );
+
+        await page.keyboard.press("ArrowRight");
+        await expect(page.locator("#tab-files")).toBeFocused();
+        await expect(page.locator("#tab-files")).toHaveAttribute(
+          "aria-selected",
+          "false",
+        );
+      });
+
+      await test.step("activates the focused tab when pressing Enter", async () => {
+        await page.keyboard.press("Enter");
+
+        await expect(page.locator("#tab-files")).toBeFocused();
+        await expect(page.locator("#tab-files")).toHaveAttribute(
+          "aria-selected",
+          "true",
+        );
+
+        await expect(page.locator("#panel-files")).toBeVisible();
+        await expect(page).toHaveURL((url) => url.href.includes("#tab=files"));
+      });
+    });
+
+    test("supports keyboard navigation relative to the selected tab through the URL hash", async ({
+      page,
+    }) => {
+      await page.goto("/rooms/abc-def-123#tab=files");
+
+      await expect(page.locator("#tab-files")).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+      await page.locator("#tab-files").focus();
+
+      await page.keyboard.press("ArrowLeft");
+      await expect(page.locator("#tab-tokens")).toBeFocused();
+
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator("#tab-files")).toBeFocused();
+    });
+
+    test("supports keyboard navigation relative to the selected tab with the mouse", async ({
+      page,
+    }) => {
+      await page.goto("/rooms/abc-def-123");
+      await page.locator("#tab-files").click();
+
+      await expect(page.locator("#tab-files")).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+
+      await page.keyboard.press("ArrowRight");
+      await expect(page.locator("#tab-recordings")).toBeFocused();
+
+      await page.keyboard.press("ArrowLeft");
+      await expect(page.locator("#tab-files")).toBeFocused();
+    });
+  });
+
   test("room view with invalid tab hash", async ({ page, roomResponse }) => {
     roomResponse.data.short_description = "Room short description";
     roomResponse.data.allow_membership = true;
@@ -305,6 +406,25 @@ test.describe("Room View general", () => {
       await dialog.getByTestId("dialog-close-button").click();
       await expect(dialog).toBeHidden();
     });
+  });
+
+  test("hides the recordings tab when recordings are disabled", async ({
+    page,
+    configResponse,
+  }) => {
+    configResponse.data.recording.enabled = false;
+
+    await page.goto("/rooms/abc-def-123#tab=recordings");
+
+    await expect(page.locator("#tab-recordings")).toHaveCount(0);
+    await expect(
+      page.getByText("rooms.description.title").first(),
+    ).toBeVisible();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.href.includes("/rooms/abc-def-123") &&
+        !url.href.includes("tab=recordings"),
+    );
   });
 
   test.describe("share room", () => {
