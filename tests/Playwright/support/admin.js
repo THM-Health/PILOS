@@ -271,7 +271,7 @@ export async function checkSettingsFileSelector(
   const cancelButton = root.getByTestId("settings-file-cancel-button");
   const deleteButton = root.getByTestId("settings-file-delete-button");
   const undoDeleteButton = root.getByTestId("settings-file-undo-delete-button");
-  const viewButton = root.getByTestId("settings-file-view-button");
+  const viewButton = root.getByTestId("settings-file-download-button");
   const fileInput = root.getByTestId("file-input-input");
   const fileButton = root.getByTestId("file-input-button");
 
@@ -286,7 +286,7 @@ export async function checkSettingsFileSelector(
 
     if (originalHref !== "") {
       await expect(viewButton).toBeVisible();
-      await expect(viewButton).toContainText("app.view");
+      await expect(viewButton).toContainText("app.download");
       await expect(viewButton).toHaveAttribute("href", originalHref);
     } else {
       await expect(viewButton).toHaveCount(0);
@@ -348,11 +348,11 @@ export async function checkSettingsImageSelectorOnlyView(root, src) {
  * @returns {Promise<void>}
  */
 export async function checkSettingsFileSelectorOnlyView(root, href) {
-  const viewButton = root.getByTestId("settings-file-view-button");
+  const viewButton = root.getByTestId("settings-file-download-button");
 
   if (href !== "") {
     await expect(viewButton).toBeVisible();
-    await expect(viewButton).toContainText("app.view");
+    await expect(viewButton).toContainText("app.download");
     await expect(viewButton).toHaveAttribute("href", href);
   }
 

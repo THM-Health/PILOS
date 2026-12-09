@@ -1177,9 +1177,9 @@ test.describe("Admin settings with edit permission", () => {
       await expect(
         field.getByTestId("settings-file-delete-button"),
       ).toBeVisible();
-      const viewButton = field.getByTestId("settings-file-view-button");
+      const viewButton = field.getByTestId("settings-file-download-button");
       await expect(viewButton).toBeVisible();
-      await expect(viewButton).toContainText("app.view");
+      await expect(viewButton).toContainText("app.download");
       await expect(viewButton).toHaveAttribute(
         "href",
         "/storage/styles/theme_custom_css.css",
@@ -1228,9 +1228,9 @@ test.describe("Admin settings with edit permission", () => {
       await expect(
         field.getByTestId("settings-file-delete-button"),
       ).toHaveCount(0);
-      await expect(field.getByTestId("settings-file-view-button")).toHaveCount(
-        0,
-      );
+      await expect(
+        field.getByTestId("settings-file-download-button"),
+      ).toHaveCount(0);
     });
   });
 
@@ -3012,9 +3012,9 @@ test.describe("Admin settings with edit permission", () => {
         await expect(
           field.getByTestId("settings-file-delete-button"),
         ).toBeVisible();
-        const viewButton = field.getByTestId("settings-file-view-button");
+        const viewButton = field.getByTestId("settings-file-download-button");
         await expect(viewButton).toBeVisible();
-        await expect(viewButton).toContainText("app.view");
+        await expect(viewButton).toContainText("app.download");
         await expect(viewButton).toHaveAttribute("href", href);
       }
     });
@@ -3072,7 +3072,7 @@ test.describe("Admin settings with edit permission", () => {
         const undoButton = field.getByTestId(
           "settings-file-undo-delete-button",
         );
-        const viewButton = field.getByTestId("settings-file-view-button");
+        const viewButton = field.getByTestId("settings-file-download-button");
 
         await deleteButton.click();
         await expect(undoButton).toBeVisible();
@@ -3086,7 +3086,7 @@ test.describe("Admin settings with edit permission", () => {
           "app.browse",
         );
         await expect(viewButton).toBeVisible();
-        await expect(viewButton).toContainText("app.view");
+        await expect(viewButton).toContainText("app.download");
         await expect(viewButton).toHaveAttribute("href", href);
         await expect(deleteButton).toBeVisible();
 
@@ -3168,7 +3168,7 @@ test.describe("Admin settings with edit permission", () => {
           field.getByTestId("settings-file-delete-button"),
         ).toHaveCount(0);
         await expect(
-          field.getByTestId("settings-file-view-button"),
+          field.getByTestId("settings-file-download-button"),
         ).toHaveCount(0);
         await expect(
           field.getByTestId("settings-file-undo-delete-button"),

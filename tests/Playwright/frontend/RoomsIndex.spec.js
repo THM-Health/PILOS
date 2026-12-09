@@ -1655,7 +1655,7 @@ test.describe("Rooms index", () => {
         "aria-label",
         'rooms.favorites.add_for_{"room":"Meeting Two"}',
       );
-      await reopenedDialog.getByTestId("dialog-cancel-button").click();
+      await reopenedDialog.getByTestId("dialog-header-close-button").click();
       await expect(page.getByTestId("room-info-dialog")).toHaveCount(0);
     });
 

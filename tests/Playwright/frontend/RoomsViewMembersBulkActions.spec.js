@@ -679,6 +679,9 @@ test.describe("Rooms view members bulk actions", () => {
       await expect(dialog.getByTestId("dialog-continue-button")).toHaveText(
         "rooms.members.modals.add.add",
       );
+      await expect(dialog.getByTestId("dialog-cancel-button")).toHaveText(
+        "app.cancel",
+      );
       await expect(dialog.locator("#user-emails")).toHaveValue("");
       await expect(dialog.locator("#user-emails")).toHaveAttribute(
         "placeholder",
@@ -735,6 +738,7 @@ test.describe("Rooms view members bulk actions", () => {
       await expect(dialog.locator("#moderator-role")).toBeDisabled();
       await expect(dialog.locator("#co_owner-role")).toBeDisabled();
       await expect(dialog.getByTestId("dialog-continue-button")).toBeDisabled();
+      await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(dialog.locator("#user-emails")).toBeDisabled();
 
       postRoomMemberBulkApiMock.release();
@@ -772,7 +776,7 @@ test.describe("Rooms view members bulk actions", () => {
       await expect(page.getByTestId("room-member-item")).toHaveCount(2);
     });
 
-    test("keeps the selected role and clears the emails when the dialog is opened again", async ({
+    test("clears the selected role and emails when the dialog is opened again", async ({
       page,
     }) => {
       await page.getByTestId("room-members-add-button").click();
@@ -798,7 +802,7 @@ test.describe("Rooms view members bulk actions", () => {
       await page.locator("#overlay_menu_1").click();
       await expect(dialog).toBeVisible();
       await expect(dialog.locator("#user-emails")).toHaveValue("");
-      await expect(dialog.locator("#moderator-role")).toBeChecked();
+      await expect(dialog.locator("#moderator-role")).not.toBeChecked();
     });
 
     test.describe("valid and invalid users", () => {

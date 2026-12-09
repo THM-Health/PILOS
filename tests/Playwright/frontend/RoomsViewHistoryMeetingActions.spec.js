@@ -307,18 +307,24 @@ test.describe("Rooms view history meeting actions", () => {
         const items = dialog.getByTestId("room-history-attendance-item");
         const search = dialog.getByTestId("room-history-attendance-search");
 
-        await search.pressSequentially("Max");
+        await search.locator("input").fill("Max");
+        await search.locator("button").click();
+
         await expect(items).toHaveCount(1);
         await expect(items.nth(0)).toContainText("Max Doe");
 
-        await search.pressSequentially("x");
+        await search.locator("input").pressSequentially("x");
+        await search.locator("input").press("Enter");
+
         await expect(items).toHaveCount(0);
         await expect(
           dialog.getByText("meetings.attendance.no_data_filtered"),
         ).toBeVisible();
 
         // Clear search
-        await search.clear();
+        await search.locator("input").clear();
+        await search.locator("button").click();
+
         await expect(items).toHaveCount(2);
         await expect(items.nth(0)).toContainText("John Doe");
         await expect(items.nth(1)).toContainText("Max Doe");

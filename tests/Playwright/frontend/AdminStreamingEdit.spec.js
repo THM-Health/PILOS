@@ -229,10 +229,10 @@ test.describe("Admin streaming settings with edit permission", () => {
           pauseImageField.getByTestId("settings-file-delete-button"),
         ).toBeVisible();
         const pauseImageView = pauseImageField.getByTestId(
-          "settings-file-view-button",
+          "settings-file-download-button",
         );
         await expect(pauseImageView).toBeVisible();
-        await expect(pauseImageView).toContainText("app.view");
+        await expect(pauseImageView).toContainText("app.download");
         await expect(pauseImageView).toHaveAttribute(
           "href",
           "https://example.com/pause.jpg",
@@ -245,9 +245,9 @@ test.describe("Admin streaming settings with edit permission", () => {
         await expect(
           cssField.getByTestId("settings-file-delete-button"),
         ).toBeVisible();
-        const cssView = cssField.getByTestId("settings-file-view-button");
+        const cssView = cssField.getByTestId("settings-file-download-button");
         await expect(cssView).toBeVisible();
-        await expect(cssView).toContainText("app.view");
+        await expect(cssView).toContainText("app.download");
         await expect(cssView).toHaveAttribute(
           "href",
           "https://example.com/streaming.css",
