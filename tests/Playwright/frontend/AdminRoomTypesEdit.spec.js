@@ -1502,7 +1502,8 @@ test.describe("Admin room types edit", () => {
     });
     await page.goto("/admin/room_types/3/edit");
 
-    await expect(page.getByTestId("overlay")).toBeVisible();
+    await getServerPoolsApiMock.waitForRequest();
+    await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
       /multiselect--disabled/,
     );

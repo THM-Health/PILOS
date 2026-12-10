@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 /**
- * Reads a JSON fixture from `tests/Playwright/test-data`. Returns a new object each time, so tests can change it.
+ * Reads a JSON file from `tests/Playwright/test-data`. Returns a new object each time, so tests can change it.
  * @param {string} name e.g. "room.json"
  * @returns {any}
  */

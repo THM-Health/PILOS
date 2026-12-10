@@ -1171,7 +1171,8 @@ test.describe("Admin room types new", () => {
     });
     await page.goto("/admin/room_types/new");
 
-    await expect(page.getByTestId("overlay")).toBeVisible();
+    await getServerPoolsApiMock.waitForRequest();
+    await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
     await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
       /multiselect--disabled/,
