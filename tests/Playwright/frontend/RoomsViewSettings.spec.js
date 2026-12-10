@@ -1818,6 +1818,7 @@ test.describe("Rooms view settings", () => {
       const continueButton = dialog.getByTestId("dialog-continue-button");
       await expect(continueButton).toHaveText("app.yes");
       await continueButton.click();
+
       await test.step("checks the delete button while loading", async () => {
         await expect(continueButton).toBeDisabled();
       });

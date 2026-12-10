@@ -80,6 +80,7 @@ test.describe("Admin roles view role actions", () => {
       });
 
       await deleteRoleApiMock.release();
+
       await test.step("redirects after deleting the role", async () => {
         await expect(page).toHaveURL(/\/admin\/roles$/);
         await expect(page.getByTestId("role-item")).toHaveCount(2);

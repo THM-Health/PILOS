@@ -42,40 +42,38 @@ test.describe("General", () => {
       await expect(page.getByTestId("navbar-locale")).toBeHidden();
     });
 
-    test.describe("changing selected locale", () => {
-      test.beforeEach(async ({ page, postLocaleApiMock }) => {
-        // Hold the locale request to be able to check the loading state
-        postLocaleApiMock.respondWith({ status: 200, hold: true });
+    test("changing selected locale", async ({
+      page,
+      postLocaleApiMock,
+      getLocaleDeApiMock,
+    }) => {
+      // Hold the locale request to be able to check the loading state
+      postLocaleApiMock.respondWith({ status: 200, hold: true });
 
-        await page.goto("/rooms");
-        await expect(page.getByTestId("room-search")).toBeVisible();
-        await expect(page.getByTestId("overlay")).toBeHidden();
+      await page.goto("/rooms");
+      await expect(page.getByTestId("room-search")).toBeVisible();
+      await expect(page.getByTestId("overlay")).toBeHidden();
 
-        await page.getByTestId("navbar-locale").click();
-        const submenu = page.getByTestId("submenu").nth(1);
-        await expect(submenu).toBeVisible();
-        await expect(submenu.getByTestId("navbar-locale-de")).toHaveText(
-          "Deutsch",
-        );
-        await submenu.getByTestId("navbar-locale-de").click();
-      });
+      await page.getByTestId("navbar-locale").click();
+      const submenu = page.getByTestId("submenu").nth(1);
+      await expect(submenu).toBeVisible();
+      await expect(submenu.getByTestId("navbar-locale-de")).toHaveText(
+        "Deutsch",
+      );
+      await submenu.getByTestId("navbar-locale-de").click();
 
-      test("shows overlay while the locale is changed", async ({
-        page,
-        postLocaleApiMock,
-        getLocaleDeApiMock,
-      }) => {
+      await test.step("shows loading overlay while changing the locale", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
-
-        await postLocaleApiMock.release();
-        await expect(page.getByTestId("overlay")).toBeHidden();
-
-        await expect(postLocaleApiMock).toHaveReceivedRequest({
-          json: { locale: "de" },
-        });
-        await getLocaleDeApiMock.waitForRequest();
-        await expect(page.getByTestId("submenu").nth(1)).toBeHidden();
       });
+
+      await postLocaleApiMock.release();
+      await expect(page.getByTestId("overlay")).toBeHidden();
+
+      await expect(postLocaleApiMock).toHaveReceivedRequest({
+        json: { locale: "de" },
+      });
+      await getLocaleDeApiMock.waitForRequest();
+      await expect(page.getByTestId("submenu").nth(1)).toBeHidden();
     });
 
     test.describe("changing selected locale error", () => {

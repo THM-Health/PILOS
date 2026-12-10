@@ -53,6 +53,7 @@ test.describe("Rooms view history meeting actions", () => {
       await test.step("shows the loading overlay for meeting stats", async () => {
         await expect(dialog.getByTestId("overlay")).toBeVisible();
       });
+
       await getMeetingStatsApiMock.waitForRequest();
       await getMeetingStatsApiMock.release();
 

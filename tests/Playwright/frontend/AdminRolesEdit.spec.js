@@ -1476,6 +1476,7 @@ test.describe("Admin roles edit", () => {
       });
 
       await putRoleApiMock.release();
+
       await test.step("shows the saved role", async () => {
         await expect(page).toHaveURL(/\/admin\/roles\/2$/);
         await expectAdminBreadcrumbs(
@@ -1530,6 +1531,7 @@ test.describe("Admin roles edit", () => {
       });
 
       await putRoleApiMock.release();
+
       await test.step("shows the saved room limit", async () => {
         await expect(page).toHaveURL(/\/admin\/roles\/2$/);
         await expectAdminBreadcrumbs(

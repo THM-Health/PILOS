@@ -750,6 +750,7 @@ test.describe("Rooms view files file actions", () => {
         });
 
         await patchRoomFileApiMock.release();
+
         await test.step("sends the changed settings and reloads the file", async () => {
           const request = await patchRoomFileApiMock.waitForRequest();
           expect(request.postDataJSON()).toEqual({

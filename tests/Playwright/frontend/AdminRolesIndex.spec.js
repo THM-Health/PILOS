@@ -152,11 +152,9 @@ test.describe("Admin roles index", () => {
     });
 
     test.describe("error on page change", () => {
-      test.beforeEach(async ({ page, getRolesApiMock }) => {
+      test.beforeEach(async ({ page }) => {
         await page.goto("/admin/roles");
         await expect(page.getByTestId("role-item")).toHaveCount(3);
-
-        getRolesApiMock.respondWith(serverError());
       });
 
       test("shows page change errors and resets to the first page on retry", async ({
@@ -165,6 +163,7 @@ test.describe("Admin roles index", () => {
         rolesResponse,
       }) => {
         await test.step("error is shown and loading can be retried", async () => {
+          getRolesApiMock.respondWith(serverError());
           const request = getRolesApiMock.waitForNextRequest();
           await page.getByTestId("paginator-next-button").nth(1).click();
           expect(getRequestQuery(await request)).toMatchObject({ page: "2" });

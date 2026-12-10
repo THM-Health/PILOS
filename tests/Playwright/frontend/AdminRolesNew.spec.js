@@ -394,6 +394,7 @@ test.describe("Admin roles new", () => {
       });
 
       await postRolesApiMock.release();
+
       await test.step("shows the created role", async () => {
         await expect(page).toHaveURL(/\/admin\/roles\/40$/);
         await expect(page.getByTestId("overlay")).toBeHidden();

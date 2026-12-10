@@ -85,6 +85,7 @@ test.describe("Admin roles index role actions", () => {
       });
 
       await deleteRoleApiMock.release();
+
       await test.step("refreshes the list after deletion", async () => {
         await rolesRequest;
 
