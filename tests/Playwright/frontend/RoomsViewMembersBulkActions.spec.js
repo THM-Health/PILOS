@@ -214,7 +214,7 @@ test.describe("Rooms view members bulk actions", () => {
         ).toBeVisible();
       });
 
-      test("shows the validation error and keeps the selection after closing the dialog", async ({
+      test("422 error reports an invalid selection and keeps it after closing the dialog", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-members-bulk-edit-dialog");
@@ -250,9 +250,7 @@ test.describe("Rooms view members bulk actions", () => {
         });
       });
 
-      test("shows the validation error if a user is not a member", async ({
-        page,
-      }) => {
+      test("422 error rejects non-member users", async ({ page }) => {
         const dialog = page.getByTestId("room-members-bulk-edit-dialog");
         await dialog.locator("#moderator-role").click();
         await mockApiRequest(
@@ -275,7 +273,7 @@ test.describe("Rooms view members bulk actions", () => {
         );
       });
 
-      test("shows the server error and keeps the selection after closing the dialog", async ({
+      test("500 error keeps the selection after the dialog closes and clears validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-members-bulk-edit-dialog");
@@ -327,7 +325,7 @@ test.describe("Rooms view members bulk actions", () => {
       });
     });
 
-    test("handles auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -358,9 +356,7 @@ test.describe("Rooms view members bulk actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await mockApiRequest(
         page,
         "PUT",
@@ -535,9 +531,7 @@ test.describe("Rooms view members bulk actions", () => {
         ).toBeVisible();
       });
 
-      test("shows the validation error if a user is not a member", async ({
-        page,
-      }) => {
+      test("422 error rejects non-member users", async ({ page }) => {
         const dialog = page.getByTestId("room-members-bulk-delete-dialog");
         await mockApiRequest(
           page,
@@ -559,7 +553,7 @@ test.describe("Rooms view members bulk actions", () => {
         );
       });
 
-      test("shows the server error and keeps the selection after closing the dialog", async ({
+      test("500 error keeps the selection after the dialog closes and clears validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-members-bulk-delete-dialog");
@@ -610,7 +604,7 @@ test.describe("Rooms view members bulk actions", () => {
       });
     });
 
-    test("handles auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -641,9 +635,7 @@ test.describe("Rooms view members bulk actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await mockApiRequest(
         page,
         "DELETE",
@@ -846,9 +838,7 @@ test.describe("Rooms view members bulk actions", () => {
         await dialog.getByTestId("dialog-continue-button").click();
       });
 
-      test("sends the normalized emails and keeps the text when going back", async ({
-        page,
-      }) => {
+      test("add members by email", async ({ page }) => {
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         await expect(postRoomMemberBulkApiMock).toHaveReceivedRequest({
           json: {
@@ -1081,9 +1071,7 @@ test.describe("Rooms view members bulk actions", () => {
         await dialog.getByTestId("dialog-continue-button").click();
       });
 
-      test("sends the normalized emails and keeps the text when going back", async ({
-        page,
-      }) => {
+      test("add members by email", async ({ page }) => {
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         await expect(postRoomMemberBulkApiMock).toHaveReceivedRequest({
           json: {
@@ -1223,7 +1211,9 @@ test.describe("Rooms view members bulk actions", () => {
         ).toBeVisible();
       });
 
-      test("shows the validation error for the emails", async ({ page }) => {
+      test("422 error shows feedback for invalid email addresses", async ({
+        page,
+      }) => {
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         await dialog.locator("#user-emails").fill("\n");
         await mockApiRequest(
@@ -1244,7 +1234,9 @@ test.describe("Rooms view members bulk actions", () => {
         );
       });
 
-      test("replaces the previous validation error", async ({ page }) => {
+      test("422 error replaces the previous validation feedback", async ({
+        page,
+      }) => {
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         await dialog.locator("#user-emails").fill("\n");
         await mockApiRequest(
@@ -1279,7 +1271,7 @@ test.describe("Rooms view members bulk actions", () => {
         );
       });
 
-      test("shows the server error and keeps the entered emails", async ({
+      test("500 error keeps the entered emails and clears validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
@@ -1319,7 +1311,7 @@ test.describe("Rooms view members bulk actions", () => {
       });
     });
 
-    test("handles auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -1351,9 +1343,7 @@ test.describe("Rooms view members bulk actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await mockApiRequest(
         page,
         "POST",

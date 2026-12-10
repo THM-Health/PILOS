@@ -349,7 +349,9 @@ test.describe("Rooms view members member actions", () => {
         await expect(items.nth(3)).toContainText("rooms.roles.moderator");
       });
 
-      test("shows validation errors of the add request", async ({ page }) => {
+      test("422 error shows field feedback during member addition", async ({
+        page,
+      }) => {
         const dialog = page.getByTestId("room-members-add-single-dialog");
 
         // The role is missing
@@ -385,7 +387,7 @@ test.describe("Rooms view members member actions", () => {
         await expect(dialog).not.toContainText("The Role field is required.");
       });
 
-      test("shows a server error and hides the validation errors", async ({
+      test("500 error shows failure feedback and clears validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-members-add-single-dialog");
@@ -440,7 +442,9 @@ test.describe("Rooms view members member actions", () => {
       });
     });
 
-    test("shows a server error of the user search", async ({ page }) => {
+    test("500 error shows failure feedback for user search", async ({
+      page,
+    }) => {
       await page.getByTestId("room-members-add-button").click();
       await expect(page.locator("#overlay_menu_0")).toHaveText(
         "rooms.members.add_single_user",
@@ -470,7 +474,7 @@ test.describe("Rooms view members member actions", () => {
       ).toHaveCount(0);
     });
 
-    test("handles auth errors of the user search", async ({
+    test("401 error redirects to login during user search", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -502,7 +506,7 @@ test.describe("Rooms view members member actions", () => {
       });
     });
 
-    test("handles auth errors of the add request", async ({
+    test("401 error redirects to login during member addition", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -533,9 +537,7 @@ test.describe("Rooms view members member actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await page.getByTestId("room-members-add-button").click();
       await expect(page.locator("#overlay_menu_0")).toHaveText(
         "rooms.members.add_single_user",
@@ -635,7 +637,7 @@ test.describe("Rooms view members member actions", () => {
       );
     });
 
-    test("reloads the members if the member is gone", async ({
+    test("404 error reloads the members if the member is gone", async ({
       page,
       roomMembersResponse,
     }) => {
@@ -664,7 +666,7 @@ test.describe("Rooms view members member actions", () => {
       await expectToastAndClose(page, "app.errors.not_member_of_room");
     });
 
-    test("shows validation errors", async ({ page }) => {
+    test("422 error shows field validation feedback", async ({ page }) => {
       await page
         .getByTestId("room-member-item")
         .first()
@@ -688,7 +690,7 @@ test.describe("Rooms view members member actions", () => {
       );
     });
 
-    test("shows a server error and hides the validation errors", async ({
+    test("500 error shows failure feedback and clears validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       const dialog = page.getByTestId("room-members-edit-dialog");
@@ -730,7 +732,7 @@ test.describe("Rooms view members member actions", () => {
       await expect(dialog).toHaveCount(0);
     });
 
-    test("handles auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -761,9 +763,7 @@ test.describe("Rooms view members member actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await page
         .getByTestId("room-member-item")
         .first()
@@ -856,7 +856,7 @@ test.describe("Rooms view members member actions", () => {
       );
     });
 
-    test("reloads the members if the member is gone", async ({
+    test("404 error reloads the members if the member is gone", async ({
       page,
       roomMembersResponse,
     }) => {
@@ -889,7 +889,7 @@ test.describe("Rooms view members member actions", () => {
       await expectToastAndClose(page, "app.errors.not_member_of_room");
     });
 
-    test("shows a server error", async ({ page }) => {
+    test("500 error shows failure feedback", async ({ page }) => {
       await page
         .getByTestId("room-member-item")
         .first()
@@ -921,7 +921,7 @@ test.describe("Rooms view members member actions", () => {
       );
     });
 
-    test("handles auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -952,9 +952,7 @@ test.describe("Rooms view members member actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await page
         .getByTestId("room-member-item")
         .first()

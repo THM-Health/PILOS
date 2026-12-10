@@ -123,7 +123,7 @@ test.describe("Rooms view members", () => {
   });
 
   test.describe("load errors", () => {
-    test("shows the overlay and the error on a server error and recovers on retry", async ({
+    test("500 error shows the retry state and recovers after retry", async ({
       page,
       getRoomMembersApiMock,
       roomMembersResponse,
@@ -311,7 +311,7 @@ test.describe("Rooms view members", () => {
         await expect(page.getByText("auth.login").first()).toBeVisible();
       });
 
-      test("shows an error if guests are forbidden", async ({
+      test("403 error displays the guest-access restriction", async ({
         page,
         getRoomApiMock,
       }) => {
@@ -329,7 +329,7 @@ test.describe("Rooms view members", () => {
       });
     });
 
-    test("redirects to the files tab on a forbidden error when changing the page", async ({
+    test("403 error redirects to the files tab during pagination", async ({
       page,
       roomResponse,
       roomMembersResponse,
@@ -368,7 +368,7 @@ test.describe("Rooms view members", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
+    test("404 error redirects to the room index", async ({
       page,
       getRoomMembersApiMock,
     }) => {

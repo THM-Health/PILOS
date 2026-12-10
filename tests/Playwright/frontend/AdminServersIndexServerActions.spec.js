@@ -137,7 +137,7 @@ test.describe("Admin servers index server actions", () => {
       await expect(page.getByTestId("servers-delete-dialog")).toBeVisible();
     });
 
-    test("server error (500) keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       const deleteServerApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -155,7 +155,7 @@ test.describe("Admin servers index server actions", () => {
       ]);
     });
 
-    test("server not found (404) reloads the list and closes the dialog", async ({
+    test("404 error reloads the list and closes the dialog", async ({
       page,
       serversResponse,
       getServersApiMock,
@@ -202,9 +202,7 @@ test.describe("Admin servers index server actions", () => {
       await expect(page.getByTestId("servers-delete-dialog")).toHaveCount(0);
     });
 
-    test("unauthenticated (401) redirects to the login page", async ({
-      page,
-    }) => {
+    test("401 error redirects to the login page", async ({ page }) => {
       const deleteServerApiMock = await mockApiRequest(
         page,
         "DELETE",

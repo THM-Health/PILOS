@@ -1616,7 +1616,7 @@ test.describe("Admin roles edit", () => {
   });
 
   test.describe("save errors", () => {
-    test("validation errors", async ({ page }) => {
+    test("422 error shows validation messages", async ({ page }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1652,7 +1652,7 @@ test.describe("Admin roles edit", () => {
       ).toBeVisible();
     });
 
-    test("validation errors are hidden after a server error", async ({
+    test("500 error clears validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       await page.goto("/admin/roles/2/edit");
@@ -1704,7 +1704,7 @@ test.describe("Admin roles edit", () => {
       ).toHaveCount(0);
     });
 
-    test("server error", async ({ page }) => {
+    test("500 error shows a server error toast", async ({ page }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1719,7 +1719,9 @@ test.describe("Admin roles edit", () => {
     });
 
     test.describe("stale model", () => {
-      test("reload with the new data", async ({ page }) => {
+      test("428 error reloads the latest role data after a stale edit", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1794,7 +1796,10 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("overwrite", async ({ page, getRoleApiMock }) => {
+      test("428 error allows the user to overwrite stale role data", async ({
+        page,
+        getRoleApiMock,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1872,7 +1877,7 @@ test.describe("Admin roles edit", () => {
       });
     });
 
-    test("role not found", async ({ page }) => {
+    test("404 error redirects to the roles index", async ({ page }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1888,7 +1893,7 @@ test.describe("Admin roles edit", () => {
       ]);
     });
 
-    test("unauthenticated", async ({ page }) => {
+    test("401 error redirects role edits to login", async ({ page }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1926,7 +1931,7 @@ test.describe("Admin roles edit", () => {
   });
 
   test.describe("load errors", () => {
-    test("permissions request fails and can be retried", async ({
+    test("500 error shows a retry option for role permissions", async ({
       page,
       roleResponse,
       permissionsResponse,
@@ -1977,7 +1982,7 @@ test.describe("Admin roles edit", () => {
       await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
     });
 
-    test("permissions request unauthenticated", async ({
+    test("401 error redirects to login for role permissions", async ({
       page,
       getPermissionsApiMock,
     }) => {
@@ -1988,7 +1993,7 @@ test.describe("Admin roles edit", () => {
       await expectLoginRedirect(page, "/admin/roles/2/edit");
     });
 
-    test("role request fails and can be retried", async ({
+    test("500 error shows a retry option for role data", async ({
       page,
       roleResponse,
       permissionsResponse,
@@ -2034,7 +2039,10 @@ test.describe("Admin roles edit", () => {
       await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
     });
 
-    test("role not found", async ({ page, getRoleApiMock }) => {
+    test("404 error redirects to the roles index", async ({
+      page,
+      getRoleApiMock,
+    }) => {
       getRoleApiMock.respondWith(modelNotFound("role", [2]));
 
       await page.goto("/admin/roles/2/edit");
@@ -2046,7 +2054,10 @@ test.describe("Admin roles edit", () => {
       ]);
     });
 
-    test("role request unauthenticated", async ({ page, getRoleApiMock }) => {
+    test("401 error redirects to login for role data", async ({
+      page,
+      getRoleApiMock,
+    }) => {
       getRoleApiMock.respondWith({
         status: 401,
         json: {},

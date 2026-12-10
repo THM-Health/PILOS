@@ -84,7 +84,7 @@ test.describe("Admin users new", () => {
       ).toBeVisible();
     });
 
-    test("initial state", async ({ page }) => {
+    test("shows the default values in the new user form", async ({ page }) => {
       await expectAdminBreadcrumbs(
         page,
         "admin.breadcrumbs.users.index",
@@ -155,7 +155,7 @@ test.describe("Admin users new", () => {
       );
     });
 
-    test("change locale", async ({ page }) => {
+    test("change the new user's locale", async ({ page }) => {
       await expect(page.getByTestId("locale-dropdown-items")).toHaveCount(0);
       await page.getByTestId("locale-dropdown").click();
 
@@ -171,7 +171,7 @@ test.describe("Admin users new", () => {
       await expect(page.getByTestId("locale-dropdown")).toHaveText("Deutsch");
     });
 
-    test("change timezone", async ({ page }) => {
+    test("change the new user's timezone", async ({ page }) => {
       await expect(page.getByTestId("timezone-dropdown-items")).toHaveCount(0);
       await page.getByTestId("timezone-dropdown").click();
 
@@ -561,7 +561,9 @@ test.describe("Admin users new", () => {
       }
     });
 
-    test("500 error hides the 422 error messages", async ({ page }) => {
+    test("500 error hides validation messages from the earlier 422 response", async ({
+      page,
+    }) => {
       const postUsersApiMock = await mockApiRequest(
         page,
         "POST",

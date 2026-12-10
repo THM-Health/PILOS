@@ -117,9 +117,7 @@ test.describe("Admin server pools index server pool actions", () => {
         ).toBeVisible();
       });
 
-      test("room types attached (428) shows the room types", async ({
-        page,
-      }) => {
+      test("428 error shows the attached room types", async ({ page }) => {
         await mockApiRequest(page, "DELETE", "serverPools/1", {
           status: 428,
           json: {
@@ -162,7 +160,9 @@ test.describe("Admin server pools index server pool actions", () => {
         await expect(page.getByTestId("dialog-continue-button")).toBeHidden();
       });
 
-      test("dialog with room types error can be closed", async ({ page }) => {
+      test("428 error displays attached room types and allows closing the dialog", async ({
+        page,
+      }) => {
         await mockApiRequest(page, "DELETE", "serverPools/1", {
           status: 428,
           json: {
@@ -205,7 +205,7 @@ test.describe("Admin server pools index server pool actions", () => {
         await expect(page.getByTestId("dialog-continue-button")).toBeVisible();
       });
 
-      test("server error (500) keeps dialog open", async ({ page }) => {
+      test("500 error keeps the dialog open", async ({ page }) => {
         await mockApiRequest(page, "DELETE", "serverPools/1", serverError());
 
         await page.getByTestId("dialog-continue-button").click();
@@ -220,7 +220,7 @@ test.describe("Admin server pools index server pool actions", () => {
         ).toBeVisible();
       });
 
-      test("server pool not found (404) reloads server pools and closes dialog", async ({
+      test("404 error removes the pool, refreshes the list, and closes the dialog", async ({
         page,
         serverPoolsResponse,
       }) => {
@@ -255,7 +255,7 @@ test.describe("Admin server pools index server pool actions", () => {
         await expect(items.nth(0)).toContainText("Production");
       });
 
-      test("unauthenticated (401) redirects to login", async ({ page }) => {
+      test("401 error redirects to login", async ({ page }) => {
         await mockApiRequest(page, "DELETE", "serverPools/1", {
           status: 401,
         });

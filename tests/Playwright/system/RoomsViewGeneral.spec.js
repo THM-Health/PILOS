@@ -1,6 +1,6 @@
 import { test, expect, loginAs } from "../support/system.js";
 
-test.describe("Room View general", () => {
+test.describe("Rooms view general", () => {
   test("open room as owner", async ({ page }) => {
     await loginAs(page, "daniel");
     await page.goto("/rooms/abc-def-123");

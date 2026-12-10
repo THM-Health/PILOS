@@ -478,7 +478,7 @@ test.describe("Admin room types view", () => {
   });
 
   test.describe("load errors", () => {
-    test("shows the error and allows to reload on 500", async ({
+    test("500 error shows the retry option", async ({
       page,
       roomTypeResponse,
       getRoomTypeApiMock,
@@ -511,7 +511,7 @@ test.describe("Admin room types view", () => {
       await expect(retryButton).toHaveCount(0);
     });
 
-    test("redirects to the index page on 404", async ({
+    test("404 error redirects to the room-type index", async ({
       page,
       getRoomTypeApiMock,
     }) => {
@@ -529,7 +529,7 @@ test.describe("Admin room types view", () => {
       ]);
     });
 
-    test("redirects to the login page on 401", async ({
+    test("401 error redirects to the login page", async ({
       page,
       getRoomTypeApiMock,
     }) => {

@@ -499,7 +499,7 @@ test.describe("Admin roles new", () => {
       ).toBeVisible();
     });
 
-    test("500 error after 422 error hides validation messages", async ({
+    test("500 error hides validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       await mockApiRequest(
@@ -544,7 +544,9 @@ test.describe("Admin roles new", () => {
       ).toHaveCount(0);
     });
 
-    test("500 error", async ({ page }) => {
+    test("500 error shows a toast and stays on the role creation page", async ({
+      page,
+    }) => {
       await mockApiRequest(page, "POST", "roles", serverError());
 
       await page.getByTestId("roles-save-button").click();
@@ -666,7 +668,7 @@ test.describe("Admin roles new", () => {
   });
 
   test.describe("load permissions errors", () => {
-    test("permissions error keeps overlay until retry succeeds", async ({
+    test("500 error keeps the permissions overlay visible until retry succeeds", async ({
       page,
       permissionsResponse,
       getPermissionsApiMock,

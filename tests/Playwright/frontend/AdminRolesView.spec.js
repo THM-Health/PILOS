@@ -563,7 +563,7 @@ test.describe("Admin roles view", () => {
   });
 
   test.describe("load errors", () => {
-    test("role request fails and can be retried", async ({
+    test("500 error shows a retry option for role data", async ({
       page,
       roleResponse,
       getRoleApiMock,
@@ -595,7 +595,10 @@ test.describe("Admin roles view", () => {
       await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
     });
 
-    test("role not found", async ({ page, getRoleApiMock }) => {
+    test("404 error redirects to the roles index", async ({
+      page,
+      getRoleApiMock,
+    }) => {
       getRoleApiMock.respondWith(modelNotFound("role", [2]));
 
       await page.goto("/admin/roles/2");
@@ -608,7 +611,10 @@ test.describe("Admin roles view", () => {
       ]);
     });
 
-    test("role request unauthenticated", async ({ page, getRoleApiMock }) => {
+    test("401 error redirects to login for role data", async ({
+      page,
+      getRoleApiMock,
+    }) => {
       getRoleApiMock.respondWith({ status: 401 });
 
       await page.goto("/admin/roles/2");
@@ -616,7 +622,7 @@ test.describe("Admin roles view", () => {
       await expectLoginRedirect(page, "/admin/roles/2");
     });
 
-    test("permissions request fails and can be retried", async ({
+    test("500 error shows a retry option for role permissions", async ({
       page,
       permissionsResponse,
       getRoleApiMock,
@@ -658,7 +664,7 @@ test.describe("Admin roles view", () => {
       await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
     });
 
-    test("permissions request unauthenticated", async ({
+    test("401 error redirects to login for role permissions", async ({
       page,
       getPermissionsApiMock,
     }) => {

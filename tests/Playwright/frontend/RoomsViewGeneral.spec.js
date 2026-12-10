@@ -27,7 +27,7 @@ const test = mergeTests(
 
 test.use({ roomFilesFixtureName: "roomFilesNoDetails.json" });
 
-test.describe("Room View general", () => {
+test.describe("Rooms view general", () => {
   test.use({ authenticated: true });
 
   test.describe("room view by role", () => {
@@ -336,7 +336,10 @@ test.describe("Room View general", () => {
       },
     );
 
-    test("enabled", async ({ page, roomResponse }) => {
+    test("shows the streaming tab when the feature is enabled", async ({
+      page,
+      roomResponse,
+    }) => {
       roomResponse.data.type.features.streaming.enabled = true;
       await page.goto("/rooms/abc-def-123");
 
@@ -732,7 +735,7 @@ test.describe("Room View general", () => {
         ).toBeVisible();
       });
 
-      test("general error", async ({
+      test("500 error shows failure feedback for member join", async ({
         page,
         roomResponse,
         postRoomAuthApiMock,
@@ -764,7 +767,7 @@ test.describe("Room View general", () => {
         ]);
       });
 
-      test("invalid access code", async ({
+      test("401 error restores the access-code prompt after membership authentication fails", async ({
         page,
         roomResponse,
         postRoomAuthApiMock,
@@ -809,7 +812,7 @@ test.describe("Room View general", () => {
         await expect(page.getByTestId("room-access-overlay")).toBeHidden();
       });
 
-      test("membership not available", async ({
+      test("403 error removes the join option", async ({
         page,
         roomResponse,
         getRoomApiMock,
@@ -838,7 +841,7 @@ test.describe("Room View general", () => {
         ).toHaveCount(0);
       });
 
-      test("unauthenticated", async ({
+      test("401 error restores the access-code prompt after a room action", async ({
         page,
         roomResponse,
         getRoomApiMock,
@@ -869,7 +872,9 @@ test.describe("Room View general", () => {
         await expect(page.getByText("auth.login").first()).toBeVisible();
       });
 
-      test("room not found", async ({ page }) => {
+      test("404 error redirects to the room index after membership join", async ({
+        page,
+      }) => {
         const postRoomMembershipApiMock = await mockApiRequest(
           page,
           "POST",
@@ -899,7 +904,9 @@ test.describe("Room View general", () => {
         await expect(page.getByTestId("end-membership-dialog")).toBeVisible();
       });
 
-      test("general error", async ({ page }) => {
+      test("500 error shows failure feedback for membership end", async ({
+        page,
+      }) => {
         const deleteRoomMembershipApiMock = await mockApiRequest(
           page,
           "DELETE",
@@ -920,7 +927,7 @@ test.describe("Room View general", () => {
         await expect(page.getByTestId("end-membership-dialog")).toBeHidden();
       });
 
-      test("unauthenticated", async ({
+      test("401 error restores the access-code prompt after a room action", async ({
         page,
         roomResponse,
         getRoomApiMock,
@@ -956,7 +963,9 @@ test.describe("Room View general", () => {
         await expect(page.getByTestId("room-access-overlay")).toBeVisible();
       });
 
-      test("room not found", async ({ page }) => {
+      test("404 error redirects to the room index after membership removal", async ({
+        page,
+      }) => {
         const deleteRoomMembershipApiMock = await mockApiRequest(
           page,
           "DELETE",
@@ -1074,7 +1083,10 @@ test.describe("Room View general", () => {
         );
       });
 
-      test("general error", async ({ page, getRoomApiMock }) => {
+      test("500 error shows failure feedback for favorite addition", async ({
+        page,
+        getRoomApiMock,
+      }) => {
         const postRoomFavoritesApiMock = await mockApiRequest(
           page,
           "POST",
@@ -1098,7 +1110,7 @@ test.describe("Room View general", () => {
         );
       });
 
-      test("unauthenticated", async ({
+      test("401 error restores the access-code prompt after a room action", async ({
         page,
         roomResponse,
         getRoomApiMock,
@@ -1129,7 +1141,9 @@ test.describe("Room View general", () => {
         await expect(page.getByText("auth.login").first()).toBeVisible();
       });
 
-      test("room not found", async ({ page }) => {
+      test("404 error redirects to the room index after a favorite update", async ({
+        page,
+      }) => {
         const postRoomFavoritesApiMock = await mockApiRequest(
           page,
           "POST",
@@ -1161,7 +1175,10 @@ test.describe("Room View general", () => {
         );
       });
 
-      test("general error", async ({ page, getRoomApiMock }) => {
+      test("500 error shows failure feedback for favorite removal", async ({
+        page,
+        getRoomApiMock,
+      }) => {
         const deleteRoomFavoritesApiMock = await mockApiRequest(
           page,
           "DELETE",
@@ -1185,7 +1202,7 @@ test.describe("Room View general", () => {
         );
       });
 
-      test("unauthenticated", async ({
+      test("401 error restores the access-code prompt after a room action", async ({
         page,
         roomResponse,
         getRoomApiMock,
@@ -1221,7 +1238,9 @@ test.describe("Room View general", () => {
         await expect(page.getByTestId("room-access-overlay")).toBeVisible();
       });
 
-      test("room not found", async ({ page }) => {
+      test("404 error redirects to the room index after a favorite update", async ({
+        page,
+      }) => {
         const deleteRoomFavoritesApiMock = await mockApiRequest(
           page,
           "DELETE",
@@ -1244,7 +1263,10 @@ test.describe("Room View general", () => {
     });
   });
 
-  test("visit with guest forbidden", async ({ page, getRoomApiMock }) => {
+  test("403 error rejects a guest's room visit and shows the access restriction", async ({
+    page,
+    getRoomApiMock,
+  }) => {
     getRoomApiMock.respondWith(forbidden("guests_not_allowed"));
     await page.goto("/rooms/abc-def-123");
 
@@ -1296,7 +1318,7 @@ test.describe("Room View general", () => {
     });
   });
 
-  test("visit with room not found as logged in user", async ({
+  test("404 error returns logged-in visitors to the room index", async ({
     page,
     getRoomApiMock,
   }) => {
@@ -1318,7 +1340,7 @@ test.describe("Room View general", () => {
   test.describe("as guest", () => {
     test.use({ authenticated: false });
 
-    test("visit with room not found", async ({ page, getRoomApiMock }) => {
+    test("404 page is shown to guests", async ({ page, getRoomApiMock }) => {
       getRoomApiMock.respondWith(modelNotFound("room", ["abc-def-123"]));
 
       await page.goto("/rooms/abc-def-123");
@@ -1354,7 +1376,7 @@ test.describe("Room View general", () => {
       await expect.poll(() => getRoomApiMock.requests.length).toBe(2);
     });
 
-    test("auto-reload disabled on error", async ({
+    test("403 error stops automatic room reload", async ({
       page,
       configResponse,
       getRoomApiMock,
@@ -1386,7 +1408,10 @@ test.describe("Room View general", () => {
         await expect(page.getByText("Meeting One").first()).toBeVisible();
       });
 
-      test("general error", async ({ page, getRoomApiMock }) => {
+      test("500 error shows failure feedback while reloading the room", async ({
+        page,
+        getRoomApiMock,
+      }) => {
         const getRoomRequestsAfterChange =
           getRoomApiMock.respondWith(serverError());
         await page.getByTestId("reload-room-button").click();
@@ -1398,7 +1423,10 @@ test.describe("Room View general", () => {
         ]);
       });
 
-      test("guests forbidden", async ({ page, getRoomApiMock }) => {
+      test("403 error shows the guest-access restriction on room reload", async ({
+        page,
+        getRoomApiMock,
+      }) => {
         const getRoomRequestsAfterChange = getRoomApiMock.respondWith(
           forbidden("guests_not_allowed"),
         );
@@ -1410,7 +1438,10 @@ test.describe("Room View general", () => {
         ).toBeVisible();
       });
 
-      test("room not found", async ({ page, getRoomApiMock }) => {
+      test("404 page is shown on room reload", async ({
+        page,
+        getRoomApiMock,
+      }) => {
         const getRoomRequestsAfterChange = getRoomApiMock.respondWith(
           modelNotFound("room", ["abc-def-123"]),
         );
@@ -1522,7 +1553,7 @@ test.describe("Room View general", () => {
   });
 
   test.describe("reload with room not found as authenticated user", () => {
-    test("redirects to the room index", async ({
+    test("404 error redirects to the room index after the authenticated room reload fails", async ({
       page,
       roomResponse,
       getRoomApiMock,

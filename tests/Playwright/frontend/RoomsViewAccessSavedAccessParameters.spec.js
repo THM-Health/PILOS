@@ -1062,7 +1062,11 @@ test.describe("hash change with access code errors", () => {
     await expect(page.getByTestId("room-access-overlay")).toBeVisible();
   });
 
-  test("422 error", async ({ page, getRoomApiMock, postRoomAuthApiMock }) => {
+  test("422 error shows access-code validation feedback", async ({
+    page,
+    getRoomApiMock,
+    postRoomAuthApiMock,
+  }) => {
     const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith(
       validationErrors(
         { access_code: ["The Access code field is required."] },
@@ -1092,7 +1096,7 @@ test.describe("hash change with access code errors", () => {
     ).toBeVisible();
   });
 
-  test("invalid code error", async ({
+  test("401 error clears invalid-code feedback and keeps the access form open", async ({
     page,
     getRoomApiMock,
     postRoomAuthApiMock,
@@ -1133,7 +1137,7 @@ test.describe("hash change with access code errors", () => {
     ).toHaveValue("987-654-321");
   });
 
-  test("rate limit error", async ({
+  test("429 error disables access controls during the retry countdown", async ({
     page,
     getRoomApiMock,
     postRoomAuthApiMock,
@@ -1188,7 +1192,10 @@ test.describe("hash change with access code errors", () => {
     await expect(page.getByTestId("reload-room-button")).toBeEnabled();
   });
 
-  test("server error", async ({ page, postRoomAuthApiMock }) => {
+  test("500 error shows a server error toast", async ({
+    page,
+    postRoomAuthApiMock,
+  }) => {
     const postRoomAuthRequestsAfterChange =
       postRoomAuthApiMock.respondWith(serverError());
 
@@ -1212,7 +1219,10 @@ test.describe("hash change with access code errors", () => {
     await expect(page.getByTestId("reload-button")).toBeVisible();
   });
 
-  test("guests not allowed error", async ({ page, postRoomAuthApiMock }) => {
+  test("403 error hides the access overlay for guest access", async ({
+    page,
+    postRoomAuthApiMock,
+  }) => {
     postRoomAuthApiMock.respondWith(forbidden("guests_not_allowed"));
 
     await page.evaluate(() => {
@@ -1232,7 +1242,7 @@ test.describe("hash change with access code errors", () => {
       .toBe("987654321");
   });
 
-  test("room not found error as authenticated user", async ({
+  test("404 error returns authenticated users to the room index", async ({
     page,
     postRoomAuthApiMock,
   }) => {
@@ -1261,7 +1271,7 @@ test.describe("hash change with access code errors", () => {
 });
 
 test.describe("hash change with access code errors as guest", () => {
-  test("room not found error", async ({
+  test("404 page redirects to the not-found page", async ({
     page,
     roomResponse,
     postParticipantNameCheckApiMock,
@@ -1311,7 +1321,7 @@ test.describe("hash change with personalized link errors", () => {
     await expect(page.getByTestId("room-access-overlay")).toBeVisible();
   });
 
-  test("invalid personalized link (401)", async ({
+  test("401 error rejects an invalid personalized link", async ({
     page,
     postRoomAuthApiMock,
   }) => {
@@ -1349,7 +1359,7 @@ test.describe("hash change with personalized link errors", () => {
     );
   });
 
-  test("invalid personalized link (422)", async ({
+  test("422 error rejects an invalid personalized link", async ({
     page,
     postRoomAuthApiMock,
   }) => {
@@ -1392,7 +1402,10 @@ test.describe("hash change with personalized link errors", () => {
     );
   });
 
-  test("guests only error", async ({ page, postRoomAuthApiMock }) => {
+  test("420 error redirects guests to the home page", async ({
+    page,
+    postRoomAuthApiMock,
+  }) => {
     const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith(
       errorResponse(420, "guests_only"),
     );
@@ -1424,7 +1437,10 @@ test.describe("hash change with personalized link errors", () => {
     await expect(page).toHaveURL((url) => !url.href.includes("/rooms"));
   });
 
-  test("server error", async ({ page, postRoomAuthApiMock }) => {
+  test("500 error shows a server error toast", async ({
+    page,
+    postRoomAuthApiMock,
+  }) => {
     const postRoomAuthRequestsAfterChange =
       postRoomAuthApiMock.respondWith(serverError());
 
@@ -1458,7 +1474,10 @@ test.describe("hash change with personalized link errors", () => {
     await expect(page.getByTestId("reload-button")).toBeVisible();
   });
 
-  test("room not found error", async ({ page, postRoomAuthApiMock }) => {
+  test("404 page redirects to the not-found page", async ({
+    page,
+    postRoomAuthApiMock,
+  }) => {
     const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith(
       modelNotFound("room", ["abc-def-123"]),
     );

@@ -110,10 +110,7 @@ test.describe("User profile security", () => {
           .fill("newSecretPassword123#");
       });
 
-      test("disables the form, sends the passwords and resets fields after saving", async ({
-        page,
-        profileUserResponse,
-      }) => {
+      test("change the password", async ({ page, profileUserResponse }) => {
         const putUserPasswordApiMock = await mockApiRequest(
           page,
           "PUT",
@@ -192,7 +189,9 @@ test.describe("User profile security", () => {
         );
       });
 
-      test("422 errors are shown at the fields", async ({ page }) => {
+      test("422 error validation messages are shown at the fields", async ({
+        page,
+      }) => {
         await mockApiRequest(
           page,
           "PUT",
@@ -226,7 +225,7 @@ test.describe("User profile security", () => {
         ).toContainText("The New password confirmation field is required.");
       });
 
-      test("server error hides previous 422 errors and shows a toast", async ({
+      test("500 error clears validation feedback from the earlier 422 response and shows a toast", async ({
         page,
       }) => {
         await mockApiRequest(
@@ -277,7 +276,7 @@ test.describe("User profile security", () => {
         ).not.toContainText("The New password confirmation field is required.");
       });
 
-      test("401 redirects to the login", async ({ page }) => {
+      test("401 error redirects to the login", async ({ page }) => {
         await mockApiRequest(page, "PUT", "users/1/password", {
           status: 401,
         });
@@ -289,7 +288,7 @@ test.describe("User profile security", () => {
     });
 
     test.describe("logout all other sessions", () => {
-      test("disables controls while logging out and keeps only the current session", async ({
+      test("log out of the other sessions", async ({
         page,
         sessionsResponse,
         getSessionsApiMock,
@@ -349,7 +348,7 @@ test.describe("User profile security", () => {
         await expect(panels.nth(0)).toContainText("auth.sessions.ip 10.9.1.2");
       });
 
-      test("server error shows a toast", async ({ page }) => {
+      test("500 error shows a server error toast", async ({ page }) => {
         await mockApiRequest(page, "DELETE", "sessions", serverError());
 
         await page.getByTestId("logout-all-sessions-button").click();
@@ -360,7 +359,7 @@ test.describe("User profile security", () => {
         ]);
       });
 
-      test("401 redirects to the login", async ({ page }) => {
+      test("401 error redirects to the login", async ({ page }) => {
         await mockApiRequest(page, "DELETE", "sessions", {
           status: 401,
         });
@@ -498,7 +497,7 @@ test.describe("User profile security", () => {
   });
 
   test.describe("load sessions error", () => {
-    test("shows the server error and reloads sessions on retry", async ({
+    test("500 error shows retry feedback and reloads sessions on retry", async ({
       page,
       sessionsResponse,
       getSessionsApiMock,

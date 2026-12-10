@@ -17,7 +17,7 @@ test.describe("Admin streaming settings with view permission", () => {
     currentUserResponse.data.permissions = ["admin.view", "streaming.viewAny"];
   });
 
-  test("redirects to 404 with streaming disabled", async ({
+  test("404 error page is shown when streaming is disabled", async ({
     page,
     configResponse,
   }) => {

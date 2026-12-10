@@ -246,7 +246,7 @@ test.describe("Admin users edit", () => {
   });
 
   test.describe("errors", () => {
-    test("server error shows overlay and allows reload", async ({
+    test("500 error shows an overlay and can be retried", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -275,7 +275,7 @@ test.describe("Admin users edit", () => {
       await expect(page.getByTestId("overlay")).toBeHidden();
     });
 
-    test("404 error redirects to users index", async ({
+    test("404 error redirects to the users index", async ({
       page,
       getUserApiMock,
     }) => {

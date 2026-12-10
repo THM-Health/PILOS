@@ -338,7 +338,7 @@ test.describe("Admin streaming settings with edit permission", () => {
           .fill("foo=bar\nuserdata-bbb_hide_notifications");
       });
 
-      test("shows validation errors", async ({ page }) => {
+      test("422 error displays field validation feedback", async ({ page }) => {
         await mockApiRequest(
           page,
           "POST",
@@ -384,7 +384,7 @@ test.describe("Admin streaming settings with edit permission", () => {
         );
       });
 
-      test("shows server error and removes validation errors", async ({
+      test("500 error shows server feedback and removes validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         await mockApiRequest(
@@ -842,7 +842,7 @@ test.describe("Admin streaming settings with edit permission", () => {
         );
       });
 
-      test("shows server error and removes validation errors", async ({
+      test("500 error shows failure feedback and clears validation messages", async ({
         page,
       }) => {
         const dialog = page.getByTestId(

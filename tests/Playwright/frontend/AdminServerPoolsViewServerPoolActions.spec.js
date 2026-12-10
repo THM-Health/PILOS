@@ -10,7 +10,7 @@ const test = mergeTests(serverPoolControllerTest, serverControllerTest);
 
 test.use({ authenticated: true });
 
-test.describe("Admin server pools view", () => {
+test.describe("Admin server pools view server pool actions", () => {
   test.beforeEach(async ({ currentUserResponse }) => {
     currentUserResponse.data.permissions = [
       "admin.view",
@@ -90,9 +90,7 @@ test.describe("Admin server pools view", () => {
       await expect(dialog).toHaveCount(0);
     });
 
-    test("server pool attached to room types (428) shows the room types", async ({
-      page,
-    }) => {
+    test("428 error shows the attached room types", async ({ page }) => {
       const deleteServerPoolApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -144,7 +142,7 @@ test.describe("Admin server pools view", () => {
       await expect(dialog).toHaveCount(0);
     });
 
-    test("server error (500) keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       const deleteServerPoolApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -164,9 +162,7 @@ test.describe("Admin server pools view", () => {
       ]);
     });
 
-    test("server pool not found (404) redirects to the index", async ({
-      page,
-    }) => {
+    test("404 error redirects to the index", async ({ page }) => {
       const deleteServerPoolApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -185,7 +181,7 @@ test.describe("Admin server pools view", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login", async ({ page }) => {
+    test("401 error redirects to the login", async ({ page }) => {
       const deleteServerPoolApiMock = await mockApiRequest(
         page,
         "DELETE",

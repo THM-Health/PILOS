@@ -917,7 +917,7 @@ test.describe("Admin room types new", () => {
       await expect(page.getByTestId("role-field")).toBeVisible();
     });
 
-    test("shows validation errors on 422", async ({
+    test("422 error shows validation messages", async ({
       page,
       roomTypeValidationErrorsResponse,
       roomTypeErrorFieldMessages,
@@ -944,7 +944,7 @@ test.describe("Admin room types new", () => {
       }
     });
 
-    test("shows an error message on 500", async ({ page }) => {
+    test("500 error shows an error message", async ({ page }) => {
       await mockApiRequest(page, "POST", "roomTypes", serverError());
 
       await page.getByTestId("room-types-save-button").click();
@@ -955,7 +955,7 @@ test.describe("Admin room types new", () => {
       ]);
     });
 
-    test("hides the validation errors after the next save", async ({
+    test("500 error clears validation feedback from the earlier 422 response after the next save", async ({
       page,
       roomTypeValidationErrorsResponse,
       roomTypeErrorFieldMessages,
@@ -990,7 +990,7 @@ test.describe("Admin room types new", () => {
       }
     });
 
-    test("redirects to the login page on 401", async ({ page }) => {
+    test("401 error redirects to the login page", async ({ page }) => {
       await mockApiRequest(page, "POST", "roomTypes", { status: 401 });
 
       await page.getByTestId("room-types-save-button").click();
@@ -1108,7 +1108,7 @@ test.describe("Admin room types new", () => {
       });
     });
 
-    test("shows an error if switching the page fails with 500", async ({
+    test("500 error while switching pages shows an error", async ({
       page,
       getRolesApiMock,
     }) => {
@@ -1132,7 +1132,7 @@ test.describe("Admin room types new", () => {
       await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
     });
 
-    test("redirects to the login page on 401 when the roles are loaded", async ({
+    test("401 error while loading roles redirects to the login page", async ({
       page,
       getRolesApiMock,
     }) => {
@@ -1143,7 +1143,7 @@ test.describe("Admin room types new", () => {
       await expectLoginRedirect(page, "/admin/room_types/new");
     });
 
-    test("redirects to the login page on 401 when switching the page", async ({
+    test("401 error while switching pages redirects to the login page", async ({
       page,
       getRolesApiMock,
     }) => {
@@ -1237,7 +1237,7 @@ test.describe("Admin room types new", () => {
       });
     });
 
-    test("shows an error if switching the page fails with 500", async ({
+    test("500 error while switching pages shows an error", async ({
       page,
       serverPoolsFirstPageResponse,
       getServerPoolsApiMock,
@@ -1266,7 +1266,7 @@ test.describe("Admin room types new", () => {
       await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
     });
 
-    test("redirects to the login page on 401 when loading the server pools", async ({
+    test("401 error while loading server pools redirects to the login page", async ({
       page,
       getServerPoolsApiMock,
     }) => {
@@ -1277,7 +1277,7 @@ test.describe("Admin room types new", () => {
       await expectLoginRedirect(page, "/admin/room_types/new");
     });
 
-    test("redirects to the login page on 401 when switching the page", async ({
+    test("401 error while switching pages redirects to the login page", async ({
       page,
       serverPoolsFirstPageResponse,
       getServerPoolsApiMock,

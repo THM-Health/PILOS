@@ -240,7 +240,7 @@ test.describe("Meetings index", () => {
   });
 
   test.describe("load errors", () => {
-    test("initial load error with reload", async ({
+    test("500 error offers retry after the initial load fails", async ({
       page,
       getMeetingsApiMock,
     }) => {
@@ -283,7 +283,7 @@ test.describe("Meetings index", () => {
       await expect(items.nth(0)).toContainText("Meeting One");
     });
 
-    test("error on page change with reload", async ({
+    test("500 error shows retry state after changing the page and reloads successfully", async ({
       page,
       getMeetingsApiMock,
     }) => {
@@ -336,7 +336,7 @@ test.describe("Meetings index", () => {
       await expectActivePage(page, 0);
     });
 
-    test("unauthenticated on page change", async ({
+    test("401 error redirects to login on page change", async ({
       page,
       getMeetingsApiMock,
     }) => {
@@ -353,7 +353,7 @@ test.describe("Meetings index", () => {
       await expectLoginRedirect(page, "/meetings");
     });
 
-    test("unauthenticated on page load", async ({
+    test("401 error redirects to login on initial load", async ({
       page,
       getMeetingsApiMock,
     }) => {

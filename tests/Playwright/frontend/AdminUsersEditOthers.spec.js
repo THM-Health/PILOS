@@ -58,7 +58,7 @@ test.describe("Admin users edit others", () => {
       await page.locator("#bbb_skip_check_audio").click();
     });
 
-    test("disables controls, sends changes and redirects to the user view", async ({
+    test("save the user's other settings", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -107,7 +107,9 @@ test.describe("Admin users edit others", () => {
       await userRequest;
     });
 
-    test("validation error (422) is shown in the field", async ({ page }) => {
+    test("422 error shows validation feedback in the field", async ({
+      page,
+    }) => {
       await mockApiRequest(
         page,
         "POST",
@@ -134,7 +136,7 @@ test.describe("Admin users edit others", () => {
       ).toContainText("The bbb skip check audio field is required.");
     });
 
-    test("server error (500) shows a toast and hides previous field errors", async ({
+    test("500 error shows a toast and clears field-validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       const postUserApiMock = await mockApiRequest(
@@ -174,7 +176,7 @@ test.describe("Admin users edit others", () => {
       );
     });
 
-    test("stale model (428) shows the stale dialog and reloads", async ({
+    test("428 error shows the stale dialog and reloads user data", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -202,7 +204,7 @@ test.describe("Admin users edit others", () => {
       await userRequest;
     });
 
-    test("user not found (404) redirects to the users index", async ({
+    test("404 error redirects to the users index", async ({
       page,
       getUsersApiMock,
     }) => {
@@ -221,9 +223,7 @@ test.describe("Admin users edit others", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login page", async ({
-      page,
-    }) => {
+    test("401 error redirects to the login page", async ({ page }) => {
       await mockApiRequest(page, "POST", "users/2", {
         status: 401,
         json: {},

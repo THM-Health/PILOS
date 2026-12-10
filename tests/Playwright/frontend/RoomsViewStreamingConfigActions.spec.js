@@ -169,7 +169,7 @@ test.describe("Rooms view streaming config actions", () => {
       await page.getByTestId("streaming-config-button").click();
     });
 
-    test("server error disables the form and shows the error and recovers on retry", async ({
+    test("500 error disables the form until retry", async ({
       page,
       roomStreamingConfigResponse,
       getRoomStreamingConfigApiMock,
@@ -213,7 +213,7 @@ test.describe("Rooms view streaming config actions", () => {
     });
   });
 
-  test("load with room not found redirects to the room index", async ({
+  test("404 error redirects to the room index during streaming-settings load", async ({
     page,
     getRoomStreamingConfigApiMock,
   }) => {
@@ -239,7 +239,7 @@ test.describe("Rooms view streaming config actions", () => {
   });
 
   test.describe("edit settings", () => {
-    test("disables controls while uploading the pause image and sends the new settings", async ({
+    test("save streaming settings", async ({
       page,
       roomStreamingConfigResponse,
     }) => {
@@ -347,9 +347,7 @@ test.describe("Rooms view streaming config actions", () => {
         await expect(dialog).toHaveCount(0);
       });
 
-      test("disables controls while deleting the settings and sends the empty values", async ({
-        page,
-      }) => {
+      test("delete streaming settings", async ({ page }) => {
         const dialog = page.getByTestId("room-streaming-config-dialog");
         await expect(dialog.locator("#streaming-url")).toHaveValue(
           "rtmps://streaming.example.com/stream/bbb",
@@ -416,7 +414,7 @@ test.describe("Rooms view streaming config actions", () => {
       );
     });
 
-    test("validation errors are shown and the dialog stays open", async ({
+    test("422 error shows validation messages and keeps the dialog open", async ({
       page,
     }) => {
       const postRoomStreamingConfigApiMock = await mockApiRequest(
@@ -454,7 +452,7 @@ test.describe("Rooms view streaming config actions", () => {
       );
     });
 
-    test("server error is shown and removes the validation errors", async ({
+    test("500 error clears validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       const dialog = page.getByTestId("room-streaming-config-dialog");
@@ -504,7 +502,7 @@ test.describe("Rooms view streaming config actions", () => {
       );
     });
 
-    test("room not found redirects to the room index", async ({ page }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       const postRoomStreamingConfigApiMock = await mockApiRequest(
         page,
         "POST",

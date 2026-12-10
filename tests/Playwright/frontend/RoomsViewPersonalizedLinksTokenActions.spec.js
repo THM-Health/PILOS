@@ -151,7 +151,7 @@ test.describe("Rooms view personalized links token actions", () => {
         ).toBeVisible();
       });
 
-      test("shows validation errors", async ({ page }) => {
+      test("422 error shows field validation feedback", async ({ page }) => {
         await mockApiRequest(
           page,
           "POST",
@@ -178,7 +178,7 @@ test.describe("Rooms view personalized links token actions", () => {
         );
       });
 
-      test("shows a server error and hides the validation errors", async ({
+      test("500 error shows server feedback and clears validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-personalized-links-add-dialog");
@@ -222,7 +222,7 @@ test.describe("Rooms view personalized links token actions", () => {
         await expect(dialog).toHaveCount(0);
       });
 
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -256,9 +256,7 @@ test.describe("Rooms view personalized links token actions", () => {
         });
       });
 
-      test("redirects to the room index page if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "POST",
@@ -394,7 +392,7 @@ test.describe("Rooms view personalized links token actions", () => {
       );
     });
 
-    test("removes a personalized link that does not exist anymore", async ({
+    test("404 error removes a personalized link that does not exist anymore", async ({
       page,
       personalizedLinksResponse,
     }) => {
@@ -443,7 +441,7 @@ test.describe("Rooms view personalized links token actions", () => {
         ).toBeVisible();
       });
 
-      test("shows validation errors", async ({ page }) => {
+      test("422 error shows field validation feedback", async ({ page }) => {
         await mockApiRequest(
           page,
           "PUT",
@@ -470,7 +468,7 @@ test.describe("Rooms view personalized links token actions", () => {
         );
       });
 
-      test("shows a server error and hides the validation errors", async ({
+      test("500 error shows server feedback and clears validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         const dialog = page.getByTestId("room-personalized-links-edit-dialog");
@@ -515,7 +513,7 @@ test.describe("Rooms view personalized links token actions", () => {
         await expect(dialog).toHaveCount(0);
       });
 
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -551,9 +549,7 @@ test.describe("Rooms view personalized links token actions", () => {
         });
       });
 
-      test("redirects to the room index page if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "PUT",
@@ -637,7 +633,7 @@ test.describe("Rooms view personalized links token actions", () => {
       );
     });
 
-    test("removes a personalized link that does not exist anymore", async ({
+    test("404 error removes a personalized link that does not exist anymore", async ({
       page,
       personalizedLinksResponse,
     }) => {
@@ -686,7 +682,7 @@ test.describe("Rooms view personalized links token actions", () => {
         ).toBeVisible();
       });
 
-      test("shows a server error", async ({ page }) => {
+      test("500 error shows failure feedback", async ({ page }) => {
         await mockApiRequest(
           page,
           "DELETE",
@@ -709,7 +705,7 @@ test.describe("Rooms view personalized links token actions", () => {
         ).toHaveCount(0);
       });
 
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -745,9 +741,7 @@ test.describe("Rooms view personalized links token actions", () => {
         });
       });
 
-      test("redirects to the room index page if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "DELETE",

@@ -119,7 +119,7 @@ test.describe("Admin users index user actions", () => {
       await expect(dialog).toHaveCount(0);
     });
 
-    test("server error (500) keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       const deleteUserApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -137,7 +137,7 @@ test.describe("Admin users index user actions", () => {
       ]);
     });
 
-    test("reloads after a missing user and opens the dialog for another user", async ({
+    test("404 error removes the user, refreshes the list, and opens another user's dialog", async ({
       page,
       usersResponse,
       getUsersApiMock,
@@ -176,9 +176,7 @@ test.describe("Admin users index user actions", () => {
       await expect(page.getByTestId("users-delete-dialog")).toBeVisible();
     });
 
-    test("unauthenticated (401) redirects to the login page", async ({
-      page,
-    }) => {
+    test("401 error redirects to the login page", async ({ page }) => {
       const deleteUserApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -256,7 +254,7 @@ test.describe("Admin users index user actions", () => {
       );
     });
 
-    test("server error (500) keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       const postUserResetPasswordApiMock = await mockApiRequest(
         page,
         "POST",
@@ -276,9 +274,7 @@ test.describe("Admin users index user actions", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login page", async ({
-      page,
-    }) => {
+    test("401 error redirects to the login page", async ({ page }) => {
       const postUserResetPasswordApiMock = await mockApiRequest(
         page,
         "POST",

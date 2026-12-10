@@ -388,7 +388,7 @@ test.describe("Admin servers edit", () => {
       );
     });
 
-    test("validation errors (422)", async ({ page }) => {
+    test("422 error shows validation messages", async ({ page }) => {
       const message = "The name field is required. (and 5 more errors)";
       const fieldErrors = [
         ["name", "name-field", "The name field is required."],
@@ -426,7 +426,7 @@ test.describe("Admin servers edit", () => {
       }
     });
 
-    test("server error (500) hides previous validation errors", async ({
+    test("500 error hides validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       const fieldErrors = [
@@ -552,7 +552,7 @@ test.describe("Admin servers edit", () => {
         });
       });
 
-      test("a second stale error shows the dialog again", async ({
+      test("428 error reopens the stale-data dialog after a second conflict", async ({
         page,
         serverResponse,
       }) => {
@@ -587,7 +587,7 @@ test.describe("Admin servers edit", () => {
         ).toHaveText("app.overwrite");
       });
 
-      test("overwrite sends the data of the server again and redirects", async ({
+      test("428 error allows overwriting server changes after a stale response", async ({
         page,
         serverResponse,
       }) => {
@@ -628,9 +628,7 @@ test.describe("Admin servers edit", () => {
       });
     });
 
-    test("model not found (404) redirects to the servers index", async ({
-      page,
-    }) => {
+    test("404 error redirects to the servers index", async ({ page }) => {
       const putServerApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -648,7 +646,7 @@ test.describe("Admin servers edit", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login", async ({ page }) => {
+    test("401 error redirects to the login", async ({ page }) => {
       const putServerApiMock = await mockApiRequest(page, "PUT", "servers/1", {
         status: 401,
       });
@@ -703,7 +701,7 @@ test.describe("Admin servers edit", () => {
   });
 
   test.describe("load server errors", () => {
-    test("server error (500) shows the overlay and allows to reload", async ({
+    test("500 error shows an overlay and retry option", async ({
       page,
       serverResponse,
       serverForm,
@@ -730,7 +728,7 @@ test.describe("Admin servers edit", () => {
       await expect(serverForm.name).toHaveValue("Server 01");
     });
 
-    test("model not found (404) redirects to the servers index", async ({
+    test("404 error redirects to the servers index", async ({
       page,
       getServerApiMock,
     }) => {
@@ -745,7 +743,7 @@ test.describe("Admin servers edit", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login", async ({
+    test("401 error redirects to the login", async ({
       page,
       getServerApiMock,
     }) => {

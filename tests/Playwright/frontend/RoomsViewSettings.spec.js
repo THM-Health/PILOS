@@ -35,7 +35,7 @@ test.use({ authenticated: true });
 
 test.describe("Rooms view settings", () => {
   test.describe("load settings", () => {
-    test("show loading state while the settings are loading", async ({
+    test("shows the loading state while room settings load", async ({
       page,
       roomSettingsResponse,
       getRoomSettingsApiMock,
@@ -482,7 +482,7 @@ test.describe("Rooms view settings", () => {
   });
 
   test.describe("load settings errors", () => {
-    test("show error and keep buttons disabled on server error", async ({
+    test("500 error shows retry feedback and keeps controls disabled", async ({
       page,
       getRoomSettingsApiMock,
     }) => {
@@ -529,7 +529,7 @@ test.describe("Rooms view settings", () => {
       });
     });
 
-    test("redirect to room index if the room is not found", async ({
+    test("404 error redirects to the room index", async ({
       page,
       getRoomSettingsApiMock,
     }) => {
@@ -549,7 +549,10 @@ test.describe("Rooms view settings", () => {
   });
 
   test.describe("load settings with different permissions", () => {
-    test("as co-owner", async ({ page, roomResponse }) => {
+    test("allows a co-owner to view room settings", async ({
+      page,
+      roomResponse,
+    }) => {
       roomResponse.data.owner = { id: 2, name: "Max Doe" };
       roomResponse.data.is_member = true;
       roomResponse.data.is_co_owner = true;
@@ -1461,7 +1464,9 @@ test.describe("Rooms view settings", () => {
       ).toBeVisible();
     });
 
-    test("show 422 errors with expert mode", async ({ page }) => {
+    test("422 error shows field messages with expert mode", async ({
+      page,
+    }) => {
       const roomSettingsValidationErrorsResponse = {
         access_code: [
           "The room requires an access code because of its room type.",
@@ -1516,7 +1521,9 @@ test.describe("Rooms view settings", () => {
       }
     });
 
-    test("show 422 errors without expert mode", async ({ page }) => {
+    test("422 error shows field messages without expert mode", async ({
+      page,
+    }) => {
       await page.getByTestId("room-settings-expert-mode-button").click();
       const expertModeDialog = page.getByTestId(
         "room-settings-expert-mode-dialog",
@@ -1560,7 +1567,7 @@ test.describe("Rooms view settings", () => {
       }
     });
 
-    test("hide 422 errors and show access code as prohibited after successful save", async ({
+    test("422 error messages clear after saving the prohibited access code", async ({
       page,
     }) => {
       const roomSettingsValidationErrorsResponse = {
@@ -1674,7 +1681,9 @@ test.describe("Rooms view settings", () => {
       }
     });
 
-    test("hide 422 errors after a server error", async ({ page }) => {
+    test("500 error clears validation feedback from the earlier 422 response", async ({
+      page,
+    }) => {
       await page.getByTestId("room-settings-expert-mode-button").click();
       const expertModeDialog = page.getByTestId(
         "room-settings-expert-mode-dialog",
@@ -1731,7 +1740,7 @@ test.describe("Rooms view settings", () => {
       }
     });
 
-    test("handle auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -1751,9 +1760,7 @@ test.describe("Rooms view settings", () => {
       });
     });
 
-    test("redirect to room index if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await mockApiRequest(
         page,
         "PUT",
@@ -1785,7 +1792,7 @@ test.describe("Rooms view settings", () => {
       await expect(page.getByTestId("room-delete-dialog")).toBeVisible();
     });
 
-    test("cancel delete", async ({ page }) => {
+    test("cancels room deletion", async ({ page }) => {
       const dialog = page.getByTestId("room-delete-dialog");
 
       const cancelButton = dialog.getByTestId("dialog-cancel-button");
@@ -1828,9 +1835,7 @@ test.describe("Rooms view settings", () => {
       await expect(page).toHaveURL((url) => url.pathname === "/rooms");
     });
 
-    test("redirect to room index if the room is not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await mockApiRequest(
         page,
         "DELETE",
@@ -1850,7 +1855,7 @@ test.describe("Rooms view settings", () => {
       ]);
     });
 
-    test("keep dialog open on server error", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       await mockApiRequest(page, "DELETE", "rooms/abc-def-123", serverError());
 
       await page
@@ -1865,7 +1870,7 @@ test.describe("Rooms view settings", () => {
       await expect(page.getByTestId("room-delete-dialog")).toBeVisible();
     });
 
-    test("handle auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -2177,7 +2182,7 @@ test.describe("Rooms view settings", () => {
     });
 
     test.describe("errors", () => {
-      test("show server error on user search and keep dialog open", async ({
+      test("500 error keeps the transfer dialog open during user search", async ({
         page,
         getUsersSearchApiMock,
       }) => {
@@ -2246,7 +2251,9 @@ test.describe("Rooms view settings", () => {
           },
         );
 
-        test("show 422 error if the role is missing", async ({ page }) => {
+        test("422 error is shown when the role is missing", async ({
+          page,
+        }) => {
           const dialog = page.getByTestId("room-transfer-ownership-dialog");
           await mockApiRequest(
             page,
@@ -2264,7 +2271,7 @@ test.describe("Rooms view settings", () => {
           await expect(dialog).toContainText("The selected role is invalid.");
         });
 
-        test("replace 422 errors with the errors of the next request", async ({
+        test("422 error messages are replaced by the next request", async ({
           page,
         }) => {
           const dialog = page.getByTestId("room-transfer-ownership-dialog");
@@ -2302,7 +2309,7 @@ test.describe("Rooms view settings", () => {
           );
         });
 
-        test("show server error, keep dialog open and hide 422 errors", async ({
+        test("500 error keeps the dialog open and clears validation feedback from the earlier 422 response", async ({
           page,
         }) => {
           const dialog = page.getByTestId("room-transfer-ownership-dialog");
@@ -2339,7 +2346,7 @@ test.describe("Rooms view settings", () => {
         });
       });
 
-      test("handle auth errors on transfer", async ({
+      test("401 error redirects to login during room transfer", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -2366,9 +2373,7 @@ test.describe("Rooms view settings", () => {
         });
       });
 
-      test("redirect to room index if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         const dialog = page.getByTestId("room-transfer-ownership-dialog");
 
         await mockApiRequest(

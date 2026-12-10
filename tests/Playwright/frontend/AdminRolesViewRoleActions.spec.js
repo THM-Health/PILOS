@@ -88,7 +88,7 @@ test.describe("Admin roles view role actions", () => {
       });
     });
 
-    test("server error keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       await mockApiRequest(page, "DELETE", "roles/2", serverError());
 
       await page.getByTestId("dialog-continue-button").click();
@@ -100,7 +100,9 @@ test.describe("Admin roles view role actions", () => {
       await expect(page.getByTestId("roles-delete-dialog")).toBeVisible();
     });
 
-    test("role linked to users keeps the dialog open", async ({ page }) => {
+    test("464 error keeps role deletion open while users remain linked", async ({
+      page,
+    }) => {
       await mockApiRequest(page, "DELETE", "roles/2", {
         status: 464,
         json: {
@@ -118,7 +120,7 @@ test.describe("Admin roles view role actions", () => {
       await expect(page.getByTestId("roles-delete-dialog")).toBeVisible();
     });
 
-    test("role not found redirects to the index", async ({ page }) => {
+    test("404 error redirects to the roles index", async ({ page }) => {
       await mockApiRequest(
         page,
         "DELETE",
@@ -135,7 +137,7 @@ test.describe("Admin roles view role actions", () => {
       ]);
     });
 
-    test("unauthenticated redirects to the login page", async ({ page }) => {
+    test("401 error redirects role deletion to login", async ({ page }) => {
       await mockApiRequest(page, "DELETE", "roles/2", { status: 401 });
 
       await page.getByTestId("dialog-continue-button").click();

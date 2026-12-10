@@ -445,7 +445,7 @@ test.describe("Rooms index create new room", () => {
       );
     });
 
-    test("422 errors are shown and replaced, room types are not reloaded", async ({
+    test("422 error replaces validation feedback without reloading room types", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -512,7 +512,7 @@ test.describe("Rooms index create new room", () => {
       await expect(dialog.getByTestId("room-type-details")).toHaveCount(0);
     });
 
-    test("422 name error replaces previous errors", async ({ page }) => {
+    test("422 error replaces previous room-name feedback", async ({ page }) => {
       const dialog = page.getByTestId("room-create-dialog");
 
       await mockApiRequest(
@@ -548,7 +548,9 @@ test.describe("Rooms index create new room", () => {
       );
     });
 
-    test("500 error", async ({ page }) => {
+    test("500 error shows a toast and keeps the room form open after the earlier 422 response", async ({
+      page,
+    }) => {
       const dialog = page.getByTestId("room-create-dialog");
 
       // Previous 422 error is hidden by the next request

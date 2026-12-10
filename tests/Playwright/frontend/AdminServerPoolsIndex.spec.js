@@ -125,7 +125,7 @@ test.describe("Admin server pools index", () => {
   });
 
   test.describe("load server pools errors", () => {
-    test("shows the server pool list error and reloads successfully", async ({
+    test("500 error shows a retry option for the server-pool list", async ({
       page,
       getServerPoolsApiMock,
       serverPoolsResponse,
@@ -184,7 +184,7 @@ test.describe("Admin server pools index", () => {
         );
       });
 
-      test("shows page change errors and resets to the first page on retry", async ({
+      test("500 error shows a retry option and resets pagination after a page request fails", async ({
         page,
         getServerPoolsApiMock,
         serverPoolsResponse,
@@ -229,7 +229,7 @@ test.describe("Admin server pools index", () => {
         });
       });
 
-      test("unauthenticated redirects to login", async ({
+      test("401 error redirects to login during server-pool loading", async ({
         page,
         getServerPoolsApiMock,
       }) => {
@@ -241,7 +241,7 @@ test.describe("Admin server pools index", () => {
       });
     });
 
-    test("unauthenticated on initial load redirects to login", async ({
+    test("401 error redirects to login on initial server-pool load", async ({
       page,
       getServerPoolsApiMock,
     }) => {

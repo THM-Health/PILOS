@@ -198,7 +198,7 @@ test.describe("Admin server pools view", () => {
   });
 
   test.describe("open view errors", () => {
-    test("server error shows overlay and can be retried", async ({
+    test("500 error shows an overlay and can be retried", async ({
       page,
       serverPoolResponse,
       getServerPoolApiMock,
@@ -226,7 +226,7 @@ test.describe("Admin server pools view", () => {
       await expect(retryButton).toHaveCount(0);
     });
 
-    test("404 redirects to the server pools index", async ({
+    test("404 error redirects to the server-pool index", async ({
       page,
       getServerPoolsApiMock,
       getServerPoolApiMock,
@@ -244,7 +244,7 @@ test.describe("Admin server pools view", () => {
       ]);
     });
 
-    test("401 redirects to the login page", async ({
+    test("401 error redirects to login from the server-pool details page", async ({
       page,
       getServerPoolApiMock,
     }) => {

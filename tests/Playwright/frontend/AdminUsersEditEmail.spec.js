@@ -90,7 +90,7 @@ test.describe("Admin users edit email", () => {
       await page.locator("#email").fill("laura.rivera@example.com");
     });
 
-    test("disables controls, sends the new email and redirects to the user view", async ({
+    test("change the user's email address", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -177,7 +177,7 @@ test.describe("Admin users edit email", () => {
       );
     });
 
-    test("500 error shows a toast and hides previous field errors", async ({
+    test("500 error shows a toast and clears field-validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       const putUserEmailApiMock = await mockApiRequest(
@@ -214,7 +214,7 @@ test.describe("Admin users edit email", () => {
       );
     });
 
-    test("404 error redirects to users index", async ({
+    test("404 error redirects to the users index", async ({
       page,
       getUsersApiMock,
     }) => {

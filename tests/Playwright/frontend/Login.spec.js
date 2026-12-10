@@ -105,7 +105,7 @@ for (const form of [
       await expect(page.getByTestId("login-button")).toHaveText("auth.login");
     });
 
-    test("disables the form, sends credentials and csrf token and redirects after login", async ({
+    test("log in with valid credentials", async ({
       page,
       currentUserResponse,
       getCurrentUserApiMock,
@@ -156,9 +156,7 @@ for (const form of [
         await page.locator(form.passwordInput).fill("password");
       });
 
-      test("shows 422 error on the field and marks it invalid", async ({
-        page,
-      }) => {
+      test("422 error marks the field invalid", async ({ page }) => {
         await mockApiRequest(page, "POST", form.loginPath, {
           status: 422,
           json: {
@@ -177,7 +175,9 @@ for (const form of [
         );
       });
 
-      test("replaces 422 errors of previous attempt", async ({ page }) => {
+      test("422 error replaces messages from the previous attempt", async ({
+        page,
+      }) => {
         await mockApiRequest(page, "POST", form.loginPath, {
           status: 422,
           json: {
@@ -218,7 +218,9 @@ for (const form of [
         );
       });
 
-      test("shows throttle error and hides 422 errors", async ({ page }) => {
+      test("429 error clears validation feedback from the earlier 422 response and shows throttling feedback", async ({
+        page,
+      }) => {
         await mockApiRequest(page, "POST", form.loginPath, {
           status: 422,
           json: {
@@ -262,7 +264,7 @@ for (const form of [
         );
       });
 
-      test("shows server error toast and hides throttle error", async ({
+      test("500 error replaces earlier 429 throttling feedback with a failure toast", async ({
         page,
       }) => {
         await mockApiRequest(page, "POST", form.loginPath, {
@@ -287,7 +289,7 @@ for (const form of [
         ).toBeHidden();
       });
 
-      test("shows guests only toast and leaves login page for 420", async ({
+      test("420 error shows the guests-only toast and leaves the login page", async ({
         page,
       }) => {
         await mockApiRequest(page, "POST", form.loginPath, { status: 420 });

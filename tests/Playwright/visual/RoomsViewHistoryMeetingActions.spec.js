@@ -24,7 +24,7 @@ test.describe("Rooms view history meeting actions", () => {
     await expect(page.getByTestId("overlay")).toBeHidden();
   });
 
-  test("stats chart", async ({ page }) => {
+  test("renders the stats chart in light mode", async ({ page }) => {
     await expect(page.locator('[data-test="chart"] > canvas')).toHaveScreenshot(
       "room-history-chart.png",
     );
@@ -33,7 +33,7 @@ test.describe("Rooms view history meeting actions", () => {
   test.describe("dark mode", () => {
     test.use({ colorScheme: "dark" });
 
-    test("stats chart", async ({ page }) => {
+    test("renders the stats chart in dark mode", async ({ page }) => {
       await expect(
         page.locator('[data-test="chart"] > canvas'),
       ).toHaveScreenshot("room-history-chart-dark.png");

@@ -3564,7 +3564,7 @@ test.describe("Admin settings with edit permission", () => {
         messages.flat(),
       ]);
 
-      test(`shows the ${section} validation errors of a 422 response`, async ({
+      test(`422 error shows the ${section} validation messages`, async ({
         page,
       }) => {
         await mockApiRequest(page, "POST", "settings", {
@@ -3590,7 +3590,7 @@ test.describe("Admin settings with edit permission", () => {
         }
       });
 
-      test(`shows a 500 error and clears the ${section} validation errors`, async ({
+      test(`500 error clears ${section} validation feedback from the earlier 422 response`, async ({
         page,
       }) => {
         const postSettingsApiMock = await mockApiRequest(
@@ -3639,7 +3639,7 @@ test.describe("Admin settings with edit permission", () => {
       });
     }
 
-    test("shows an error on a 413 response", async ({ page }) => {
+    test("413 error shows the too-large message", async ({ page }) => {
       await mockApiRequest(page, "POST", "settings", {
         status: 413,
         json: { message: "Test" },
@@ -3650,7 +3650,7 @@ test.describe("Admin settings with edit permission", () => {
       await expectToastAndClose(page, "app.flash.too_large");
     });
 
-    test("redirects to the login on a 401 response", async ({ page }) => {
+    test("401 error redirects to the login", async ({ page }) => {
       await mockApiRequest(page, "POST", "settings", unauthorized("Test"));
       await saveButton.click();
 

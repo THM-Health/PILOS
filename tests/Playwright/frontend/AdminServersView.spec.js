@@ -476,7 +476,7 @@ test.describe("Admin servers view", () => {
   });
 
   test.describe("open view errors", () => {
-    test("server error shows overlay and can be retried", async ({
+    test("500 error shows an overlay and can be retried", async ({
       page,
       serverResponse,
       serverForm,
@@ -503,7 +503,7 @@ test.describe("Admin servers view", () => {
       await expect(retryButton).toHaveCount(0);
     });
 
-    test("404 redirects to the servers index", async ({
+    test("404 error redirects to the servers index", async ({
       page,
       getServersApiMock,
       getServerApiMock,
@@ -521,7 +521,7 @@ test.describe("Admin servers view", () => {
       ]);
     });
 
-    test("401 redirects to the login page", async ({
+    test("401 error redirects to login from the server details page", async ({
       page,
       getServerApiMock,
     }) => {

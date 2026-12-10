@@ -201,7 +201,7 @@ test.describe("Admin room types view room type actions", () => {
         ).toBeVisible();
       });
 
-      test("replacement room type required (422)", async ({ page }) => {
+      test("422 error requires a replacement room type", async ({ page }) => {
         await mockApiRequest(page, "DELETE", "roomTypes/3", validationError);
 
         await page.getByTestId("dialog-continue-button").click();
@@ -214,7 +214,7 @@ test.describe("Admin room types view room type actions", () => {
         ).toContainText(requiredMessage);
       });
 
-      test("server error (500) keeps dialog open and hides validation error", async ({
+      test("500 error keeps the dialog open and clears validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         await mockApiRequest(page, "DELETE", "roomTypes/3", validationError);
@@ -245,7 +245,7 @@ test.describe("Admin room types view room type actions", () => {
         ).not.toContainText(requiredMessage);
       });
 
-      test("room type not found (404) redirects to index", async ({ page }) => {
+      test("404 error redirects to the room-type index", async ({ page }) => {
         await mockApiRequest(
           page,
           "DELETE",
@@ -262,7 +262,7 @@ test.describe("Admin room types view room type actions", () => {
         ]);
       });
 
-      test("unauthenticated (401) redirects to login", async ({ page }) => {
+      test("401 error redirects to login", async ({ page }) => {
         await mockApiRequest(page, "DELETE", "roomTypes/3", {
           status: 401,
         });
@@ -281,7 +281,7 @@ test.describe("Admin room types view room type actions", () => {
       await expect(page.getByTestId("room-types-delete-dialog")).toBeHidden();
     });
 
-    test("server error (500) disables dropdown and can be reloaded", async ({
+    test("500 error disables the dropdown until retry", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -326,7 +326,7 @@ test.describe("Admin room types view room type actions", () => {
       await expect(page.getByTestId("room-types-delete-dialog")).toBeHidden();
     });
 
-    test("unauthenticated (401) redirects to login", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomTypesApiMock,
     }) => {

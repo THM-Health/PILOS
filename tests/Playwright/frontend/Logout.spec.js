@@ -73,7 +73,7 @@ test.describe("Logout", () => {
     await expect(page).toHaveURL(redirectUrl);
   });
 
-  test("failed logout shows an error and keeps the user logged in", async ({
+  test("500 error keeps the user logged in after a logout request", async ({
     page,
     postLogoutApiMock,
   }) => {

@@ -349,7 +349,7 @@ test.describe("guest with personalized link", () => {
     await expect(page.getByTestId("room-share-button")).toHaveCount(0);
   });
 
-  test("reload button with an invalid link clears the link and shows an error", async ({
+  test("401 error clears an invalid personalized link on reload and shows its feedback", async ({
     page,
     postRoomAuthApiMock,
     getRoomApiMock,
@@ -391,7 +391,7 @@ test.describe("guest with personalized link", () => {
     );
   });
 
-  test("reload button with an invalid token clears the link and shows an error", async ({
+  test("401 error clears an invalid access token on reload and shows its feedback", async ({
     page,
     getRoomApiMock,
     postRoomAuthApiMock,
@@ -442,7 +442,7 @@ test.describe("guest with personalized link", () => {
     );
   });
 
-  test("reload button shows the guests only error if the room is no longer accessible", async ({
+  test("420 error redirects guests to the home page", async ({
     page,
     getRoomApiMock,
   }) => {
@@ -478,7 +478,7 @@ test.describe("guest with personalized link", () => {
 });
 
 test.describe("room auth request errors", () => {
-  test("invalid personalized link (401) clears the link and shows an error", async ({
+  test("401 error clears an invalid personalized link and shows feedback", async ({
     page,
     postRoomAuthApiMock,
   }) => {
@@ -515,7 +515,7 @@ test.describe("room auth request errors", () => {
     );
   });
 
-  test("validation error (422) clears the link and shows an error", async ({
+  test("422 error clears an invalid personalized link and shows feedback", async ({
     page,
     postRoomAuthApiMock,
   }) => {
@@ -557,7 +557,7 @@ test.describe("room auth request errors", () => {
     );
   });
 
-  test("guests only error (420) redirects away from the room", async ({
+  test("420 error redirects guests away from the room", async ({
     page,
     postRoomAuthApiMock,
   }) => {
@@ -595,7 +595,7 @@ test.describe("room auth request errors", () => {
     );
   });
 
-  test("room not found (404) redirects to the 404 page", async ({
+  test("404 page appears after a personalized-link request", async ({
     page,
     postRoomAuthApiMock,
   }) => {
@@ -708,7 +708,7 @@ test.describe("room auth request errors", () => {
       await expect(page.getByTestId("reload-button")).toBeVisible();
     });
 
-    test("reload button sends the auth request again and loads the room", async ({
+    test("reloads the room using the personalized link", async ({
       page,
       getRoomApiMock,
       postRoomAuthApiMock,
@@ -762,7 +762,7 @@ test.describe("room request errors", () => {
     roomResponse.data.current_user = null;
   });
 
-  test("invalid auth token (401) requests a new auth token, an invalid link shows an error", async ({
+  test("401 error refreshes auth and rejects the invalid personalized link", async ({
     page,
     getRoomApiMock,
     postRoomAuthApiMock,
@@ -827,7 +827,7 @@ test.describe("room request errors", () => {
     );
   });
 
-  test("guests only error (420) redirects away from the room", async ({
+  test("420 error redirects guests away from the room", async ({
     page,
     getRoomApiMock,
     postRoomAuthApiMock,

@@ -58,58 +58,60 @@ async function openRoomAsAnotherUser(page, name) {
   await page.goto("/rooms/abc-def-123");
 }
 
-for (const mode of lobbyModes) {
-  test.describe(mode.name, () => {
-    test.beforeEach(async ({ page }) => {
-      // Login as owner of the room and configure the lobby
-      await loginAs(page, "daniel");
-      await page.goto("/rooms/abc-def-123");
-      await page.locator("#tab-settings").click();
-      await page.getByTestId("clear-access-code-button").click();
-      await page.locator("#room-setting-allow_guests").click();
-      await page.locator(`#room-setting-lobby-${mode.index}`).click();
+test.describe("Rooms join with lobby", () => {
+  for (const mode of lobbyModes) {
+    test.describe(mode.name, () => {
+      test.beforeEach(async ({ page }) => {
+        // Login as owner of the room and configure the lobby
+        await loginAs(page, "daniel");
+        await page.goto("/rooms/abc-def-123");
+        await page.locator("#tab-settings").click();
+        await page.getByTestId("clear-access-code-button").click();
+        await page.locator("#room-setting-allow_guests").click();
+        await page.locator(`#room-setting-lobby-${mode.index}`).click();
 
-      const saveResponse = page.waitForResponse(
-        (response) =>
-          response.url().includes("/api/v1/rooms/abc-def-123") &&
-          response.request().method() === "PUT",
-      );
-      await page.getByTestId("room-settings-save-button").click();
-      expect((await saveResponse).ok()).toBe(true);
-    });
+        const saveResponse = page.waitForResponse(
+          (response) =>
+            response.url().includes("/api/v1/rooms/abc-def-123") &&
+            response.request().method() === "PUT",
+        );
+        await page.getByTestId("room-settings-save-button").click();
+        expect((await saveResponse).ok()).toBe(true);
+      });
 
-    test("join as owner", async ({ page }) => {
-      await startMeetingAsOwner(page);
-    });
+      test("join as owner", async ({ page }) => {
+        await startMeetingAsOwner(page);
+      });
 
-    test("join as user", async ({ page }) => {
-      await startMeetingAsOwner(page);
-      await openRoomAsAnotherUser(page, "hoyt");
+      test("join as user", async ({ page }) => {
+        await startMeetingAsOwner(page);
+        await openRoomAsAnotherUser(page, "hoyt");
 
-      await page.getByTestId("room-join-button").click();
-      await expect(page.getByTestId(mode.user)).toBeVisible({
-        timeout: BBB_TIMEOUT,
+        await page.getByTestId("room-join-button").click();
+        await expect(page.getByTestId(mode.user)).toBeVisible({
+          timeout: BBB_TIMEOUT,
+        });
+      });
+
+      test("join as moderator", async ({ page }) => {
+        await startMeetingAsOwner(page);
+        await openRoomAsAnotherUser(page, "william");
+
+        await page.getByTestId("room-join-button").click();
+        await expect(page.getByTestId(mode.moderator)).toBeVisible({
+          timeout: BBB_TIMEOUT,
+        });
+      });
+
+      test("join as guest", async ({ page }) => {
+        await startMeetingAsOwner(page);
+        await openRoomAsAnotherUser(page, null);
+
+        await page.getByTestId("room-join-button").click();
+        await expect(page.getByTestId(mode.guest)).toBeVisible({
+          timeout: BBB_TIMEOUT,
+        });
       });
     });
-
-    test("join as moderator", async ({ page }) => {
-      await startMeetingAsOwner(page);
-      await openRoomAsAnotherUser(page, "william");
-
-      await page.getByTestId("room-join-button").click();
-      await expect(page.getByTestId(mode.moderator)).toBeVisible({
-        timeout: BBB_TIMEOUT,
-      });
-    });
-
-    test("join as guest", async ({ page }) => {
-      await startMeetingAsOwner(page);
-      await openRoomAsAnotherUser(page, null);
-
-      await page.getByTestId("room-join-button").click();
-      await expect(page.getByTestId(mode.guest)).toBeVisible({
-        timeout: BBB_TIMEOUT,
-      });
-    });
-  });
-}
+  }
+});

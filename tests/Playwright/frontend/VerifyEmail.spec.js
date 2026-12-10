@@ -17,7 +17,7 @@ test.beforeEach(async ({ configResponse }) => {
   configResponse.data.auth.local = true;
 });
 
-test("redirect to 404 with local auth disabled", async ({
+test("404 page is shown when local auth is disabled", async ({
   page,
   configResponse,
 }) => {
@@ -50,7 +50,7 @@ test.describe("verify email", () => {
     await expect(page.getByTestId("overlay")).toBeHidden();
   });
 
-  test("sends email and token and displays success", async ({
+  test("verify the email address with a valid token", async ({
     page,
     postEmailVerifyApiMock,
   }) => {
@@ -75,7 +75,7 @@ test.describe("verify email", () => {
 });
 
 test.describe("verify email errors", () => {
-  test("shows invalid message on 422 with missing props", async ({
+  test("422 error shows invalid feedback when verification props are missing", async ({
     page,
     postEmailVerifyApiMock,
   }) => {
@@ -98,7 +98,7 @@ test.describe("verify email errors", () => {
     await expect(page.getByTestId("verify-error-message")).toBeHidden();
   });
 
-  test("shows invalid message on 422 with invalid token", async ({
+  test("422 error shows invalid feedback for an invalid token", async ({
     page,
     postEmailVerifyApiMock,
   }) => {
@@ -113,7 +113,7 @@ test.describe("verify email errors", () => {
     await expect(page.getByTestId("verify-error-message")).toBeHidden();
   });
 
-  test("shows error message and toast on server error", async ({
+  test("500 error shows the failure toast", async ({
     page,
     postEmailVerifyApiMock,
   }) => {
@@ -132,7 +132,7 @@ test.describe("verify email errors", () => {
     await expect(page.getByTestId("verify-invalid-message")).toBeHidden();
   });
 
-  test("shows error message and toast on too many requests", async ({
+  test("429 error shows throttling feedback", async ({
     page,
     postEmailVerifyApiMock,
   }) => {
@@ -148,7 +148,7 @@ test.describe("verify email errors", () => {
     await expect(page.getByTestId("verify-invalid-message")).toBeHidden();
   });
 
-  test("redirects to login on unauthenticated", async ({
+  test("401 error redirects to login", async ({
     page,
     postEmailVerifyApiMock,
   }) => {

@@ -98,7 +98,10 @@ test.describe("Admin room types index", () => {
       });
     });
 
-    test("no data", async ({ page, getRoomTypesApiMock }) => {
+    test("shows the empty state when no room types are available", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
       getRoomTypesApiMock.json.data = [];
 
       await page.goto("/admin/room_types");
@@ -109,7 +112,7 @@ test.describe("Admin room types index", () => {
   });
 
   test.describe("load room types errors", () => {
-    test("shows the room type error and reloads successfully", async ({
+    test("500 error shows a retry option for room types", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -156,7 +159,7 @@ test.describe("Admin room types index", () => {
       });
     });
 
-    test("unauthenticated redirects to login", async ({
+    test("401 error redirects to login during room-type loading", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -177,7 +180,7 @@ test.describe("Admin room types index", () => {
       ]);
     });
 
-    test("pagination", async ({ page }) => {
+    test("shows pagination for room types", async ({ page }) => {
       await expect(page.getByTestId("paginator-page")).toHaveCount(2);
       await expectActivePage(page, 0);
 
@@ -405,7 +408,7 @@ test.describe("Admin room types index", () => {
       },
     );
 
-    test("disables controls during reload and enables them after loading", async ({
+    test("shows disabled controls while room types reload", async ({
       page,
       getRoomTypesApiMock,
     }) => {

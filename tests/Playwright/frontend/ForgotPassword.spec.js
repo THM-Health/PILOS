@@ -18,7 +18,7 @@ test.describe("Forgot password", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("redirects to 404 with local auth disabled", async ({
+  test("404 page is shown when local auth is disabled", async ({
     page,
     configResponse,
   }) => {
@@ -30,7 +30,7 @@ test.describe("Forgot password", () => {
     await expect(page).not.toHaveURL(/forgot_password/);
   });
 
-  test("redirects to 404 with password change forbidden", async ({
+  test("404 page is shown when password changes are forbidden", async ({
     page,
     configResponse,
   }) => {
@@ -69,7 +69,7 @@ test.describe("Forgot password", () => {
       );
     });
 
-    test("disables the form, sends email and csrf token and redirects after success", async ({
+    test("request a password reset", async ({
       page,
       postPasswordEmailApiMock,
     }) => {
@@ -101,7 +101,7 @@ test.describe("Forgot password", () => {
       await expect(page.locator("h1")).toContainText("home.title");
     });
 
-    test("shows validation error on 422", async ({
+    test("422 error shows validation feedback", async ({
       page,
       postPasswordEmailApiMock,
     }) => {
@@ -121,7 +121,7 @@ test.describe("Forgot password", () => {
       await expectToastAndClose(page, "The email field is required");
     });
 
-    test("shows server error on 500 and clears previous validation error", async ({
+    test("500 error shows server feedback and clears the earlier 422 validation message", async ({
       page,
       postPasswordEmailApiMock,
     }) => {

@@ -110,7 +110,7 @@ test.describe("Admin settings general", () => {
   });
 
   test.describe("load settings errors", () => {
-    test("shows the settings error and reloads successfully", async ({
+    test("500 error shows retry feedback for settings", async ({
       page,
       getSettingsApiMock,
       settingsResponse,
@@ -140,7 +140,7 @@ test.describe("Admin settings general", () => {
       });
     });
 
-    test("unauthenticated redirects to login", async ({
+    test("401 error redirects settings requests to login", async ({
       page,
       getSettingsApiMock,
     }) => {
@@ -153,7 +153,7 @@ test.describe("Admin settings general", () => {
   });
 
   test.describe("load timezones errors", () => {
-    test("shows timezone errors and reloads successfully", async ({
+    test("500 error shows retry feedback for timezone options", async ({
       page,
       getTimezonesApiMock,
       timezonesResponse,
@@ -199,7 +199,7 @@ test.describe("Admin settings general", () => {
       });
     });
 
-    test("unauthenticated redirects to login", async ({
+    test("401 error redirects timezone requests to login", async ({
       page,
       getTimezonesApiMock,
     }) => {

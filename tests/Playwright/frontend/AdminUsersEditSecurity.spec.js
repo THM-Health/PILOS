@@ -388,7 +388,9 @@ test.describe("Admin users edit security", () => {
       );
     });
 
-    test("500 error hides previous 422 messages", async ({ page }) => {
+    test("500 error hides validation feedback from the earlier 422 response", async ({
+      page,
+    }) => {
       await mockApiRequest(
         page,
         "PUT",
@@ -449,7 +451,7 @@ test.describe("Admin users edit security", () => {
       await expect(page).not.toHaveURL(/\/edit/);
     });
 
-    test("404 error redirects to users index", async ({ page }) => {
+    test("404 error redirects to the users index", async ({ page }) => {
       const putUserApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -588,7 +590,9 @@ test.describe("Admin users edit security", () => {
         ).toContainText("The New password confirmation field is required.");
       });
 
-      test("500 error hides previous 422 messages", async ({ page }) => {
+      test("500 error hides validation feedback from the earlier 422 response", async ({
+        page,
+      }) => {
         await mockApiRequest(
           page,
           "PUT",
@@ -639,7 +643,7 @@ test.describe("Admin users edit security", () => {
         ).not.toContainText("The New password confirmation field is required.");
       });
 
-      test("404 error redirects to users index", async ({ page }) => {
+      test("404 error redirects to the users index", async ({ page }) => {
         const putUserPasswordApiMock = await mockApiRequest(
           page,
           "PUT",

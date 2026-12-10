@@ -89,7 +89,7 @@ test.describe("Admin users view user actions", () => {
       await expect(page.getByTestId("users-delete-dialog")).toHaveCount(0);
     });
 
-    test("server error keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       await mockApiRequest(page, "DELETE", "users/2", serverError());
 
       await expect(page.getByTestId("users-delete-dialog")).toBeVisible();
@@ -102,7 +102,9 @@ test.describe("Admin users view user actions", () => {
       await expect(page.getByTestId("users-delete-dialog")).toBeVisible();
     });
 
-    test("user not found redirects to the index", async ({ page }) => {
+    test("404 error redirects to the users index during user actions", async ({
+      page,
+    }) => {
       await mockApiRequest(
         page,
         "DELETE",
@@ -120,7 +122,7 @@ test.describe("Admin users view user actions", () => {
       ]);
     });
 
-    test("unauthenticated redirects to the login", async ({ page }) => {
+    test("401 error redirects user deletion to login", async ({ page }) => {
       await mockApiRequest(page, "DELETE", "users/2", { status: 401 });
 
       await expect(page.getByTestId("users-delete-dialog")).toBeVisible();
@@ -187,7 +189,7 @@ test.describe("Admin users view user actions", () => {
       );
     });
 
-    test("server error keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       await mockApiRequest(
         page,
         "POST",
@@ -209,7 +211,9 @@ test.describe("Admin users view user actions", () => {
       ).toBeVisible();
     });
 
-    test("user not found redirects to the index", async ({ page }) => {
+    test("404 error redirects to the users index during user actions", async ({
+      page,
+    }) => {
       await mockApiRequest(
         page,
         "POST",
@@ -227,7 +231,9 @@ test.describe("Admin users view user actions", () => {
       ]);
     });
 
-    test("unauthenticated redirects to the login", async ({ page }) => {
+    test("401 error redirects to login during user actions", async ({
+      page,
+    }) => {
       await mockApiRequest(page, "POST", "users/2/resetPassword", {
         status: 401,
       });

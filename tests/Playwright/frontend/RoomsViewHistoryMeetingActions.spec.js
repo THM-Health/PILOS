@@ -25,7 +25,7 @@ test.describe("Rooms view history meeting actions", () => {
       ).toHaveCount(0);
     });
 
-    test("show stats", async ({ page }) => {
+    test("loads and displays meeting statistics", async ({ page }) => {
       const getMeetingStatsApiMock = await mockApiRequest(
         page,
         "GET",
@@ -68,7 +68,9 @@ test.describe("Rooms view history meeting actions", () => {
       await expect(canvas).toHaveAttribute("width", String(1163 * pixelRatio));
     });
 
-    test("server error", async ({ page }) => {
+    test("500 error shows a toast in the statistics dialog", async ({
+      page,
+    }) => {
       const getMeetingStatsApiMock = await mockApiRequest(
         page,
         "GET",
@@ -95,7 +97,10 @@ test.describe("Rooms view history meeting actions", () => {
       ).toHaveCount(0);
     });
 
-    test("feature disabled", async ({ page, getRoomMeetingsApiMock }) => {
+    test("468 error closes the statistics dialog and reloads history", async ({
+      page,
+      getRoomMeetingsApiMock,
+    }) => {
       const getMeetingStatsApiMock = await mockApiRequest(
         page,
         "GET",
@@ -126,7 +131,10 @@ test.describe("Rooms view history meeting actions", () => {
       await getRoomMeetingsApiMock.waitForRequest(historyCount + 1);
     });
 
-    test("meeting not found", async ({ page, getRoomMeetingsApiMock }) => {
+    test("404 error closes the statistics dialog and reloads history", async ({
+      page,
+      getRoomMeetingsApiMock,
+    }) => {
       const getMeetingStatsApiMock = await mockApiRequest(
         page,
         "GET",
@@ -154,7 +162,7 @@ test.describe("Rooms view history meeting actions", () => {
       await getRoomMeetingsApiMock.waitForRequest(historyCount + 1);
     });
 
-    test("auth errors", async ({
+    test("401 error requests authentication for meeting statistics", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -190,7 +198,7 @@ test.describe("Rooms view history meeting actions", () => {
       ).toHaveCount(0);
     });
 
-    test("loading", async ({ page }) => {
+    test("shows the attendance loading state", async ({ page }) => {
       const getMeetingAttendanceApiMock = await mockApiRequest(
         page,
         "GET",
@@ -301,7 +309,7 @@ test.describe("Rooms view history meeting actions", () => {
         });
       });
 
-      test("search", async ({ page }) => {
+      test("searches attendance records", async ({ page }) => {
         const dialog = page.getByTestId("room-history-attendance-dialog");
         const items = dialog.getByTestId("room-history-attendance-item");
         const search = dialog.getByTestId("room-history-attendance-search");
@@ -380,7 +388,9 @@ test.describe("Rooms view history meeting actions", () => {
       ).toHaveCount(0);
     });
 
-    test("server error", async ({ page }) => {
+    test("500 error shows a toast in the attendance dialog", async ({
+      page,
+    }) => {
       const getMeetingAttendanceApiMock = await mockApiRequest(
         page,
         "GET",
@@ -420,7 +430,10 @@ test.describe("Rooms view history meeting actions", () => {
         message: "Attendance logging was not active at this meeting.",
       },
     ]) {
-      test(name, async ({ page, getRoomMeetingsApiMock }) => {
+      test(`${status} error closes the attendance dialog and reloads history (${name})`, async ({
+        page,
+        getRoomMeetingsApiMock,
+      }) => {
         const getMeetingAttendanceApiMock = await mockApiRequest(
           page,
           "GET",
@@ -452,7 +465,10 @@ test.describe("Rooms view history meeting actions", () => {
       });
     }
 
-    test("meeting not found", async ({ page, getRoomMeetingsApiMock }) => {
+    test("404 error closes the attendance dialog and reloads history", async ({
+      page,
+      getRoomMeetingsApiMock,
+    }) => {
       const getMeetingAttendanceApiMock = await mockApiRequest(
         page,
         "GET",
@@ -480,7 +496,7 @@ test.describe("Rooms view history meeting actions", () => {
       await getRoomMeetingsApiMock.waitForRequest(historyCount + 1);
     });
 
-    test("auth errors", async ({
+    test("401 error requests authentication for meeting attendance", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,

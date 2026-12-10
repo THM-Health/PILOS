@@ -81,7 +81,7 @@ test.describe("Admin servers view server actions", () => {
       await expect(dialog).toHaveCount(0);
     });
 
-    test("server error (500) keeps the dialog open", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       const deleteServerApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -99,7 +99,7 @@ test.describe("Admin servers view server actions", () => {
       ]);
     });
 
-    test("server not found (404) redirects to the index", async ({ page }) => {
+    test("404 error redirects to the index", async ({ page }) => {
       const deleteServerApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -118,7 +118,7 @@ test.describe("Admin servers view server actions", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login", async ({ page }) => {
+    test("401 error redirects to the login", async ({ page }) => {
       const deleteServerApiMock = await mockApiRequest(
         page,
         "DELETE",
@@ -246,7 +246,7 @@ test.describe("Admin servers view server actions", () => {
       ).not.toContainText("admin.servers.offline_reason");
     });
 
-    test("server error (500) sets the status to unknown", async ({
+    test("500 error sets the server status to unknown", async ({
       page,
       serverForm,
     }) => {
@@ -270,10 +270,7 @@ test.describe("Admin servers view server actions", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login", async ({
-      page,
-      serverForm,
-    }) => {
+    test("401 error redirects to the login", async ({ page, serverForm }) => {
       const postServersCheckApiMock = await mockApiRequest(
         page,
         "POST",
@@ -359,7 +356,7 @@ test.describe("Admin servers view server actions", () => {
       await expect(button).toHaveCount(0);
     });
 
-    test("server error (500)", async ({ page }) => {
+    test("500 error shows a server error toast", async ({ page }) => {
       const postServerPanicApiMock = await mockApiRequest(
         page,
         "POST",
@@ -376,7 +373,7 @@ test.describe("Admin servers view server actions", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login", async ({ page }) => {
+    test("401 error redirects to the login", async ({ page }) => {
       const postServerPanicApiMock = await mockApiRequest(
         page,
         "POST",
@@ -390,7 +387,7 @@ test.describe("Admin servers view server actions", () => {
       await expectLoginRedirect(page, "/admin/servers/1");
     });
 
-    test("server not found (404) redirects to the index", async ({ page }) => {
+    test("404 error redirects to the index", async ({ page }) => {
       const postServerPanicApiMock = await mockApiRequest(
         page,
         "POST",

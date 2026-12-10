@@ -6,7 +6,7 @@ test("visit with user that is not logged in", async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?redirect=\/rooms/);
 });
 
-test.describe("Room index", () => {
+test.describe("Rooms index", () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, "daniel");
     await page.goto("/rooms");

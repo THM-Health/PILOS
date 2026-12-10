@@ -36,7 +36,7 @@ test.describe("User profile others", () => {
     await expect(field.locator("#bbb_skip_check_audio")).not.toBeChecked();
   });
 
-  test("save changes", async ({ page, profileUserResponse }) => {
+  test("save profile preferences", async ({ page, profileUserResponse }) => {
     const user = structuredClone(profileUserResponse);
     user.data.bbb_skip_check_audio = true;
     const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
@@ -74,7 +74,9 @@ test.describe("User profile others", () => {
       await expect(page.locator("#bbb_skip_check_audio")).toBeVisible();
     });
 
-    test("422 error", async ({ page }) => {
+    test("422 error shows field and toast validation messages", async ({
+      page,
+    }) => {
       const postUserApiMock = await mockApiRequest(
         page,
         "POST",
@@ -102,7 +104,9 @@ test.describe("User profile others", () => {
       ).toContainText("The bbb skip check audio field is required.");
     });
 
-    test("500 error hides previous validation errors", async ({ page }) => {
+    test("500 error hides validation feedback from the earlier 422 response", async ({
+      page,
+    }) => {
       const postUserApiMock = await mockApiRequest(
         page,
         "POST",
@@ -146,7 +150,10 @@ test.describe("User profile others", () => {
       ).not.toContainText("The bbb skip check audio field is required.");
     });
 
-    test("428 stale error", async ({ page, profileUserResponse }) => {
+    test("428 error stale response reloads profile values", async ({
+      page,
+      profileUserResponse,
+    }) => {
       const newModel = structuredClone(profileUserResponse.data);
       newModel.bbb_skip_check_audio = true;
       const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {

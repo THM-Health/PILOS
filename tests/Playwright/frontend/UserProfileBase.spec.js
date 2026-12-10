@@ -385,7 +385,7 @@ test.describe("User profile base", () => {
     });
   });
 
-  test("change locale", async ({ page }) => {
+  test("change profile locale", async ({ page }) => {
     await page.goto("/profile");
 
     await expect(page.getByTestId("locale-dropdown-items")).toHaveCount(0);
@@ -410,7 +410,7 @@ test.describe("User profile base", () => {
     await expect(page.getByTestId("locale-dropdown")).toHaveText("Deutsch");
   });
 
-  test("change timezone", async ({ page }) => {
+  test("change profile timezone", async ({ page }) => {
     await page.goto("/profile");
 
     await page.getByTestId("timezone-dropdown").click();
@@ -470,10 +470,7 @@ test.describe("User profile base", () => {
       },
     );
 
-    test("disables the form, sends changes and displays the saved profile", async ({
-      page,
-      baseURL,
-    }) => {
+    test("save profile changes", async ({ page, baseURL }) => {
       const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
         json: savedUser,
         hold: true,
@@ -653,7 +650,7 @@ test.describe("User profile base", () => {
       await expect(page.locator("#firstname")).toHaveValue("John");
     });
 
-    test("422 validation errors", async ({ page }) => {
+    test("422 error shows field validation messages", async ({ page }) => {
       const postUserApiMock = await mockApiRequest(
         page,
         "POST",
@@ -691,7 +688,7 @@ test.describe("User profile base", () => {
       );
     });
 
-    test("500 error", async ({ page }) => {
+    test("500 error shows a server error toast", async ({ page }) => {
       const postUserApiMock = await mockApiRequest(
         page,
         "POST",
@@ -708,7 +705,9 @@ test.describe("User profile base", () => {
       ]);
     });
 
-    test("500 error hides previous validation errors", async ({ page }) => {
+    test("500 error clears validation feedback from the earlier 422 response", async ({
+      page,
+    }) => {
       const postUserApiMock = await mockApiRequest(
         page,
         "POST",
@@ -908,7 +907,7 @@ test.describe("User profile base", () => {
   });
 
   test.describe("load timezones error", () => {
-    test("shows timezone errors and recovers on retry", async ({
+    test("500 error shows timezone errors and recovers on retry", async ({
       page,
       timezonesResponse,
       getTimezonesApiMock,

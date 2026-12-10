@@ -543,7 +543,7 @@ test.describe("Rooms view streaming", () => {
       }
     });
 
-    test("general error on reload", async ({
+    test("500 error on reload shows a server error message", async ({
       page,
       getRoomStreamingStatusApiMock,
     }) => {
@@ -559,7 +559,9 @@ test.describe("Rooms view streaming", () => {
       ]);
     });
 
-    test("general error on start streaming", async ({ page }) => {
+    test("500 error when starting streaming shows a server error message", async ({
+      page,
+    }) => {
       await mockApiRequest(page, "POST", "rooms/abc-def-123/streaming/start", {
         status: 500,
         json: { message: "Internal Server Error" },
@@ -572,7 +574,7 @@ test.describe("Rooms view streaming", () => {
       ]);
     });
 
-    test("streaming not enabled for current meeting", async ({
+    test("412 error disables streaming controls for the current meeting", async ({
       page,
       roomStreamingStatusResponse,
       getRoomStreamingStatusApiMock,
@@ -604,7 +606,7 @@ test.describe("Rooms view streaming", () => {
       );
     });
 
-    test("meeting not running", async ({
+    test("460 error disables streaming controls", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -637,7 +639,7 @@ test.describe("Rooms view streaming", () => {
       );
     });
 
-    test("room not found on reload", async ({
+    test("404 error redirects to the room index on reload", async ({
       page,
       getRoomStreamingStatusApiMock,
     }) => {

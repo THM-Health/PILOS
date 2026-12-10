@@ -230,7 +230,7 @@ test.describe("Admin servers index", () => {
   });
 
   test.describe("load servers errors", () => {
-    test("shows the server list error and reloads successfully", async ({
+    test("500 error shows a retry option for the server list", async ({
       page,
       getServersApiMock,
       serversResponse,
@@ -295,7 +295,7 @@ test.describe("Admin servers index", () => {
         );
       });
 
-      test("shows page change errors and resets to the first page on retry", async ({
+      test("500 error shows a retry option and resets pagination after a page request fails", async ({
         page,
         getServersApiMock,
         serversResponse,
@@ -351,7 +351,7 @@ test.describe("Admin servers index", () => {
         });
       });
 
-      test("unauthenticated redirects to login", async ({
+      test("401 error redirects to login during server loading", async ({
         page,
         getServersApiMock,
       }) => {
@@ -363,7 +363,7 @@ test.describe("Admin servers index", () => {
       });
     });
 
-    test("unauthenticated on initial load redirects to login", async ({
+    test("401 error redirects to login on initial server load", async ({
       page,
       getServersApiMock,
     }) => {
@@ -664,7 +664,7 @@ test.describe("Admin servers index", () => {
         );
       });
 
-      test("changes the sorting and shows the pagination", async ({ page }) => {
+      test("sorts servers", async ({ page }) => {
         const headers = page.getByTestId("server-header-cell");
         await expect(headers.nth(0)).toHaveAttribute("data-p-sorted", "false");
         await expect(headers.nth(1)).toHaveAttribute("data-p-sorted", "true");

@@ -247,7 +247,7 @@ test.describe("Rooms view recordings recording actions", () => {
       }
     });
 
-    test("shows an error and redirects on an invalid personalized link", async ({
+    test("401 error clears an invalid personalized link and redirects", async ({
       page,
       postMessageToApp,
       postRoomAuthApiMock,
@@ -575,7 +575,7 @@ test.describe("Rooms view recordings recording actions", () => {
       ).toBeHidden();
     });
 
-    test("reloads the list if the recording was not found", async ({
+    test("404 error reloads the list after recording deletion", async ({
       page,
       roomRecordingsResponse,
     }) => {
@@ -610,7 +610,7 @@ test.describe("Rooms view recordings recording actions", () => {
       ).toBeHidden();
     });
 
-    test("keeps the dialog open on a server error", async ({ page }) => {
+    test("500 error keeps the dialog open", async ({ page }) => {
       await page
         .getByTestId("room-recording-item")
         .nth(1)
@@ -637,7 +637,7 @@ test.describe("Rooms view recordings recording actions", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test("handles auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -669,9 +669,7 @@ test.describe("Rooms view recordings recording actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room was not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await mockApiRequest(
         page,
         "DELETE",
@@ -807,10 +805,7 @@ test.describe("Rooms view recordings recording actions", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test("saves the changes and updates the recording", async ({
-      page,
-      roomRecordingsResponse,
-    }) => {
+    test("edit the recording", async ({ page, roomRecordingsResponse }) => {
       const putRoomRecordingApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -877,7 +872,7 @@ test.describe("Rooms view recordings recording actions", () => {
       );
     });
 
-    test("reloads the list if the recording was not found", async ({
+    test("404 error reloads the list after recording deletion", async ({
       page,
       roomRecordingsResponse,
     }) => {
@@ -912,7 +907,7 @@ test.describe("Rooms view recordings recording actions", () => {
       ).toBeHidden();
     });
 
-    test("shows validation errors and hides them after another error", async ({
+    test("500 error clears validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       await page
@@ -977,7 +972,7 @@ test.describe("Rooms view recordings recording actions", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test("handles auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -1009,9 +1004,7 @@ test.describe("Rooms view recordings recording actions", () => {
       });
     });
 
-    test("redirects to the room index page if the room was not found", async ({
-      page,
-    }) => {
+    test("404 error redirects to the room index", async ({ page }) => {
       await mockApiRequest(
         page,
         "PUT",

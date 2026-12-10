@@ -63,7 +63,7 @@ test.describe("Rooms View access participant name", () => {
       await expect(page.getByTestId("access-code-field")).toHaveCount(0);
     });
 
-    test("shows validation error of the participant name", async ({
+    test("422 error marks an invalid participant name with field feedback", async ({
       page,
       postParticipantNameCheckApiMock,
     }) => {
@@ -99,7 +99,7 @@ test.describe("Rooms View access participant name", () => {
       ).toBeVisible();
     });
 
-    test("shows error toast if the participant name check fails", async ({
+    test("500 error shows a toast for the participant-name check", async ({
       page,
       postParticipantNameCheckApiMock,
     }) => {
@@ -160,7 +160,7 @@ test.describe("Rooms View access participant name", () => {
       await expect(page.getByTestId("access-code-field")).toBeVisible();
     });
 
-    test("does not send the access code and shows only the name error if the room requires an access code", async ({
+    test("422 error omits the access code and shows name feedback for rooms that require a code", async ({
       page,
       roomResponse,
       postParticipantNameCheckApiMock,
@@ -217,7 +217,7 @@ test.describe("Rooms View access participant name", () => {
   });
 
   test.describe("remembered participant name (guest)", () => {
-    test("shows error and clears an invalid remembered participant name", async ({
+    test("422 error clears an invalid remembered name and shows validation feedback", async ({
       page,
       roomResponse,
       postParticipantNameCheckApiMock,
@@ -267,7 +267,7 @@ test.describe("Rooms View access participant name", () => {
         .toBe(null);
     });
 
-    test("does not use an access code from the url if the remembered participant name is invalid", async ({
+    test("422 error ignores the URL access code for an invalid remembered name", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -321,7 +321,7 @@ test.describe("Rooms View access participant name", () => {
       expect(postRoomAuthApiMock.requests).toHaveLength(0);
     });
 
-    test("keeps a valid remembered participant name if the check fails with a server error", async ({
+    test("500 error preserves a valid remembered name during the participant-name check", async ({
       page,
       roomResponse,
       postParticipantNameCheckApiMock,
@@ -1094,7 +1094,7 @@ test.describe("Rooms View access participant name", () => {
       ).not.toBeChecked();
     });
 
-    test("shows validation error and keeps the participant name if the change is invalid", async ({
+    test("422 error keeps the participant name and shows feedback after an invalid name change", async ({
       page,
       postParticipantNameCheckApiMock,
     }) => {
@@ -1180,7 +1180,7 @@ test.describe("Rooms View access participant name", () => {
       await expect(dialog.locator("#remember-participant-name")).toBeChecked();
     });
 
-    test("shows error toast and keeps the dialog open if the check fails", async ({
+    test("500 error keeps the name dialog open and shows a toast for the name check", async ({
       page,
       postParticipantNameCheckApiMock,
     }) => {
@@ -1223,7 +1223,7 @@ test.describe("Rooms View access participant name", () => {
       });
     });
 
-    test("ignores an invalid remembered participant name and clears it", async ({
+    test("422 error clears an invalid remembered name and ignores the URL access code", async ({
       page,
       getRoomApiMock,
       postParticipantNameCheckApiMock,
@@ -1311,7 +1311,7 @@ test.describe("Rooms View access participant name", () => {
         .toBe(null);
     });
 
-    test("keeps the remembered participant name and shows an error toast if the check fails", async ({
+    test("500 error preserves the remembered name and shows a toast during the name check", async ({
       page,
       getRoomApiMock,
       postParticipantNameCheckApiMock,

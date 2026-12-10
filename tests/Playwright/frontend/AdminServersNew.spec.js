@@ -283,7 +283,10 @@ test.describe("Admin servers new", () => {
         );
       });
 
-      test("validation errors (422)", async ({ page, serverForm }) => {
+      test("422 error shows validation messages", async ({
+        page,
+        serverForm,
+      }) => {
         const message = "The name field is required. (and 5 more errors)";
         const fieldErrors = [
           ["name", "name-field", "The name field is required."],
@@ -321,7 +324,7 @@ test.describe("Admin servers new", () => {
         }
       });
 
-      test("server error (500) hides previous validation errors", async ({
+      test("500 error hides validation feedback from the earlier 422 response", async ({
         page,
         serverForm,
       }) => {
@@ -379,7 +382,7 @@ test.describe("Admin servers new", () => {
         }
       });
 
-      test("not found (404) redirects to the servers index", async ({
+      test("404 error redirects to the servers index", async ({
         page,
         serverForm,
       }) => {
@@ -403,10 +406,7 @@ test.describe("Admin servers new", () => {
         ]);
       });
 
-      test("unauthenticated (401) redirects to the login", async ({
-        page,
-        serverForm,
-      }) => {
+      test("401 error redirects to the login", async ({ page, serverForm }) => {
         const postServersApiMock = await mockApiRequest(
           page,
           "POST",

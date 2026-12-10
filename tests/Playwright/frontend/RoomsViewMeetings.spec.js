@@ -362,7 +362,7 @@ test.describe("Rooms view meetings", () => {
         await expect(page).toHaveURL(roomJoinOrStartRedirectUrl);
       });
 
-      test(`${action} with invalid access code`, async ({
+      test(`401 error ${action} with invalid access code`, async ({
         page,
         roomResponse,
         getRoomApiMock,
@@ -409,7 +409,7 @@ test.describe("Rooms view meetings", () => {
         await expect(button).toBeVisible();
       });
 
-      test(`${action} with access code required`, async ({
+      test(`403 error ${action} with access code required`, async ({
         page,
         roomResponse,
         getRoomApiMock,
@@ -466,7 +466,7 @@ test.describe("Rooms view meetings", () => {
         });
       });
 
-      test(`${action} with validation errors for missing agreements`, async ({
+      test(`422 error ${action} refreshes recording requirements after a settings change`, async ({
         page,
         optionsRoomJoinOrStartApiMock,
         postRoomJoinOrStartApiMock,
@@ -552,7 +552,7 @@ test.describe("Rooms view meetings", () => {
         expect(postRoomJoinOrStartRequestsAfterChange.requests).toHaveLength(1);
       });
 
-      test(`${action} with required agreements and validation error`, async ({
+      test(`422 error ${action} shows feedback for the newly required attendance agreement`, async ({
         page,
         optionsRoomJoinOrStartApiMock,
         postRoomJoinOrStartApiMock,
@@ -612,7 +612,7 @@ test.describe("Rooms view meetings", () => {
         await expect(attendanceAgreement).toBeChecked();
       });
 
-      test(`${action} with server error hides validation errors`, async ({
+      test(`500 error ${action} clears earlier attendance-requirement feedback`, async ({
         page,
         optionsRoomJoinOrStartApiMock,
         postRoomJoinOrStartApiMock,
@@ -669,7 +669,7 @@ test.describe("Rooms view meetings", () => {
         );
       });
 
-      test(`${action} with room not found`, async ({
+      test(`404 error ${action} requirements redirect to the room index`, async ({
         page,
         optionsRoomJoinOrStartApiMock,
         postRoomJoinOrStartApiMock,
@@ -755,7 +755,7 @@ test.describe("Rooms view meetings", () => {
           await expect(page).toHaveURL(roomJoinOrStartRedirectUrl);
         });
 
-        test(`${action} as guest with invalid name`, async ({
+        test(`422 error ${action} as guest with invalid name`, async ({
           page,
           optionsRoomJoinOrStartApiMock,
           roomJoinOrStartRequestBodyWithoutConsent,
@@ -809,7 +809,7 @@ test.describe("Rooms view meetings", () => {
           );
         });
 
-        test(`${action} as guest with server error hides name error`, async ({
+        test(`500 error ${action} as guest hides name-validation feedback from the earlier 422 response`, async ({
           page,
           optionsRoomJoinOrStartApiMock,
           postRoomJoinOrStartApiMock,
@@ -919,7 +919,7 @@ test.describe("Rooms view meetings", () => {
           await expect(page).toHaveURL(roomJoinOrStartRedirectUrl);
         });
 
-        test(`${action} with invalid personalized link`, async ({
+        test(`401 error ${action} with invalid personalized link`, async ({
           page,
           postRoomAuthApiMock,
           postRoomJoinOrStartApiMock,
@@ -970,7 +970,7 @@ test.describe("Rooms view meetings", () => {
             .toBeNull();
         });
 
-        test(`${action} as guest not allowed`, async ({
+        test(`403 error ${action} rejects guest actions`, async ({
           page,
           postRoomJoinOrStartApiMock,
         }) => {
@@ -989,7 +989,7 @@ test.describe("Rooms view meetings", () => {
           ).toBeVisible();
         });
 
-        test(`${action} requirements as guest not allowed`, async ({
+        test(`403 error ${action} requirements reject guests`, async ({
           page,
           roomResponse,
           optionsRoomJoinOrStartApiMock,
@@ -1009,7 +1009,7 @@ test.describe("Rooms view meetings", () => {
           ).toBeVisible();
         });
 
-        test(`${action} requirements with server error and retry`, async ({
+        test(`500 error in ${action} requirements followed by 401 restores the access-code prompt`, async ({
           page,
           roomResponse,
           getRoomApiMock,
@@ -1052,7 +1052,7 @@ test.describe("Rooms view meetings", () => {
           ).toBeVisible();
         });
 
-        test(`${action} requirements with access code required`, async ({
+        test(`403 error ${action} requirements request an access code`, async ({
           page,
           roomResponse,
           getRoomApiMock,
@@ -1084,7 +1084,7 @@ test.describe("Rooms view meetings", () => {
           ).toHaveCount(0);
         });
 
-        test(`${action} requirements with invalid personalized link`, async ({
+        test(`401 error ${action} requirements clear an invalid personalized link`, async ({
           page,
           roomResponse,
           optionsRoomJoinOrStartApiMock,
@@ -1137,7 +1137,7 @@ test.describe("Rooms view meetings", () => {
             .toBeNull();
         });
 
-        test(`${action} requirements with room not found`, async ({
+        test(`404 page appears after ${action} requirements request`, async ({
           page,
           roomResponse,
           optionsRoomJoinOrStartApiMock,
@@ -1180,7 +1180,7 @@ test.describe("Rooms view meetings", () => {
       };
     });
 
-    test("join with closed room", async ({
+    test("460 error switches the room action from join to start", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -1270,7 +1270,7 @@ test.describe("Rooms view meetings", () => {
   });
 
   test.describe("start meeting only", () => {
-    test("start without permission", async ({
+    test("403 error closes the start dialog after permission changes", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -1312,7 +1312,7 @@ test.describe("Rooms view meetings", () => {
       await expect(page.getByTestId("room-start-button")).toBeVisible();
     });
 
-    test("start of already running room switches to join", async ({
+    test("474 error start of already running room switches to join", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -1368,7 +1368,7 @@ test.describe("Rooms view meetings", () => {
       await expect(page).toHaveURL(roomJoinOrStartRedirectUrl);
     });
 
-    test("start requirements without permission", async ({
+    test("403 error closes the start-requirements dialog", async ({
       page,
       roomResponse,
       optionsRoomJoinOrStartApiMock,

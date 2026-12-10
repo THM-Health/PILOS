@@ -331,7 +331,7 @@ test.describe("Rooms view recordings", () => {
       );
     });
 
-    test("resets the room auth token and shows an error on an invalid token", async ({
+    test("401 error resets the room auth token and shows feedback for an invalid token", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -366,7 +366,7 @@ test.describe("Rooms view recordings", () => {
       ).toBeVisible();
     });
 
-    test("resets the room auth token and shows an error if a code is required", async ({
+    test("403 error resets the room auth token and prompts for the required access code", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -476,7 +476,7 @@ test.describe("Rooms view recordings", () => {
       );
     });
 
-    test("shows an error and redirects if the personalized link is invalid", async ({
+    test("401 error clears an invalid personalized link and redirects", async ({
       page,
       getRoomRecordingsApiMock,
       postRoomAuthApiMock,
@@ -509,7 +509,7 @@ test.describe("Rooms view recordings", () => {
       ).toBeNull();
     });
 
-    test("shows an error and redirects to the home page if only guests are allowed", async ({
+    test("420 error redirects guests to the home page", async ({
       page,
       postRoomAuthApiMock,
       getRoomRecordingsApiMock,
@@ -531,7 +531,7 @@ test.describe("Rooms view recordings", () => {
   });
 
   test.describe("load errors", () => {
-    test("shows the overlay and the error on a server error and recovers on retry", async ({
+    test("500 error shows the retry state and recovers after retry", async ({
       page,
       getRoomRecordingsApiMock,
       roomRecordingsResponse,
@@ -653,7 +653,7 @@ test.describe("Rooms view recordings", () => {
       });
     });
 
-    test("redirects to the room index page if the room is not found", async ({
+    test("404 error redirects to the room index", async ({
       page,
       getRoomRecordingsApiMock,
     }) => {
@@ -673,7 +673,7 @@ test.describe("Rooms view recordings", () => {
     test.describe("as guest", () => {
       test.use({ authenticated: false });
 
-      test("redirects to the 404 page if the room is not found", async ({
+      test("404 page redirects to the not-found page", async ({
         page,
         roomResponse,
         getRoomRecordingsApiMock,

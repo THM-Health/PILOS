@@ -94,7 +94,7 @@ test.describe("User profile", () => {
   });
 
   test.describe("loading errors", () => {
-    test("show error and allow reload", async ({
+    test("500 error offers retry for profile data", async ({
       page,
       profileUserResponse,
       getProfileUserApiMock,

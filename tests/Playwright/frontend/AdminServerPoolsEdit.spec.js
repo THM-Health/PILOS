@@ -289,7 +289,7 @@ test.describe("Admin server pools edit", () => {
     await expect(serverSelect.visibleRemoveButtons).toHaveCount(3);
   });
 
-  test("save changes", async ({
+  test("save server pool changes", async ({
     page,
     serverPoolResponse,
     serverSelect,
@@ -430,7 +430,7 @@ test.describe("Admin server pools edit", () => {
       );
     });
 
-    test("500 error shows toast and hides previous validation errors", async ({
+    test("500 error shows a toast and clears validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       await mockApiRequest(
@@ -601,7 +601,7 @@ test.describe("Admin server pools edit", () => {
       }
     });
 
-    test("404 error redirects to the index page", async ({ page }) => {
+    test("404 error redirects to the server-pool index", async ({ page }) => {
       await mockApiRequest(
         page,
         "PUT",
@@ -618,7 +618,9 @@ test.describe("Admin server pools edit", () => {
       ]);
     });
 
-    test("401 error redirects to the login page", async ({ page }) => {
+    test("401 error redirects to login during server-pool editing", async ({
+      page,
+    }) => {
       await mockApiRequest(page, "PUT", "serverPools/1", {
         status: 401,
       });

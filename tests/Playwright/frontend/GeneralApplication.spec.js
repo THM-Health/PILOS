@@ -77,7 +77,7 @@ test.describe("General", () => {
     });
 
     test.describe("changing selected locale error", () => {
-      test("shows validation error and does not change the language on 422", async ({
+      test("422 error shows validation feedback and keeps the selected language", async ({
         page,
         postLocaleApiMock,
         getLocaleDeApiMock,
@@ -101,7 +101,7 @@ test.describe("General", () => {
         expect(getLocaleDeApiMock.requests).toHaveLength(0);
       });
 
-      test("shows server error and does not change the language on 500", async ({
+      test("500 error shows server feedback and keeps the selected language", async ({
         page,
         postLocaleApiMock,
         getLocaleDeApiMock,

@@ -238,7 +238,7 @@ test.describe("Admin users edit base", () => {
     });
   });
 
-  test("change locale", async ({ page }) => {
+  test("change user locale", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
 
     await expect(page.getByTestId("locale-dropdown-items")).toHaveCount(0);
@@ -263,7 +263,7 @@ test.describe("Admin users edit base", () => {
     await expect(page.getByTestId("locale-dropdown")).toHaveText("Deutsch");
   });
 
-  test("change timezone", async ({ page }) => {
+  test("change user timezone", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
 
     await expect(page.getByTestId("timezone-dropdown-items")).toHaveCount(0);
@@ -312,11 +312,7 @@ test.describe("Admin users edit base", () => {
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
     });
 
-    test("disables the form, sends changes and redirects to the view page", async ({
-      page,
-      userResponse,
-      baseURL,
-    }) => {
+    test("save user changes", async ({ page, userResponse, baseURL }) => {
       Object.assign(userResponse.data, {
         firstname: "Juan",
         lastname: "Walter",
@@ -518,7 +514,7 @@ test.describe("Admin users edit base", () => {
       );
     });
 
-    test("validation errors (422)", async ({ page }) => {
+    test("422 error shows validation messages", async ({ page }) => {
       await mockApiRequest(
         page,
         "POST",
@@ -554,7 +550,7 @@ test.describe("Admin users edit base", () => {
       );
     });
 
-    test("server error (500) hides previous validation errors", async ({
+    test("500 error hides validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       await mockApiRequest(
@@ -602,7 +598,7 @@ test.describe("Admin users edit base", () => {
       );
     });
 
-    test("server error (500)", async ({ page }) => {
+    test("500 error shows a server error toast", async ({ page }) => {
       await mockApiRequest(page, "POST", "users/2", serverError());
       await page.getByTestId("user-tab-profile-save-button").click();
 
@@ -613,7 +609,7 @@ test.describe("Admin users edit base", () => {
       await expect(page.getByTestId("firstname-field")).toBeVisible();
     });
 
-    test("stale model (428) shows the stale dialog and reloads", async ({
+    test("428 error shows the stale dialog and reloads user data", async ({
       page,
       userResponse,
     }) => {
@@ -647,7 +643,7 @@ test.describe("Admin users edit base", () => {
       );
     });
 
-    test("user not found (404) redirects to the users index", async ({
+    test("404 error redirects to the users index", async ({
       page,
       getUsersApiMock,
     }) => {
@@ -666,9 +662,7 @@ test.describe("Admin users edit base", () => {
       ]);
     });
 
-    test("unauthenticated (401) redirects to the login page", async ({
-      page,
-    }) => {
+    test("401 error redirects to the login page", async ({ page }) => {
       await mockApiRequest(page, "POST", "users/2", {
         status: 401,
         json: {},
@@ -748,7 +742,7 @@ test.describe("Admin users edit base", () => {
   });
 
   test.describe("load timezones error", () => {
-    test("shows timezone errors and recovers on retry", async ({
+    test("500 error shows retry feedback for timezone options", async ({
       page,
       getTimezonesApiMock,
     }) => {
@@ -793,7 +787,7 @@ test.describe("Admin users edit base", () => {
       await expect(options.nth(3)).toHaveAttribute("aria-selected", "true");
     });
 
-    test("unauthenticated (401) redirects to the login page", async ({
+    test("401 error redirects to the login page", async ({
       page,
       getTimezonesApiMock,
     }) => {

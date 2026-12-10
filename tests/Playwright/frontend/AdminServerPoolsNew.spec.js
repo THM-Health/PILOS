@@ -398,7 +398,7 @@ test.describe("Admin server pools new", () => {
       );
     });
 
-    test("500 error shows toast and hides previous validation errors", async ({
+    test("500 error shows a toast and clears validation feedback from the earlier 422 response", async ({
       page,
     }) => {
       await mockApiRequest(

@@ -316,7 +316,9 @@ test.describe("Rooms view files file actions", () => {
       });
 
       test.describe("errors", () => {
-        test("shows an error if the file is too large", async ({ page }) => {
+        test("413 error rejects files that exceed the size limit", async ({
+          page,
+        }) => {
           await mockApiRequest(page, "POST", "rooms/abc-def-123/files", {
             status: 413,
           });
@@ -330,7 +332,9 @@ test.describe("Rooms view files file actions", () => {
           await expect(dialog).toContainText("app.file.too_large");
         });
 
-        test("shows validation errors", async ({ page }) => {
+        test("422 error displays file-validation feedback", async ({
+          page,
+        }) => {
           await mockApiRequest(
             page,
             "POST",
@@ -352,7 +356,7 @@ test.describe("Rooms view files file actions", () => {
           );
         });
 
-        test("shows a toast on a server error", async ({ page }) => {
+        test("500 error displays the failure toast", async ({ page }) => {
           await mockApiRequest(
             page,
             "POST",
@@ -373,7 +377,7 @@ test.describe("Rooms view files file actions", () => {
           ).toBeVisible();
         });
 
-        test("hides the validation errors after a server error", async ({
+        test("500 error hides validation feedback from the earlier 422 response", async ({
           page,
         }) => {
           const dialog = page.getByTestId("room-files-upload-dialog");
@@ -416,7 +420,7 @@ test.describe("Rooms view files file actions", () => {
     });
 
     test.describe("auth errors", () => {
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -445,9 +449,7 @@ test.describe("Rooms view files file actions", () => {
         });
       });
 
-      test("redirects to the room index if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "POST",
@@ -482,7 +484,7 @@ test.describe("Rooms view files file actions", () => {
       await expect(page.getByTestId("room-file-item")).toHaveCount(3);
     });
 
-    test("confirms deletion, disables controls while deleting and reloads the remaining files", async ({
+    test("delete a file", async ({
       page,
       roomFilesResponse,
       getRoomFilesApiMock,
@@ -544,7 +546,7 @@ test.describe("Rooms view files file actions", () => {
     });
 
     test.describe("errors", () => {
-      test("reloads the files if the file is not found", async ({
+      test("404 error reloads the file list after an item is deleted", async ({
         page,
         roomFilesResponse,
         getRoomFilesApiMock,
@@ -580,7 +582,7 @@ test.describe("Rooms view files file actions", () => {
         await expect(page.getByTestId("room-file-item")).toHaveCount(2);
       });
 
-      test("keeps the dialog open on a server error", async ({ page }) => {
+      test("500 error keeps the dialog open", async ({ page }) => {
         await mockApiRequest(
           page,
           "DELETE",
@@ -612,7 +614,7 @@ test.describe("Rooms view files file actions", () => {
         await expect(dialog).toBeHidden();
       });
 
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -642,9 +644,7 @@ test.describe("Rooms view files file actions", () => {
         });
       });
 
-      test("redirects to the room index if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "DELETE",
@@ -774,7 +774,7 @@ test.describe("Rooms view files file actions", () => {
     });
 
     test.describe("errors", () => {
-      test("reloads the files if the file is not found", async ({
+      test("404 error reloads the file list after an item is deleted", async ({
         page,
         roomFilesResponse,
         getRoomFilesApiMock,
@@ -824,7 +824,9 @@ test.describe("Rooms view files file actions", () => {
           ).toBeVisible();
         });
 
-        test("shows validation errors", async ({ page }) => {
+        test("422 error displays file-validation feedback", async ({
+          page,
+        }) => {
           await mockApiRequest(
             page,
             "PATCH",
@@ -852,7 +854,7 @@ test.describe("Rooms view files file actions", () => {
           );
         });
 
-        test("hides the validation errors after a server error", async ({
+        test("500 error hides validation feedback from the earlier 422 response", async ({
           page,
         }) => {
           const dialog = page.getByTestId("room-files-configure-dialog");
@@ -901,7 +903,7 @@ test.describe("Rooms view files file actions", () => {
         });
       });
 
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -931,9 +933,7 @@ test.describe("Rooms view files file actions", () => {
         });
       });
 
-      test("redirects to the room index if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "PATCH",
@@ -1049,7 +1049,7 @@ test.describe("Rooms view files file actions", () => {
     });
 
     test.describe("errors", () => {
-      test("reloads the files if the file is not found", async ({
+      test("404 error reloads the file list after an item is deleted", async ({
         page,
         roomFilesResponse,
         getRoomFilesApiMock,
@@ -1079,7 +1079,7 @@ test.describe("Rooms view files file actions", () => {
         await expect(page.getByTestId("room-file-item")).toHaveCount(2);
       });
 
-      test("shows a server error", async ({ page }) => {
+      test("500 error displays failure feedback", async ({ page }) => {
         await mockApiRequest(
           page,
           "PATCH",
@@ -1099,7 +1099,7 @@ test.describe("Rooms view files file actions", () => {
         ]);
       });
 
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -1126,9 +1126,7 @@ test.describe("Rooms view files file actions", () => {
         });
       });
 
-      test("redirects to the room index if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "PATCH",
@@ -1227,7 +1225,7 @@ test.describe("Rooms view files file actions", () => {
     });
 
     test.describe("errors", () => {
-      test("hides the system default if it is not set anymore", async ({
+      test("404 error hides the system default after its source file is removed", async ({
         page,
         roomFilesResponse,
         getRoomFilesApiMock,
@@ -1264,7 +1262,7 @@ test.describe("Rooms view files file actions", () => {
         ).toHaveCount(0);
       });
 
-      test("shows a server error", async ({ page }) => {
+      test("500 error displays failure feedback", async ({ page }) => {
         await mockApiRequest(
           page,
           "PATCH",
@@ -1283,7 +1281,7 @@ test.describe("Rooms view files file actions", () => {
         ]);
       });
 
-      test("handles auth errors", async ({
+      test("401 error redirects to login", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -1309,9 +1307,7 @@ test.describe("Rooms view files file actions", () => {
         });
       });
 
-      test("redirects to the room index if the room is not found", async ({
-        page,
-      }) => {
+      test("404 error redirects to the room index", async ({ page }) => {
         await mockApiRequest(
           page,
           "PATCH",
@@ -1547,7 +1543,7 @@ test.describe("Rooms view files file actions", () => {
       roomResponse.data.current_user = null;
     });
 
-    test("removes the personalized link on an invalid auth token", async ({
+    test("401 error removes the personalized link on an invalid auth token", async ({
       page,
       postMessageToApp,
       postRoomAuthApiMock,

@@ -47,9 +47,7 @@ test.describe("User profile email", () => {
       await expect(email.locator("#email")).toHaveValue("JohnDoe@domain.tld");
     });
 
-    test("disables fields, sends the new email and resets the form", async ({
-      page,
-    }) => {
+    test("change the profile email address", async ({ page }) => {
       const putUserEmailApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -131,7 +129,7 @@ test.describe("User profile email", () => {
         await page.locator("#current_password").fill("secretPassword123#");
       });
 
-      test("throttle error (471)", async ({ page }) => {
+      test("471 error shows email throttling feedback", async ({ page }) => {
         await mockApiRequest(page, "PUT", "users/1/email", {
           status: 471,
         });
@@ -140,7 +138,7 @@ test.describe("User profile email", () => {
         await expectToastAndClose(page, "auth.throttle_email");
       });
 
-      test("validation error (422)", async ({ page }) => {
+      test("422 error shows field validation feedback", async ({ page }) => {
         await mockApiRequest(
           page,
           "PUT",
@@ -167,7 +165,7 @@ test.describe("User profile email", () => {
         );
       });
 
-      test("server error (500) hides previous validation errors", async ({
+      test("500 error hides validation feedback from the earlier 422 response", async ({
         page,
       }) => {
         await mockApiRequest(
@@ -207,7 +205,7 @@ test.describe("User profile email", () => {
         );
       });
 
-      test("unauthenticated (401) redirects to login", async ({ page }) => {
+      test("401 error redirects to login", async ({ page }) => {
         await mockApiRequest(page, "PUT", "users/1/email", {
           status: 401,
         });

@@ -235,7 +235,7 @@ test.describe("Admin users index", () => {
   });
 
   test.describe("load users errors", () => {
-    test("error on initial load can be retried", async ({
+    test("500 error on initial load can be retried", async ({
       page,
       usersResponse,
       getUsersApiMock,
@@ -341,7 +341,10 @@ test.describe("Admin users index", () => {
         await expectActivePage(page, 0);
       });
 
-      test("redirects to login on 401", async ({ page, getUsersApiMock }) => {
+      test("401 error redirects to login", async ({
+        page,
+        getUsersApiMock,
+      }) => {
         await expectToastAndClose(page, [
           'app.flash.server_error.message_{"message":"Test"}',
           'app.flash.server_error.error_code_{"statusCode":500}',
@@ -357,7 +360,7 @@ test.describe("Admin users index", () => {
       });
     });
 
-    test("redirects to login on 401 when changing the page", async ({
+    test("401 error when changing the page redirects to login", async ({
       page,
       getUsersApiMock,
     }) => {
@@ -375,7 +378,7 @@ test.describe("Admin users index", () => {
       await expectLoginRedirect(page, "/admin/users");
     });
 
-    test("redirects to login on 401 when loading the page", async ({
+    test("401 error when loading the page redirects to login", async ({
       page,
       getUsersApiMock,
     }) => {
@@ -465,7 +468,7 @@ test.describe("Admin users index", () => {
       ).toBeEnabled();
     });
 
-    test("reload roles after error", async ({
+    test("500 error reloads role-filter options after the roles request fails", async ({
       page,
       rolesResponse,
       getRolesApiMock,
@@ -524,7 +527,7 @@ test.describe("Admin users index", () => {
         );
       });
 
-      test("closes and disables the dropdown on error and reloads roles on retry", async ({
+      test("500 error disables the role filter until the roles request succeeds on retry", async ({
         page,
         rolesResponse,
         getRolesApiMock,
@@ -571,7 +574,10 @@ test.describe("Admin users index", () => {
         );
       });
 
-      test("redirects to login on 401", async ({ page, getRolesApiMock }) => {
+      test("401 error redirects to login", async ({
+        page,
+        getRolesApiMock,
+      }) => {
         const getRolesRequestsAfterChange = getRolesApiMock.respondWith({
           status: 401,
         });
@@ -586,7 +592,7 @@ test.describe("Admin users index", () => {
       });
     });
 
-    test("redirects to login on 401 when loading the roles", async ({
+    test("401 error when loading roles redirects to login", async ({
       page,
       getRolesApiMock,
     }) => {

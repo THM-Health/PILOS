@@ -355,7 +355,9 @@ test.describe("Rooms view description", () => {
       await expect(page.getByTestId("tip-tap-editor")).toBeVisible();
     });
 
-    test("422 error", async ({ page }) => {
+    test("422 error shows description validation feedback", async ({
+      page,
+    }) => {
       const putRoomDescriptionApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -385,7 +387,7 @@ test.describe("Rooms view description", () => {
       );
     });
 
-    test("500 error replaces validation error and editing can be cancelled", async ({
+    test("500 error replaces validation feedback from the earlier 422 response, and editing can be cancelled", async ({
       page,
     }) => {
       const validationMessage =
@@ -434,7 +436,7 @@ test.describe("Rooms view description", () => {
       await expect(page.getByTestId("tip-tap-editor")).toHaveCount(0);
     });
 
-    test("auth errors", async ({
+    test("401 error redirects to login", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,

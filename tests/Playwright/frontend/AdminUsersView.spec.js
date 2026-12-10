@@ -520,7 +520,7 @@ test.describe("Admin users view", () => {
   });
 
   test.describe("errors", () => {
-    test("server error shows overlay with retry that loads the user", async ({
+    test("500 error shows an overlay and retry reloads the user", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -550,7 +550,7 @@ test.describe("Admin users view", () => {
       await expect(retryButton).toBeHidden();
     });
 
-    test("404 error redirects to users index", async ({
+    test("404 error redirects to the users index", async ({
       page,
       getUserApiMock,
     }) => {
@@ -596,7 +596,7 @@ test.describe("Admin users view", () => {
         ).toHaveAttribute("aria-disabled", "true");
       });
 
-      test("server error disables the dropdown and allows reload", async ({
+      test("500 error disables the dropdown until retry", async ({
         page,
         timezonesResponse,
         getTimezonesApiMock,

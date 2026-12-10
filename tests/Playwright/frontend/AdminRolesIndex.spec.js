@@ -111,7 +111,7 @@ test.describe("Admin roles index", () => {
   });
 
   test.describe("load roles errors", () => {
-    test("error on initial load can be retried", async ({
+    test("500 error on initial load can be retried", async ({
       page,
       rolesResponse,
       getRolesApiMock,
@@ -157,7 +157,7 @@ test.describe("Admin roles index", () => {
         await expect(page.getByTestId("role-item")).toHaveCount(3);
       });
 
-      test("shows page change errors and resets to the first page on retry", async ({
+      test("500 error shows a retry option and resets to the first page after pagination fails", async ({
         page,
         getRolesApiMock,
         rolesResponse,
@@ -212,7 +212,7 @@ test.describe("Admin roles index", () => {
         });
       });
 
-      test("401 on page change redirects to login", async ({
+      test("401 error redirects to login during pagination", async ({
         page,
         getRolesApiMock,
       }) => {
@@ -227,7 +227,7 @@ test.describe("Admin roles index", () => {
       });
     });
 
-    test("401 on visit redirects to login", async ({
+    test("401 error redirects to login during role loading", async ({
       page,
       getRolesApiMock,
     }) => {

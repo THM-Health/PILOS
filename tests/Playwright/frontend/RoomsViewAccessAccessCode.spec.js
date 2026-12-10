@@ -325,7 +325,7 @@ test.describe("logged in user", () => {
     await expect(page.getByTestId("room-share-button")).toHaveCount(0);
   });
 
-  test("invalid access code when reloading the room", async ({
+  test("401 error prompts for the access code after a saved-code reload", async ({
     page,
     roomResponse,
     getRoomApiMock,
@@ -555,7 +555,10 @@ test.describe("logged in user", () => {
       await expect(page.locator("#access-code")).toHaveValue("");
     });
 
-    test("validation error", async ({ page, postRoomAuthApiMock }) => {
+    test("422 error shows access-code validation feedback", async ({
+      page,
+      postRoomAuthApiMock,
+    }) => {
       const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith(
         validationErrors(
           { access_code: ["The Access code field is required."] },
@@ -580,7 +583,7 @@ test.describe("logged in user", () => {
       ).toBeVisible();
     });
 
-    test("invalid access code", async ({
+    test("401 error clears the invalid access code and keeps the access form open", async ({
       page,
       getRoomApiMock,
       postRoomAuthApiMock,
@@ -615,7 +618,7 @@ test.describe("logged in user", () => {
       await expect(page.locator("#access-code")).toHaveValue("987-654-321");
     });
 
-    test("invalid access code in sessionStorage", async ({
+    test("401 error clears an invalid stored access code and keeps the access form open", async ({
       page,
       getRoomApiMock,
       postRoomAuthApiMock,
@@ -657,7 +660,10 @@ test.describe("logged in user", () => {
       await expect(page.locator("#access-code")).toHaveValue("987-654-321");
     });
 
-    test("rate limit", async ({ page, postRoomAuthApiMock }) => {
+    test("429 error disables access controls during the retry countdown", async ({
+      page,
+      postRoomAuthApiMock,
+    }) => {
       const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith({
         status: 429,
         json: { limit: "room_auth", retry_after: 5 },
@@ -737,7 +743,10 @@ test.describe("logged in user", () => {
       await expect(page.getByTestId("reload-room-button")).toBeEnabled();
     });
 
-    test("server error", async ({ page, postRoomAuthApiMock }) => {
+    test("500 error shows a server toast while keeping the access form usable", async ({
+      page,
+      postRoomAuthApiMock,
+    }) => {
       const postRoomAuthRequestsAfterChange =
         postRoomAuthApiMock.respondWith(serverError());
 
@@ -762,7 +771,10 @@ test.describe("logged in user", () => {
       await expect(page.getByTestId("room-login-button")).toBeEnabled();
     });
 
-    test("guests not allowed", async ({ page, postRoomAuthApiMock }) => {
+    test("403 error closes the access overlay for guest access", async ({
+      page,
+      postRoomAuthApiMock,
+    }) => {
       const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith(
         forbidden("guests_not_allowed"),
       );
@@ -783,7 +795,10 @@ test.describe("logged in user", () => {
       await expect(page.getByTestId("room-access-overlay")).toBeHidden();
     });
 
-    test("room not found", async ({ page, postRoomAuthApiMock }) => {
+    test("404 error redirects to the room index after room authentication", async ({
+      page,
+      postRoomAuthApiMock,
+    }) => {
       const postRoomAuthRequestsAfterChange = postRoomAuthApiMock.respondWith(
         modelNotFound("room", ["abc-def-123"]),
       );
@@ -812,7 +827,7 @@ test.describe("logged in user", () => {
       await page.locator("#access-code").fill("123456789");
     });
 
-    test("invalid auth token after login", async ({
+    test("401 error restores the access-code prompt after a room reload", async ({
       page,
       postRoomAuthApiMock,
       roomResponse,
@@ -862,7 +877,7 @@ test.describe("logged in user", () => {
       await expect(page.getByTestId("room-access-overlay")).toBeVisible();
     });
 
-    test("server error after login", async ({
+    test("500 error after login shows a server error message", async ({
       page,
       postRoomAuthApiMock,
       getRoomApiMock,
@@ -922,7 +937,7 @@ test.describe("logged in user", () => {
       await expect(page.getByTestId("reload-room-button")).toBeEnabled();
     });
 
-    test("invalid auth token", async ({
+    test("401 error restores the access-code prompt after reloading the authenticated room", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -1459,7 +1474,7 @@ test.describe("guest", () => {
   });
 
   test.describe("auth errors", () => {
-    test("room not found", async ({
+    test("404 page appears after a room-login request", async ({
       page,
       postParticipantNameCheckApiMock,
       postRoomAuthApiMock,

@@ -1899,7 +1899,10 @@ test.describe("Rooms index", () => {
               },
             );
 
-            test("general error", async ({ page, getRoomsApiMock }) => {
+            test("500 error when changing favorites shows a server error message", async ({
+              page,
+              getRoomsApiMock,
+            }) => {
               const roomFavoriteApiMock = await mockApiRequest(
                 page,
                 method,
@@ -1940,7 +1943,10 @@ test.describe("Rooms index", () => {
               }
             });
 
-            test("unauthenticated error", async ({ page, getRoomsApiMock }) => {
+            test("401 error redirects to login", async ({
+              page,
+              getRoomsApiMock,
+            }) => {
               const roomFavoriteApiMock = await mockApiRequest(
                 page,
                 method,
@@ -1965,7 +1971,10 @@ test.describe("Rooms index", () => {
               await expectLoginRedirect(page, "/rooms");
             });
 
-            test("room not found error", async ({ page, getRoomsApiMock }) => {
+            test("404 error removes the room from the list on reload", async ({
+              page,
+              getRoomsApiMock,
+            }) => {
               const roomFavoriteApiMock = await mockApiRequest(
                 page,
                 method,
@@ -2003,7 +2012,7 @@ test.describe("Rooms index", () => {
   });
 
   test.describe("error loading rooms", () => {
-    test("error on initial load and reload", async ({
+    test("500 error shows retry state on initial load and reloads successfully", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -2043,7 +2052,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("reload-button")).toHaveCount(0);
     });
 
-    test("error when changing the page and reload", async ({
+    test("500 error shows retry state after changing the page and reloads successfully", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -2094,7 +2103,7 @@ test.describe("Rooms index", () => {
       await expectActivePage(page, 0);
     });
 
-    test("unauthenticated error when changing the page", async ({
+    test("401 error redirects to login during pagination", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -2112,7 +2121,7 @@ test.describe("Rooms index", () => {
       await expectLoginRedirect(page, "/rooms");
     });
 
-    test("unauthenticated error on initial load", async ({
+    test("401 error redirects to login on initial load", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -2153,7 +2162,7 @@ test.describe("Rooms index", () => {
       ).toHaveCount(0);
     });
 
-    test("error loading room types and recovers on retry", async ({
+    test("500 error shows retry state for room types and recovers on retry", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -2199,7 +2208,10 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test("unauthenticated error", async ({ page, getRoomTypesApiMock }) => {
+    test("401 error redirects to login during room-type loading", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
       getRoomTypesApiMock.status = 401;
       getRoomTypesApiMock.json = {};
 

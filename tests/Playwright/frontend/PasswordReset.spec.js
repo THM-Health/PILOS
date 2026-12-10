@@ -22,7 +22,7 @@ test.describe("Password reset", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("redirects to 404 if local auth is disabled", async ({
+  test("404 page is shown if local auth is disabled", async ({
     page,
     configResponse,
   }) => {
@@ -102,7 +102,7 @@ test.describe("Password reset", () => {
         },
       );
 
-      test("disables the form, sends reset data and csrf token and redirects after success", async ({
+      test("reset the password with a valid token", async ({
         page,
         postPasswordResetApiMock,
         getCurrentUserApiMock,
@@ -158,7 +158,7 @@ test.describe("Password reset", () => {
         .fill("newSecretPassword123#");
     });
 
-    test("shows 422 field errors and toast", async ({
+    test("422 error shows field messages and a toast", async ({
       page,
       postPasswordResetApiMock,
     }) => {
@@ -188,7 +188,7 @@ test.describe("Password reset", () => {
       );
     });
 
-    test("replaces previous 422 errors with new ones", async ({
+    test("422 error replaces previous validation messages", async ({
       page,
       postPasswordResetApiMock,
     }) => {
@@ -240,7 +240,7 @@ test.describe("Password reset", () => {
       );
     });
 
-    test("hides 422 errors after a 500 error", async ({
+    test("500 error clears validation feedback from the earlier 422 response", async ({
       page,
       postPasswordResetApiMock,
     }) => {
@@ -278,7 +278,7 @@ test.describe("Password reset", () => {
       ).toBeHidden();
     });
 
-    test("shows too many requests error", async ({
+    test("429 error shows too-many-requests feedback", async ({
       page,
       postPasswordResetApiMock,
     }) => {
