@@ -643,7 +643,11 @@ test.describe("Room View general", () => {
       );
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await joinButton.click();
-      await expect(joinButton).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(joinButton).toBeDisabled();
+      });
+
       await postRoomMembershipApiMock.release();
 
       expectAuthToken(await postRoomMembershipApiMock.waitForRequest());
@@ -703,7 +707,11 @@ test.describe("Room View general", () => {
       const continueButton = page.getByTestId("dialog-continue-button");
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await continueButton.click();
-      await expect(continueButton).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(continueButton).toBeDisabled();
+      });
+
       await deleteRoomMembershipApiMock.release();
 
       expectNoAuthToken(await deleteRoomMembershipApiMock.waitForRequest());
@@ -1001,7 +1009,11 @@ test.describe("Room View general", () => {
       );
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await button.click();
-      await expect(button).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(button).toBeDisabled();
+      });
+
       await postRoomFavoritesApiMock.release();
 
       await postRoomFavoritesApiMock.waitForRequest();
@@ -1037,7 +1049,11 @@ test.describe("Room View general", () => {
       );
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await button.click();
-      await expect(button).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(button).toBeDisabled();
+      });
+
       await deleteRoomFavoritesApiMock.release();
 
       await deleteRoomFavoritesApiMock.waitForRequest();

@@ -106,19 +106,22 @@ test.describe("Admin room types view room type actions", () => {
 
       const continueButton = page.getByTestId("dialog-continue-button");
       await expect(continueButton).toHaveText("app.yes");
-      await continueButton.click();
-
-      // Check loading
-      await expect(
-        page
-          .getByTestId("replacement-room-type-dropdown")
-          .locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
       await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(continueButton).toBeDisabled();
+      await continueButton.click();
+
+      // Check loading
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(
+          page
+            .getByTestId("replacement-room-type-dropdown")
+            .locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(continueButton).toBeDisabled();
+      });
 
       const roomTypesRequest = getRoomTypesApiMock.waitForNextRequest();
       await deleteRoomTypeApiMock.release();
@@ -289,7 +292,11 @@ test.describe("Admin room types view room type actions", () => {
       const dropdownLabel = page
         .getByTestId("replacement-room-type-dropdown")
         .locator(".p-select-label");
-      await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
+      });
+
       await getRoomTypesApiMock.release();
 
       await expectToastAndClose(page, [

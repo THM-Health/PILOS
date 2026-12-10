@@ -122,10 +122,13 @@ test.describe("logged in user", () => {
     await page.getByTestId("room-login-button").click();
 
     // Check loading
-    await expect(page.locator("#access-code")).toBeDisabled();
-    await expect(page.getByTestId("reload-room-button")).toBeDisabled();
-    await expect(page.getByTestId("room-login-button")).toBeDisabled();
-    await postRoomAuthRequestsAfterChange.waitForRequest();
+    await test.step("checks disabled controls while loading", async () => {
+      await expect(page.locator("#access-code")).toBeDisabled();
+      await expect(page.getByTestId("reload-room-button")).toBeDisabled();
+      await expect(page.getByTestId("room-login-button")).toBeDisabled();
+      await postRoomAuthRequestsAfterChange.waitForRequest();
+    });
+
     await postRoomAuthApiMock.release();
 
     await expect(postRoomAuthRequestsAfterChange).toHaveReceivedRequest({
@@ -1157,11 +1160,14 @@ test.describe("guest", () => {
     await page.getByTestId("room-login-button").click();
 
     // Check loading while participant name is validated
-    await expect(page.locator("#participant-name")).toBeDisabled();
-    await expect(page.locator("#remember-participant-name")).toBeDisabled();
-    await expect(page.locator("#access-code")).toBeDisabled();
-    await expect(page.getByTestId("room-login-button")).toBeDisabled();
-    await postParticipantNameCheckRequestsAfterChange.waitForRequest();
+    await test.step("checks disabled controls while loading", async () => {
+      await expect(page.locator("#participant-name")).toBeDisabled();
+      await expect(page.locator("#remember-participant-name")).toBeDisabled();
+      await expect(page.locator("#access-code")).toBeDisabled();
+      await expect(page.getByTestId("room-login-button")).toBeDisabled();
+      await postParticipantNameCheckRequestsAfterChange.waitForRequest();
+    });
+
     await postParticipantNameCheckApiMock.release();
 
     await expect(
@@ -1174,11 +1180,15 @@ test.describe("guest", () => {
 
     // Check loading while room access code is validated
     await postRoomAuthRequestsAfterChange.waitForRequest();
-    await expect(page.locator("#participant-name")).toBeDisabled();
-    await expect(page.locator("#remember-participant-name")).toBeDisabled();
-    await expect(page.locator("#access-code")).toBeDisabled();
-    await expect(page.getByTestId("reload-room-button")).toBeDisabled();
-    await expect(page.getByTestId("room-login-button")).toBeDisabled();
+
+    await test.step("checks disabled controls while loading", async () => {
+      await expect(page.locator("#participant-name")).toBeDisabled();
+      await expect(page.locator("#remember-participant-name")).toBeDisabled();
+      await expect(page.locator("#access-code")).toBeDisabled();
+      await expect(page.getByTestId("reload-room-button")).toBeDisabled();
+      await expect(page.getByTestId("room-login-button")).toBeDisabled();
+    });
+
     await postRoomAuthApiMock.release();
 
     await expect(postRoomAuthRequestsAfterChange).toHaveReceivedRequest({

@@ -244,20 +244,21 @@ test.describe("Admin servers new", () => {
         await serverForm.saveButton.click();
         await postServersApiMock.waitForRequest();
 
-        await expect(page.getByTestId("overlay")).toBeVisible();
-
-        await expect(serverForm.name).toBeDisabled();
-        await expect(serverForm.description).toBeDisabled();
-        await expect(serverForm.version).toBeDisabled();
-        await expect(serverForm.baseUrl).toBeDisabled();
-        await expect(serverForm.secret).toBeDisabled();
-        await expect(serverForm.strengthRating).toHaveClass(/p-disabled/);
-        await expect(
-          serverForm.statusDropdown.locator(".p-select-label"),
-        ).toHaveAttribute("aria-disabled", "true");
-        await expect(serverForm.connectionStatus).toBeDisabled();
-        await expect(serverForm.testConnectionButton).toBeDisabled();
-        await expect(serverForm.saveButton).toBeDisabled();
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(serverForm.name).toBeDisabled();
+          await expect(serverForm.description).toBeDisabled();
+          await expect(serverForm.version).toBeDisabled();
+          await expect(serverForm.baseUrl).toBeDisabled();
+          await expect(serverForm.secret).toBeDisabled();
+          await expect(serverForm.strengthRating).toHaveClass(/p-disabled/);
+          await expect(
+            serverForm.statusDropdown.locator(".p-select-label"),
+          ).toHaveAttribute("aria-disabled", "true");
+          await expect(serverForm.connectionStatus).toBeDisabled();
+          await expect(serverForm.testConnectionButton).toBeDisabled();
+          await expect(serverForm.saveButton).toBeDisabled();
+        });
 
         const request = await postServersApiMock.waitForRequest();
         expect(request.postDataJSON()).toEqual({

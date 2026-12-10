@@ -1220,21 +1220,22 @@ test.describe("Rooms view settings", () => {
         .getByTestId("room-unsaved-changes-save-button")
         .click();
 
-      // Check that overlay is shown and buttons are disabled
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(
-        page.getByTestId("room-unsaved-changes-save-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("room-delete-button")).toBeDisabled();
-      await expect(
-        page.getByTestId("room-transfer-ownership-button"),
-      ).toBeDisabled();
-      await expect(
-        page.getByTestId("room-settings-expert-mode-button"),
-      ).toBeDisabled();
-      await expect(
-        page.getByTestId("room-settings-save-button"),
-      ).toBeDisabled();
+      await test.step("shows the loading state while saving settings", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(
+          page.getByTestId("room-unsaved-changes-save-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("room-delete-button")).toBeDisabled();
+        await expect(
+          page.getByTestId("room-transfer-ownership-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("room-settings-expert-mode-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("room-settings-save-button"),
+        ).toBeDisabled();
+      });
 
       await putRoomApiMock.release();
 
@@ -1805,25 +1806,25 @@ test.describe("Rooms view settings", () => {
         );
       });
 
-      await test.step("delete room", async () => {
-        const dialog = page.getByTestId("room-delete-dialog");
+      const dialog = page.getByTestId("room-delete-dialog");
 
-        const deleteRoomApiMock = await mockApiRequest(
-          page,
-          "DELETE",
-          "rooms/abc-def-123",
-          { status: 204, hold: true },
-        );
+      const deleteRoomApiMock = await mockApiRequest(
+        page,
+        "DELETE",
+        "rooms/abc-def-123",
+        { status: 204, hold: true },
+      );
 
-        const continueButton = dialog.getByTestId("dialog-continue-button");
-        await expect(continueButton).toHaveText("app.yes");
-        await continueButton.click();
+      const continueButton = dialog.getByTestId("dialog-continue-button");
+      await expect(continueButton).toHaveText("app.yes");
+      await continueButton.click();
+      await test.step("checks the delete button while loading", async () => {
         await expect(continueButton).toBeDisabled();
-
-        await deleteRoomApiMock.release();
-
-        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
       });
+
+      await deleteRoomApiMock.release();
+
+      await expect(page).toHaveURL((url) => url.pathname === "/rooms");
     });
 
     test("redirect to room index if the room is not found", async ({
@@ -2076,13 +2077,17 @@ test.describe("Rooms view settings", () => {
       await dialog.getByTestId("dialog-continue-button").click();
 
       // Check loading
-      await expect(dropdown.locator("input")).toBeDisabled();
-      await expect(page.locator("#participant-role")).toBeDisabled();
-      await expect(page.locator("#moderator-role")).toBeDisabled();
-      await expect(page.locator("#co-owner-role")).toBeDisabled();
-      await expect(page.locator("#no-role")).toBeDisabled();
-      await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(dialog.getByTestId("dialog-continue-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(dropdown.locator("input")).toBeDisabled();
+        await expect(page.locator("#participant-role")).toBeDisabled();
+        await expect(page.locator("#moderator-role")).toBeDisabled();
+        await expect(page.locator("#co-owner-role")).toBeDisabled();
+        await expect(page.locator("#no-role")).toBeDisabled();
+        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(
+          dialog.getByTestId("dialog-continue-button"),
+        ).toBeDisabled();
+      });
 
       await postRoomTransferApiMock.release();
 

@@ -423,13 +423,14 @@ test.describe("Rooms index create new room", () => {
       await dialog.getByTestId("room-type-select-option").nth(1).click();
       await dialog.getByTestId("dialog-save-button").click();
 
-      // Loading
-      await expect(dialog.locator("#room-name")).toBeDisabled();
-      await expect(dialog.locator(".p-listbox-list")).toHaveAttribute(
-        "aria-disabled",
-        "true",
-      );
-      await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
+      await test.step("checks the dialog while the room is creating", async () => {
+        await expect(dialog.locator("#room-name")).toBeDisabled();
+        await expect(dialog.locator(".p-listbox-list")).toHaveAttribute(
+          "aria-disabled",
+          "true",
+        );
+        await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
+      });
 
       await postRoomsApiMock.release();
 

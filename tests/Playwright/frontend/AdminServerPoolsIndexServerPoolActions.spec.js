@@ -47,45 +47,42 @@ test.describe("Admin server pools index server pool actions", () => {
         );
       });
 
-      await test.step("delete shows loading state and removes server pool", async () => {
-        const deleteServerPoolApiMock = await mockApiRequest(
-          page,
-          "DELETE",
-          "serverPools/1",
-          { status: 204, hold: true },
-        );
-        serverPoolsResponse.data = serverPoolsResponse.data.filter(
-          (serverPool) => serverPool.id !== 1,
-        );
-        Object.assign(serverPoolsResponse.meta, {
-          to: 1,
-          total: 1,
-          total_no_filter: 1,
-        });
+      const deleteServerPoolApiMock = await mockApiRequest(
+        page,
+        "DELETE",
+        "serverPools/1",
+        { status: 204, hold: true },
+      );
+      serverPoolsResponse.data = serverPoolsResponse.data.filter(
+        (serverPool) => serverPool.id !== 1,
+      );
+      Object.assign(serverPoolsResponse.meta, {
+        to: 1,
+        total: 1,
+        total_no_filter: 1,
+      });
 
-        const continueButton = page.getByTestId("dialog-continue-button");
-        await expect(continueButton).toHaveText("app.yes");
-        await continueButton.click();
+      const continueButton = page.getByTestId("dialog-continue-button");
+      await expect(continueButton).toHaveText("app.yes");
+      await continueButton.click();
 
-        // Check loading
+      await test.step("checks disabled controls while loading", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
         );
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(continueButton).toBeDisabled();
-
-        await deleteServerPoolApiMock.release();
-        await deleteServerPoolApiMock.waitForRequest();
-
-        // Check that server pool was deleted and dialog is closed
-        await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-        await expect(page.getByTestId("server-pool-item")).toContainText(
-          "Production",
-        );
-        await expect(
-          page.getByTestId("server-pools-delete-dialog"),
-        ).toBeHidden();
       });
+
+      await deleteServerPoolApiMock.release();
+      await deleteServerPoolApiMock.waitForRequest();
+
+      // Check that server pool was deleted and dialog is closed
+      await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
+      await expect(page.getByTestId("server-pool-item")).toContainText(
+        "Production",
+      );
+      await expect(page.getByTestId("server-pools-delete-dialog")).toBeHidden();
 
       await test.step("dialog can be opened for another server pool after deletion", async () => {
         // Reopen dialog for different server pool

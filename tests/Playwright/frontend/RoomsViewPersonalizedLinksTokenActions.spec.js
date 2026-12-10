@@ -69,42 +69,42 @@ test.describe("Rooms view personalized links token actions", () => {
       await dialog.locator("#participant-role").click();
       await expect(dialog.locator("#participant-role")).toBeChecked();
 
-      await test.step("adds the personalized link with the selected role", async () => {
-        await dialog.locator("#firstname").fill("Laura");
-        await dialog.locator("#lastname").fill("Walter");
-        await dialog.locator("#participant-role").click();
+      await dialog.locator("#firstname").fill("Laura");
+      await dialog.locator("#lastname").fill("Walter");
+      await dialog.locator("#participant-role").click();
 
-        const createdPersonalizedLinkResponse = {
-          id: 4,
-          token:
-            "rwb8nyBvjtVDi3Wd3zM3ZBAJqHyNM18rtrzvPTiLmm2PK3sZGHSmwS0OscMRPtG8Vt13t2GW1KX6UOQQ7HkmjYGdd8qGJitsflt1",
-          firstname: "Laura",
-          lastname: "Walter",
-          role: 1,
-          expires: null,
-          last_usage: null,
-        };
-        const postRoomPersonalizedLinksApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "rooms/abc-def-123/personalizedLinks",
-          {
-            status: 201,
-            json: { data: createdPersonalizedLinkResponse },
-            hold: true,
-          },
-        );
-        personalizedLinksResponse.data.push(createdPersonalizedLinkResponse);
-        personalizedLinksResponse.meta.per_page = 4;
-        personalizedLinksResponse.meta.to = 4;
-        personalizedLinksResponse.meta.total = 4;
-        personalizedLinksResponse.meta.total_no_filter = 4;
+      const createdPersonalizedLinkResponse = {
+        id: 4,
+        token:
+          "rwb8nyBvjtVDi3Wd3zM3ZBAJqHyNM18rtrzvPTiLmm2PK3sZGHSmwS0OscMRPtG8Vt13t2GW1KX6UOQQ7HkmjYGdd8qGJitsflt1",
+        firstname: "Laura",
+        lastname: "Walter",
+        role: 1,
+        expires: null,
+        last_usage: null,
+      };
+      const postRoomPersonalizedLinksApiMock = await mockApiRequest(
+        page,
+        "POST",
+        "rooms/abc-def-123/personalizedLinks",
+        {
+          status: 201,
+          json: { data: createdPersonalizedLinkResponse },
+          hold: true,
+        },
+      );
+      personalizedLinksResponse.data.push(createdPersonalizedLinkResponse);
+      personalizedLinksResponse.meta.per_page = 4;
+      personalizedLinksResponse.meta.to = 4;
+      personalizedLinksResponse.meta.total = 4;
+      personalizedLinksResponse.meta.total_no_filter = 4;
 
-        await expect(page.getByTestId("dialog-save-button")).toHaveText(
-          "app.save",
-        );
-        await page.getByTestId("dialog-save-button").click();
+      await expect(page.getByTestId("dialog-save-button")).toHaveText(
+        "app.save",
+      );
+      await page.getByTestId("dialog-save-button").click();
 
+      await test.step("checks disabled controls while loading", async () => {
         // Check loading
         await expect(dialog.locator("#firstname")).toBeDisabled();
         await expect(dialog.locator("#lastname")).toBeDisabled();
@@ -115,31 +115,32 @@ test.describe("Rooms view personalized links token actions", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toContainText(
           "app.cancel",
         );
-        await postRoomPersonalizedLinksApiMock.release();
-
-        // Check that correct data was sent
-        const request = await postRoomPersonalizedLinksApiMock.waitForRequest();
-        expect(request.postDataJSON()).toEqual({
-          firstname: "Laura",
-          lastname: "Walter",
-          role: 1,
-        });
-
-        await expect(dialog).toHaveCount(0);
-
-        // Check that new personalized link is shown
-        const items = page.getByTestId("room-personalized-link-item");
-        await expect(items).toHaveCount(4);
-        const item = items.nth(3);
-        await expect(item).toContainText("Laura Walter");
-        await expect(item).toContainText("rooms.roles.participant");
-        await expect(item).not.toContainText(
-          "rooms.personalized_links.last_used_at",
-        );
-        await expect(item).not.toContainText(
-          "rooms.personalized_links.expires_at",
-        );
       });
+
+      await postRoomPersonalizedLinksApiMock.release();
+
+      // Check that correct data was sent
+      const request = await postRoomPersonalizedLinksApiMock.waitForRequest();
+      expect(request.postDataJSON()).toEqual({
+        firstname: "Laura",
+        lastname: "Walter",
+        role: 1,
+      });
+
+      await expect(dialog).toHaveCount(0);
+
+      // Check that new personalized link is shown
+      const items = page.getByTestId("room-personalized-link-item");
+      await expect(items).toHaveCount(4);
+      const item = items.nth(3);
+      await expect(item).toContainText("Laura Walter");
+      await expect(item).toContainText("rooms.roles.participant");
+      await expect(item).not.toContainText(
+        "rooms.personalized_links.last_used_at",
+      );
+      await expect(item).not.toContainText(
+        "rooms.personalized_links.expires_at",
+      );
     });
 
     test.describe("errors", () => {
@@ -323,42 +324,41 @@ test.describe("Rooms view personalized links token actions", () => {
       await expect(dialog.locator("#moderator-role")).toBeChecked();
       await expect(dialog.locator("#participant-role")).not.toBeChecked();
 
-      await test.step("saves the changed personalized link", async () => {
-        await dialog.locator("#firstname").fill("Laura");
-        await dialog.locator("#lastname").fill("Walter");
-        await dialog.locator("#moderator-role").click();
+      await dialog.locator("#firstname").fill("Laura");
+      await dialog.locator("#lastname").fill("Walter");
+      await dialog.locator("#moderator-role").click();
 
-        const putRoomPersonalizedLinkApiMock = await mockApiRequest(
-          page,
-          "PUT",
-          "rooms/abc-def-123/personalizedLinks/1",
-          {
-            status: 200,
-            json: {
-              data: {
-                id: 1,
-                token:
-                  "1ZKctHSaGd7qLDpFa0emXSjoVTkJHkiTm0xajVOXhHU9BA9CCZquf6sDZtAAEGgdO40neF5dXITbH0CxhKM5940eW988WiIKxC8R",
-                firstname: "Laura",
-                lastname: "Walter",
-                role: 2,
-                expires: "2021-10-17T12:21:19.000000Z",
-                last_usage: "2021-09-17T14:36:11.000000Z",
-              },
+      const putRoomPersonalizedLinkApiMock = await mockApiRequest(
+        page,
+        "PUT",
+        "rooms/abc-def-123/personalizedLinks/1",
+        {
+          status: 200,
+          json: {
+            data: {
+              id: 1,
+              token:
+                "1ZKctHSaGd7qLDpFa0emXSjoVTkJHkiTm0xajVOXhHU9BA9CCZquf6sDZtAAEGgdO40neF5dXITbH0CxhKM5940eW988WiIKxC8R",
+              firstname: "Laura",
+              lastname: "Walter",
+              role: 2,
+              expires: "2021-10-17T12:21:19.000000Z",
+              last_usage: "2021-09-17T14:36:11.000000Z",
             },
-            hold: true,
           },
-        );
-        personalizedLinksResponse.data[0].firstname = "Laura";
-        personalizedLinksResponse.data[0].lastname = "Walter";
-        personalizedLinksResponse.data[0].role = 2;
+          hold: true,
+        },
+      );
+      personalizedLinksResponse.data[0].firstname = "Laura";
+      personalizedLinksResponse.data[0].lastname = "Walter";
+      personalizedLinksResponse.data[0].role = 2;
 
-        await expect(page.getByTestId("dialog-save-button")).toHaveText(
-          "app.save",
-        );
-        await page.getByTestId("dialog-save-button").click();
+      await expect(page.getByTestId("dialog-save-button")).toHaveText(
+        "app.save",
+      );
+      await page.getByTestId("dialog-save-button").click();
 
-        // Check loading
+      await test.step("checks disabled controls while loading", async () => {
         await expect(dialog.locator("#firstname")).toBeDisabled();
         await expect(dialog.locator("#lastname")).toBeDisabled();
         await expect(dialog.locator("#participant-role")).toBeDisabled();
@@ -368,29 +368,30 @@ test.describe("Rooms view personalized links token actions", () => {
         await expect(page.getByTestId("dialog-cancel-button")).toContainText(
           "app.cancel",
         );
-        await putRoomPersonalizedLinkApiMock.release();
-
-        // Check that correct data was sent
-        const request = await putRoomPersonalizedLinkApiMock.waitForRequest();
-        expect(request.postDataJSON()).toEqual({
-          firstname: "Laura",
-          lastname: "Walter",
-          role: 2,
-        });
-
-        await expect(dialog).toHaveCount(0);
-
-        // Check that edited personalized link is shown
-        const item = page.getByTestId("room-personalized-link-item").first();
-        await expect(item).toContainText("Laura Walter");
-        await expect(item).toContainText("rooms.roles.moderator");
-        await expect(item).toContainText(
-          'rooms.personalized_links.last_used_at_{"date":"09/17/2021, 16:36"}',
-        );
-        await expect(item).toContainText(
-          'rooms.personalized_links.expires_at_{"date":"10/17/2021, 14:21"}',
-        );
       });
+
+      await putRoomPersonalizedLinkApiMock.release();
+
+      // Check that correct data was sent
+      const request = await putRoomPersonalizedLinkApiMock.waitForRequest();
+      expect(request.postDataJSON()).toEqual({
+        firstname: "Laura",
+        lastname: "Walter",
+        role: 2,
+      });
+
+      await expect(dialog).toHaveCount(0);
+
+      // Check that edited personalized link is shown
+      const item = page.getByTestId("room-personalized-link-item").first();
+      await expect(item).toContainText("Laura Walter");
+      await expect(item).toContainText("rooms.roles.moderator");
+      await expect(item).toContainText(
+        'rooms.personalized_links.last_used_at_{"date":"09/17/2021, 16:36"}',
+      );
+      await expect(item).toContainText(
+        'rooms.personalized_links.expires_at_{"date":"10/17/2021, 14:21"}',
+      );
     });
 
     test("removes a personalized link that does not exist anymore", async ({
@@ -593,47 +594,47 @@ test.describe("Rooms view personalized links token actions", () => {
         'rooms.personalized_links.confirm_delete_{"firstname":"John","lastname":"Doe"}',
       );
 
-      await test.step("deletes the confirmed personalized link", async () => {
-        const deleteRoomPersonalizedLinkApiMock = await mockApiRequest(
-          page,
-          "DELETE",
-          "rooms/abc-def-123/personalizedLinks/1",
-          {
-            status: 204,
-            hold: true,
-          },
-        );
-        personalizedLinksResponse.data = personalizedLinksResponse.data.slice(
-          1,
-          3,
-        );
-        personalizedLinksResponse.meta.to = 2;
-        personalizedLinksResponse.meta.total = 2;
-        personalizedLinksResponse.meta.total_no_filter = 2;
+      const deleteRoomPersonalizedLinkApiMock = await mockApiRequest(
+        page,
+        "DELETE",
+        "rooms/abc-def-123/personalizedLinks/1",
+        {
+          status: 204,
+          hold: true,
+        },
+      );
+      personalizedLinksResponse.data = personalizedLinksResponse.data.slice(
+        1,
+        3,
+      );
+      personalizedLinksResponse.meta.to = 2;
+      personalizedLinksResponse.meta.total = 2;
+      personalizedLinksResponse.meta.total_no_filter = 2;
 
-        await expect(page.getByTestId("dialog-continue-button")).toHaveText(
-          "app.yes",
-        );
-        await page.getByTestId("dialog-continue-button").click();
+      await expect(page.getByTestId("dialog-continue-button")).toHaveText(
+        "app.yes",
+      );
+      await page.getByTestId("dialog-continue-button").click();
 
-        // Check loading
+      await test.step("checks disabled controls while loading", async () => {
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
         );
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-        await deleteRoomPersonalizedLinkApiMock.release();
-
-        await deleteRoomPersonalizedLinkApiMock.waitForRequest();
-        await expect(
-          page.getByTestId("room-personalized-links-delete-dialog"),
-        ).toHaveCount(0);
-
-        // Check that personalized link was deleted
-        await expect(
-          page.getByTestId("room-personalized-link-item"),
-        ).toHaveCount(2);
       });
+
+      await deleteRoomPersonalizedLinkApiMock.release();
+
+      await deleteRoomPersonalizedLinkApiMock.waitForRequest();
+      await expect(
+        page.getByTestId("room-personalized-links-delete-dialog"),
+      ).toHaveCount(0);
+
+      // Check that personalized link was deleted
+      await expect(page.getByTestId("room-personalized-link-item")).toHaveCount(
+        2,
+      );
     });
 
     test("removes a personalized link that does not exist anymore", async ({

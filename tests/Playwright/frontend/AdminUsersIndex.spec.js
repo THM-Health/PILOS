@@ -934,11 +934,12 @@ test.describe("Admin users index", () => {
         });
         await content.getByTestId("next-page-button").click();
 
-        // Check loading
-        await expect(
-          content.getByTestId("previous-page-button"),
-        ).toBeDisabled();
-        await expect(content.getByTestId("next-page-button")).toBeDisabled();
+        await test.step("checks pagination while roles are loading", async () => {
+          await expect(
+            content.getByTestId("previous-page-button"),
+          ).toBeDisabled();
+          await expect(content.getByTestId("next-page-button")).toBeDisabled();
+        });
 
         const response = getRolesApiMock.waitForNextResponse();
         await getRolesApiMock.release();

@@ -285,8 +285,11 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(saveButton).toBeDisabled();
+      });
+
       await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
@@ -622,8 +625,11 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(saveButton).toBeDisabled();
+      });
+
       await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
@@ -1719,8 +1725,11 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(saveButton).toBeDisabled();
+      });
+
       await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
@@ -2297,8 +2306,11 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(saveButton).toBeDisabled();
+      });
+
       await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
@@ -2483,8 +2495,11 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(saveButton).toBeDisabled();
+      });
+
       await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
@@ -2746,8 +2761,11 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(saveButton).toBeDisabled();
+      });
+
       await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(
@@ -2951,8 +2969,11 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(saveButton).toBeDisabled();
+      });
+
       await postSettingsApiMock.release();
 
       const requestFormData = await getRequestFormData(

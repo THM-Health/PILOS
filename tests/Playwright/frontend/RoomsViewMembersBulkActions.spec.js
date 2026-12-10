@@ -121,11 +121,14 @@ test.describe("Rooms view members bulk actions", () => {
       await dialog.getByTestId("dialog-save-button").click();
 
       // Loading state
-      await expect(dialog.locator("#participant-role")).toBeDisabled();
-      await expect(dialog.locator("#moderator-role")).toBeDisabled();
-      await expect(dialog.locator("#co_owner-role")).toBeDisabled();
-      await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
-      await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(dialog.locator("#participant-role")).toBeDisabled();
+        await expect(dialog.locator("#moderator-role")).toBeDisabled();
+        await expect(dialog.locator("#co_owner-role")).toBeDisabled();
+        await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
+        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+      });
+
       await expect(dialog.getByTestId("dialog-save-button")).toHaveText(
         "app.save",
       );
@@ -438,14 +441,18 @@ test.describe("Rooms view members bulk actions", () => {
       await expect(dialog.getByTestId("dialog-continue-button")).toHaveText(
         "app.yes",
       );
-      await dialog.getByTestId("dialog-continue-button").click();
-
-      // Loading state
-      await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
       await expect(dialog.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(dialog.getByTestId("dialog-continue-button")).toBeDisabled();
+      await dialog.getByTestId("dialog-continue-button").click();
+
+      // Loading state
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(
+          dialog.getByTestId("dialog-continue-button"),
+        ).toBeDisabled();
+      });
 
       await deleteRoomMemberBulkApiMock.release();
 
@@ -735,12 +742,16 @@ test.describe("Rooms view members bulk actions", () => {
       await dialog.getByTestId("dialog-continue-button").click();
 
       // Loading state
-      await expect(dialog.locator("#participant-role")).toBeDisabled();
-      await expect(dialog.locator("#moderator-role")).toBeDisabled();
-      await expect(dialog.locator("#co_owner-role")).toBeDisabled();
-      await expect(dialog.getByTestId("dialog-continue-button")).toBeDisabled();
-      await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(dialog.locator("#user-emails")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(dialog.locator("#participant-role")).toBeDisabled();
+        await expect(dialog.locator("#moderator-role")).toBeDisabled();
+        await expect(dialog.locator("#co_owner-role")).toBeDisabled();
+        await expect(
+          dialog.getByTestId("dialog-continue-button"),
+        ).toBeDisabled();
+        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(dialog.locator("#user-emails")).toBeDisabled();
+      });
 
       await postRoomMemberBulkApiMock.release();
 

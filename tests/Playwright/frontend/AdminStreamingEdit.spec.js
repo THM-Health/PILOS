@@ -191,13 +191,16 @@ test.describe("Admin streaming settings with edit permission", () => {
         await expect(page.getByTestId("save-button")).toContainText("app.save");
         await page.getByTestId("save-button").click();
 
-        await expect(page.getByTestId("overlay")).toBeVisible();
         const editButtons = page
           .getByTestId("room-type-item")
           .getByTestId("streaming-room-type-settings-edit-button");
-        await expect(editButtons.nth(0)).toBeDisabled();
-        await expect(editButtons.nth(1)).toBeDisabled();
-        await expect(page.getByTestId("save-button")).toBeDisabled();
+
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(page.getByTestId("overlay")).toBeVisible();
+          await expect(editButtons.nth(0)).toBeDisabled();
+          await expect(editButtons.nth(1)).toBeDisabled();
+          await expect(page.getByTestId("save-button")).toBeDisabled();
+        });
 
         const requestFormData = await getRequestFormData(
           await postStreamingApiMock.waitForRequest(),
@@ -683,12 +686,14 @@ test.describe("Admin streaming settings with edit permission", () => {
       await dialog.getByTestId("dialog-save-button").click();
 
       // Loading state
-      await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
-      await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
-      await expect(pauseImageField.locator("input")).toBeDisabled();
-      await expect(
-        dialog.getByTestId("settings-file-cancel-button"),
-      ).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
+        await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
+        await expect(pauseImageField.locator("input")).toBeDisabled();
+        await expect(
+          dialog.getByTestId("settings-file-cancel-button"),
+        ).toBeDisabled();
+      });
 
       await postRoomTypeStreamingApiMock.release();
 

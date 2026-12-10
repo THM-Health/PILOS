@@ -313,23 +313,26 @@ test.describe("Admin users new", () => {
         "app.save",
       );
       await page.getByTestId("users-new-save-button").click();
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.locator("#firstname")).toBeDisabled();
-      await expect(page.locator("#lastname")).toBeDisabled();
-      await expect(page.locator("#email")).toBeDisabled();
-      await expect(
-        page.getByTestId("locale-dropdown").locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-      await expect(
-        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.locator("#generate_password")).toBeDisabled();
-      await expect(page.locator("#new_password")).toBeDisabled();
-      await expect(page.locator("#new_password_confirmation")).toBeDisabled();
-      await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.locator("#firstname")).toBeDisabled();
+        await expect(page.locator("#lastname")).toBeDisabled();
+        await expect(page.locator("#email")).toBeDisabled();
+        await expect(
+          page.getByTestId("locale-dropdown").locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+        await expect(
+          page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+        await expect(page.getByTestId("role-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(page.locator("#generate_password")).toBeDisabled();
+        await expect(page.locator("#new_password")).toBeDisabled();
+        await expect(page.locator("#new_password_confirmation")).toBeDisabled();
+        await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
+      });
 
       await postUsersApiMock.release();
 
@@ -464,12 +467,14 @@ test.describe("Admin users new", () => {
       await next.click();
 
       // Check loading
-      await expect(previous).toBeDisabled();
-      await expect(next).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(previous).toBeDisabled();
+        await expect(next).toBeDisabled();
+        await expect(page.getByTestId("role-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(page.getByTestId("users-new-save-button")).toBeDisabled();
+      });
 
       await getRolesApiMock.release();
       await getRolesRequestsAfterChange.waitForRequest();

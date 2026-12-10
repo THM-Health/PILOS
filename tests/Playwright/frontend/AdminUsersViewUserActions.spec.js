@@ -75,8 +75,11 @@ test.describe("Admin users view user actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+      });
 
       await deleteUserApiMock.release();
 
@@ -167,8 +170,11 @@ test.describe("Admin users view user actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+      });
 
       await postUserResetPasswordApiMock.release();
 

@@ -89,8 +89,11 @@ test.describe("Admin users index user actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+      });
 
       const reload = getUsersApiMock.waitForNextRequest();
       await deleteUserApiMock.waitForRequest();
@@ -234,8 +237,11 @@ test.describe("Admin users index user actions", () => {
       await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
+      });
 
       await postUserResetPasswordApiMock.waitForRequest();
       await postUserResetPasswordApiMock.release();

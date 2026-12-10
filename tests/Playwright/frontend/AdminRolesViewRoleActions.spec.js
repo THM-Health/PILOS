@@ -79,8 +79,8 @@ test.describe("Admin roles view role actions", () => {
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
       });
 
+      await deleteRoleApiMock.release();
       await test.step("redirects after deleting the role", async () => {
-        await deleteRoleApiMock.release();
         await expect(page).toHaveURL(/\/admin\/roles$/);
         await expect(page.getByTestId("role-item")).toHaveCount(2);
         await expect(dialog).toHaveCount(0);

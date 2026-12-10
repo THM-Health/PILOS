@@ -53,12 +53,13 @@ test.describe("User profile", () => {
     await expect(page).toHaveURL(/\/profile/);
     await expect(page.getByTestId("user-profile")).toBeVisible();
 
-    // Tabs are not shown while the user is loading
-    await expect(page.getByTestId("overlay")).toBeVisible();
-    await expect(page.getByTestId("base-tab-button")).toHaveCount(0);
-    await expect(page.getByTestId("email-tab-button")).toHaveCount(0);
-    await expect(page.getByTestId("security-tab-button")).toHaveCount(0);
-    await expect(page.getByTestId("others-tab-button")).toHaveCount(0);
+    await test.step("shows the loading state while opening the profile", async () => {
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      await expect(page.getByTestId("base-tab-button")).toHaveCount(0);
+      await expect(page.getByTestId("email-tab-button")).toHaveCount(0);
+      await expect(page.getByTestId("security-tab-button")).toHaveCount(0);
+      await expect(page.getByTestId("others-tab-button")).toHaveCount(0);
+    });
 
     await getProfileUserApiMock.release();
 

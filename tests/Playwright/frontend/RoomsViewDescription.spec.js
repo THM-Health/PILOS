@@ -183,13 +183,16 @@ test.describe("Rooms view description", () => {
       await page.getByTestId("room-description-save-button").click();
 
       // Check loading
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(
-        page.getByTestId("room-description-cancel-edit-button"),
-      ).toBeDisabled();
-      await expect(
-        page.getByTestId("room-description-save-button"),
-      ).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(
+          page.getByTestId("room-description-cancel-edit-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("room-description-save-button"),
+        ).toBeDisabled();
+      });
+
       await putRoomDescriptionApiMock.release();
 
       const request = await putRoomDescriptionApiMock.waitForRequest();

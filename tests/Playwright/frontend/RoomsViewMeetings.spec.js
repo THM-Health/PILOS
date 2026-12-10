@@ -89,12 +89,16 @@ test.describe("Rooms view meetings", () => {
         await expect(button).toHaveText(label);
         await button.click();
 
-        await expect(dialog).toBeVisible();
-        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-        await expect(
-          dialog.getByTestId("dialog-continue-button"),
-        ).toBeDisabled();
-        await expect(button).toBeDisabled();
+        await test.step("checks the dialog while the request is loading", async () => {
+          await expect(dialog).toBeVisible();
+          await expect(
+            dialog.getByTestId("dialog-cancel-button"),
+          ).toBeDisabled();
+          await expect(
+            dialog.getByTestId("dialog-continue-button"),
+          ).toBeDisabled();
+          await expect(button).toBeDisabled();
+        });
 
         await optionsRoomJoinOrStartApiMock.waitForRequest();
         await postRoomJoinOrStartApiMock.release();
@@ -143,10 +147,15 @@ test.describe("Rooms view meetings", () => {
         await checkbox.click();
         await dialog.getByTestId("dialog-continue-button").click();
 
-        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-        await expect(
-          dialog.getByTestId("dialog-continue-button"),
-        ).toBeDisabled();
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(
+            dialog.getByTestId("dialog-cancel-button"),
+          ).toBeDisabled();
+          await expect(
+            dialog.getByTestId("dialog-continue-button"),
+          ).toBeDisabled();
+        });
+
         await postRoomJoinOrStartApiMock.release();
 
         await expect(
@@ -192,10 +201,15 @@ test.describe("Rooms view meetings", () => {
         await checkbox.click();
         await dialog.getByTestId("dialog-continue-button").click();
 
-        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-        await expect(
-          dialog.getByTestId("dialog-continue-button"),
-        ).toBeDisabled();
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(
+            dialog.getByTestId("dialog-cancel-button"),
+          ).toBeDisabled();
+          await expect(
+            dialog.getByTestId("dialog-continue-button"),
+          ).toBeDisabled();
+        });
+
         await postRoomJoinOrStartApiMock.release();
 
         await expect(
@@ -247,10 +261,15 @@ test.describe("Rooms view meetings", () => {
         }
         await dialog.getByTestId("dialog-continue-button").click();
 
-        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-        await expect(
-          dialog.getByTestId("dialog-continue-button"),
-        ).toBeDisabled();
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(
+            dialog.getByTestId("dialog-cancel-button"),
+          ).toBeDisabled();
+          await expect(
+            dialog.getByTestId("dialog-continue-button"),
+          ).toBeDisabled();
+        });
+
         await postRoomJoinOrStartApiMock.release();
 
         await expect(
@@ -482,9 +501,12 @@ test.describe("Rooms view meetings", () => {
         ).toHaveCount(0);
         await expect(dialog.locator("#record-agreement")).toHaveCount(0);
         await expect(dialog.locator("#record-video-agreement")).toHaveCount(0);
-        await expect(
-          dialog.getByTestId("dialog-continue-button"),
-        ).toBeDisabled();
+
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(
+            dialog.getByTestId("dialog-continue-button"),
+          ).toBeDisabled();
+        });
 
         optionsRoomJoinOrStartApiMock.features.recording = true;
         optionsRoomJoinOrStartApiMock.features.attendance_recording = true;

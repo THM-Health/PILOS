@@ -55,17 +55,15 @@ test.describe("Admin roles index", () => {
 
       const search = page.getByTestId("role-search");
 
-      await test.step("shows the loading state", async () => {
-        await expect(
-          page.getByRole("heading", { name: "admin.title" }),
-        ).toBeVisible();
-        await expect(search.locator("input")).toBeVisible();
-        await expect(search.locator("button")).toBeVisible();
-        await expect(search.locator("input")).toBeDisabled();
-        await expect(search.locator("button")).toBeDisabled();
-        await expect(page.getByTestId("roles-add-button")).toHaveCount(0);
-        await expect(page.getByTestId("overlay")).toBeVisible();
-      });
+      await expect(
+        page.getByRole("heading", { name: "admin.title" }),
+      ).toBeVisible();
+      await expect(search.locator("input")).toBeVisible();
+      await expect(search.locator("button")).toBeVisible();
+      await expect(search.locator("input")).toBeDisabled();
+      await expect(search.locator("button")).toBeDisabled();
+      await expect(page.getByTestId("roles-add-button")).toHaveCount(0);
+      await expect(page.getByTestId("overlay")).toBeVisible();
 
       await getRolesApiMock.release();
 

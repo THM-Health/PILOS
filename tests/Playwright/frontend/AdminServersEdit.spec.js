@@ -326,35 +326,39 @@ test.describe("Admin servers edit", () => {
         "app.save",
       );
       await page.getByTestId("servers-save-button").click();
-
-      await expect(page.getByTestId("overlay")).toBeVisible();
-
-      for (const field of [
-        serverForm.name,
-        serverForm.description,
-        serverForm.version,
-        serverForm.baseUrl,
-        serverForm.secret,
-        serverForm.connectionStatus,
-      ]) {
-        await expect(field).toBeDisabled();
-      }
-      await expect(serverForm.strengthRating).toHaveClass(/p-disabled/);
-      await expect(
-        serverForm.statusDropdown.locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
       await expect(serverForm.alwaysOnline).toBeChecked();
-      await expect(serverForm.alwaysOnline).toBeDisabled();
+      await expect(page.getByTestId("servers-delete-button")).toBeVisible();
+
       await expect(
         page.getByTestId("servers-cancel-edit-button"),
       ).toBeVisible();
-      await expect(
-        page.getByTestId("servers-cancel-edit-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("servers-delete-button")).toBeVisible();
-      await expect(page.getByTestId("servers-delete-button")).toBeDisabled();
-      await expect(serverForm.testConnectionButton).toBeDisabled();
-      await expect(serverForm.saveButton).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        for (const field of [
+          serverForm.name,
+          serverForm.description,
+          serverForm.version,
+          serverForm.baseUrl,
+          serverForm.secret,
+          serverForm.connectionStatus,
+        ]) {
+          await expect(field).toBeDisabled();
+        }
+        await expect(serverForm.strengthRating).toHaveClass(/p-disabled/);
+        await expect(
+          serverForm.statusDropdown.locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+
+        await expect(serverForm.alwaysOnline).toBeDisabled();
+
+        await expect(
+          page.getByTestId("servers-cancel-edit-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("servers-delete-button")).toBeDisabled();
+        await expect(serverForm.testConnectionButton).toBeDisabled();
+        await expect(serverForm.saveButton).toBeDisabled();
+      });
 
       const request = await putServerApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual(serverResponse.data);

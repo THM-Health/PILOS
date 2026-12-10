@@ -518,13 +518,17 @@ test.describe("Rooms view files file actions", () => {
       await expect(dialog.getByTestId("dialog-continue-button")).toHaveText(
         "app.yes",
       );
-      await dialog.getByTestId("dialog-continue-button").click();
-
-      await expect(dialog.getByTestId("dialog-continue-button")).toBeDisabled();
       await expect(dialog.getByTestId("dialog-cancel-button")).toHaveText(
         "app.no",
       );
-      await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+      await dialog.getByTestId("dialog-continue-button").click();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(
+          dialog.getByTestId("dialog-continue-button"),
+        ).toBeDisabled();
+        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+      });
 
       await deleteRoomFileApiMock.release();
 
@@ -745,8 +749,8 @@ test.describe("Rooms view files file actions", () => {
           ).toBeDisabled();
         });
 
+        await patchRoomFileApiMock.release();
         await test.step("sends the changed settings and reloads the file", async () => {
-          await patchRoomFileApiMock.release();
           const request = await patchRoomFileApiMock.waitForRequest();
           expect(request.postDataJSON()).toEqual({
             download: false,
@@ -1012,9 +1016,11 @@ test.describe("Rooms view files file actions", () => {
       const first = page.getByTestId("room-file-item").nth(0);
       await first.getByTestId("room-files-start-file-button").click();
 
-      await expect(
-        first.getByTestId("room-files-start-file-button"),
-      ).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(
+          first.getByTestId("room-files-start-file-button"),
+        ).toBeDisabled();
+      });
 
       const request = await patchRoomFileApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ is_start_file: true });
@@ -1194,7 +1200,9 @@ test.describe("Rooms view files file actions", () => {
       );
       await systemDefaultButton.click();
 
-      await expect(systemDefaultButton).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(systemDefaultButton).toBeDisabled();
+      });
 
       const request = await patchRoomFilesSystemDefaultApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ prefer_as_start: true });

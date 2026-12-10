@@ -216,12 +216,16 @@ test.describe("Admin users edit security", () => {
       await next.click();
 
       // Check loading
-      await expect(previous).toBeDisabled();
-      await expect(next).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(previous).toBeDisabled();
+        await expect(next).toBeDisabled();
+        await expect(page.getByTestId("role-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(
+          page.getByTestId("users-roles-save-button"),
+        ).toBeDisabled();
+      });
 
       await getRolesApiMock.release();
       await getRolesRequestsAfterChange.waitForRequest();
@@ -318,26 +322,32 @@ test.describe("Admin users edit security", () => {
       await page.getByTestId("users-roles-save-button").click();
 
       // Check loading
-      await expect(page.getByTestId("base-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("email-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("security-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("others-tab-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("base-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("email-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("security-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("others-tab-button")).toBeDisabled();
 
-      await expect(page.getByTestId("users-cancel-edit-button")).toBeDisabled();
-      await expect(
-        page.getByTestId("users-reset-password-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("users-delete-button")).toBeDisabled();
+        await expect(
+          page.getByTestId("users-cancel-edit-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("users-reset-password-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("users-delete-button")).toBeDisabled();
 
-      await expect(page.locator("#new_password")).toBeDisabled();
-      await expect(page.locator("#new_password_confirmation")).toBeDisabled();
-      await expect(
-        page.getByTestId("change-password-save-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
+        await expect(page.locator("#new_password")).toBeDisabled();
+        await expect(page.locator("#new_password_confirmation")).toBeDisabled();
+        await expect(
+          page.getByTestId("change-password-save-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("role-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(
+          page.getByTestId("users-roles-save-button"),
+        ).toBeDisabled();
+      });
 
       await putUserApiMock.release();
 
@@ -474,10 +484,7 @@ test.describe("Admin users edit security", () => {
       await expect(page.getByTestId("role-chip")).toHaveCount(2);
     });
 
-    test("change password and loading state", async ({
-      page,
-      userResponse,
-    }) => {
+    test("change password", async ({ page, userResponse }) => {
       await page.locator("#new_password").fill("secretPassword123#");
       await page
         .locator("#new_password_confirmation")
@@ -499,26 +506,32 @@ test.describe("Admin users edit security", () => {
       await page.getByTestId("change-password-save-button").click();
 
       // Check loading
-      await expect(page.getByTestId("base-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("email-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("security-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("others-tab-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("base-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("email-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("security-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("others-tab-button")).toBeDisabled();
 
-      await expect(page.getByTestId("users-cancel-edit-button")).toBeDisabled();
-      await expect(
-        page.getByTestId("users-reset-password-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("users-delete-button")).toBeDisabled();
+        await expect(
+          page.getByTestId("users-cancel-edit-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("users-reset-password-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("users-delete-button")).toBeDisabled();
 
-      await expect(page.locator("#new_password")).toBeDisabled();
-      await expect(page.locator("#new_password_confirmation")).toBeDisabled();
-      await expect(
-        page.getByTestId("change-password-save-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.getByTestId("users-roles-save-button")).toBeDisabled();
+        await expect(page.locator("#new_password")).toBeDisabled();
+        await expect(page.locator("#new_password_confirmation")).toBeDisabled();
+        await expect(
+          page.getByTestId("change-password-save-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("role-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(
+          page.getByTestId("users-roles-save-button"),
+        ).toBeDisabled();
+      });
 
       await putUserPasswordApiMock.release();
 

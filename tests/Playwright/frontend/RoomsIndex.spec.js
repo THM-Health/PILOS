@@ -1457,7 +1457,10 @@ test.describe("Rooms index", () => {
 
       await favoritesButton.click();
       await postRoomFavoritesApiMock.waitForRequest();
-      await expect(favoritesButton).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(favoritesButton).toBeDisabled();
+      });
 
       const roomsRequest = getRoomsApiMock.waitForNextRequest();
       await postRoomFavoritesApiMock.release();
@@ -1514,7 +1517,10 @@ test.describe("Rooms index", () => {
 
       await favoritesButton.click();
       await deleteRoomFavoritesApiMock.waitForRequest();
-      await expect(favoritesButton).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(favoritesButton).toBeDisabled();
+      });
 
       const roomsRequest = getRoomsApiMock.waitForNextRequest();
       await deleteRoomFavoritesApiMock.release();
@@ -2177,11 +2183,13 @@ test.describe("Rooms index", () => {
 
       const reloadButton = inputGroup.getByRole("button");
       await reloadButton.click();
-      // Check that button is disabled after click
-      await expect(reloadButton).toBeDisabled();
 
-      // Send correct response and check that reload button does not exist after reload
+      await test.step("checks the reload button while room types load", async () => {
+        await expect(reloadButton).toBeDisabled();
+      });
+
       await getRoomTypesApiMock.release();
+
       await expect(inputGroup.getByRole("button")).toHaveCount(0);
 
       // Check that dropdown exists and error message is not shown after correct response

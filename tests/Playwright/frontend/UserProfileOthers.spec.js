@@ -50,10 +50,12 @@ test.describe("User profile others", () => {
     await page.getByTestId("user-tab-others-save-button").click();
 
     // Check loading
-    await expect(page.locator("#bbb_skip_check_audio")).toBeDisabled();
-    await expect(
-      page.getByTestId("user-tab-others-save-button"),
-    ).toBeDisabled();
+    await test.step("checks disabled controls while loading", async () => {
+      await expect(page.locator("#bbb_skip_check_audio")).toBeDisabled();
+      await expect(
+        page.getByTestId("user-tab-others-save-button"),
+      ).toBeDisabled();
+    });
 
     await postUserApiMock.release();
 

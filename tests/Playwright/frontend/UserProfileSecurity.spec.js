@@ -127,23 +127,27 @@ test.describe("User profile security", () => {
         await page.getByTestId("change-password-save-button").click();
         await putUserPasswordApiMock.waitForRequest();
 
-        for (const tabButton of [
-          "base-tab-button",
-          "email-tab-button",
-          "security-tab-button",
-          "others-tab-button",
-        ]) {
-          await expect(page.getByTestId(tabButton)).toBeDisabled();
-        }
-        await expect(page.locator("#current_password")).toBeDisabled();
-        await expect(page.locator("#new_password")).toBeDisabled();
-        await expect(page.locator("#new_password_confirmation")).toBeDisabled();
-        await expect(
-          page.getByTestId("change-password-save-button"),
-        ).toBeDisabled();
-        await expect(
-          page.getByTestId("logout-all-sessions-button"),
-        ).toBeDisabled();
+        await test.step("checks disabled controls while loading", async () => {
+          for (const tabButton of [
+            "base-tab-button",
+            "email-tab-button",
+            "security-tab-button",
+            "others-tab-button",
+          ]) {
+            await expect(page.getByTestId(tabButton)).toBeDisabled();
+          }
+          await expect(page.locator("#current_password")).toBeDisabled();
+          await expect(page.locator("#new_password")).toBeDisabled();
+          await expect(
+            page.locator("#new_password_confirmation"),
+          ).toBeDisabled();
+          await expect(
+            page.getByTestId("change-password-save-button"),
+          ).toBeDisabled();
+          await expect(
+            page.getByTestId("logout-all-sessions-button"),
+          ).toBeDisabled();
+        });
 
         await putUserPasswordApiMock.release();
         await expectToastAndClose(page, "auth.flash.password_changed");
@@ -309,23 +313,27 @@ test.describe("User profile security", () => {
         await page.getByTestId("logout-all-sessions-button").click();
         await deleteSessionsApiMock.waitForRequest();
 
-        for (const tabButton of [
-          "base-tab-button",
-          "email-tab-button",
-          "security-tab-button",
-          "others-tab-button",
-        ]) {
-          await expect(page.getByTestId(tabButton)).toBeDisabled();
-        }
-        await expect(page.locator("#current_password")).toBeDisabled();
-        await expect(page.locator("#new_password")).toBeDisabled();
-        await expect(page.locator("#new_password_confirmation")).toBeDisabled();
-        await expect(
-          page.getByTestId("change-password-save-button"),
-        ).toBeDisabled();
-        await expect(
-          page.getByTestId("logout-all-sessions-button"),
-        ).toBeDisabled();
+        await test.step("checks disabled controls while loading", async () => {
+          for (const tabButton of [
+            "base-tab-button",
+            "email-tab-button",
+            "security-tab-button",
+            "others-tab-button",
+          ]) {
+            await expect(page.getByTestId(tabButton)).toBeDisabled();
+          }
+          await expect(page.locator("#current_password")).toBeDisabled();
+          await expect(page.locator("#new_password")).toBeDisabled();
+          await expect(
+            page.locator("#new_password_confirmation"),
+          ).toBeDisabled();
+          await expect(
+            page.getByTestId("change-password-save-button"),
+          ).toBeDisabled();
+          await expect(
+            page.getByTestId("logout-all-sessions-button"),
+          ).toBeDisabled();
+        });
 
         await deleteSessionsApiMock.release();
         await expectToastAndClose(page, "auth.flash.logout_all_others");

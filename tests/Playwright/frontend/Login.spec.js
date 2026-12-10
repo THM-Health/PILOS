@@ -127,12 +127,14 @@ for (const form of [
       const cookieRequest = getCsrfCookieApiMock.waitForNextRequest();
       await page.getByTestId("login-button").click();
 
-      await expect(page.locator(form.userInput)).toBeDisabled();
-      await expect(page.locator(form.passwordInput)).toBeDisabled();
-      await expect(page.getByTestId("login-button")).toBeDisabled();
-      await expect(page.getByTestId("login-button")).toHaveClass(
-        /p-button-loading/,
-      );
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.locator(form.userInput)).toBeDisabled();
+        await expect(page.locator(form.passwordInput)).toBeDisabled();
+        await expect(page.getByTestId("login-button")).toBeDisabled();
+        await expect(page.getByTestId("login-button")).toHaveClass(
+          /p-button-loading/,
+        );
+      });
 
       await cookieRequest;
       const request = await postLoginApiMock.waitForRequest();

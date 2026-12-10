@@ -67,8 +67,10 @@ test.describe("User profile email", () => {
       await expect(saveButton).toHaveText("auth.change_email");
       await saveButton.click();
 
-      await expect(page.locator("#current_password")).toBeDisabled();
-      await expect(page.locator("#email")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.locator("#current_password")).toBeDisabled();
+        await expect(page.locator("#email")).toBeDisabled();
+      });
 
       await putUserEmailApiMock.release();
       await expect(page.locator("#email")).toBeEnabled();

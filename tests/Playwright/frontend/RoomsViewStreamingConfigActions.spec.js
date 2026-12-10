@@ -271,14 +271,16 @@ test.describe("Rooms view streaming config actions", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-      await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
-      await expect(dialog.locator("#streaming-url")).toBeDisabled();
-      await expect(field.getByTestId("file-input-input")).toBeDisabled();
-      await expect(
-        field.getByTestId("settings-file-cancel-button"),
-      ).toBeDisabled();
-      await expect(saveButton).toBeDisabled();
+      await test.step("checks controls while settings are saving", async () => {
+        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
+        await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
+        await expect(dialog.locator("#streaming-url")).toBeDisabled();
+        await expect(field.getByTestId("file-input-input")).toBeDisabled();
+        await expect(
+          field.getByTestId("settings-file-cancel-button"),
+        ).toBeDisabled();
+        await expect(saveButton).toBeDisabled();
+      });
 
       await postRoomStreamingConfigApiMock.release();
       await postRoomStreamingConfigApiMock.waitForRequest();
@@ -367,13 +369,17 @@ test.describe("Rooms view streaming config actions", () => {
         await expect(saveButton).toContainText("app.save");
         await saveButton.click();
 
-        await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
-        await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
-        await expect(dialog.locator("#streaming-url")).toBeDisabled();
-        await expect(
-          field.getByTestId("settings-file-undo-delete-button"),
-        ).toBeDisabled();
-        await expect(saveButton).toBeDisabled();
+        await test.step("checks controls while settings are saving", async () => {
+          await expect(
+            dialog.getByTestId("dialog-cancel-button"),
+          ).toBeDisabled();
+          await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
+          await expect(dialog.locator("#streaming-url")).toBeDisabled();
+          await expect(
+            field.getByTestId("settings-file-undo-delete-button"),
+          ).toBeDisabled();
+          await expect(saveButton).toBeDisabled();
+        });
 
         await postRoomStreamingConfigApiMock.release();
         await postRoomStreamingConfigApiMock.waitForRequest();

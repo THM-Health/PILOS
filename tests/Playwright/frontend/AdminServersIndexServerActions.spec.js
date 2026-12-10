@@ -58,52 +58,51 @@ test.describe("Admin servers index server actions", () => {
       serversResponse,
       getServersApiMock,
     }) => {
-      await test.step("confirm deletes the server and reloads the list", async () => {
-        const dialog = page.getByTestId("servers-delete-dialog");
-        await page
-          .getByTestId("server-item")
-          .nth(3)
-          .getByTestId("servers-delete-button")
-          .click();
-        await expect(dialog).toBeVisible();
+      const dialog = page.getByTestId("servers-delete-dialog");
+      await page
+        .getByTestId("server-item")
+        .nth(3)
+        .getByTestId("servers-delete-button")
+        .click();
+      await expect(dialog).toBeVisible();
 
-        const deleteServerApiMock = await mockApiRequest(
-          page,
-          "DELETE",
-          "servers/4",
-          {
-            status: 204,
-            hold: true,
-          },
-        );
-        serversResponse.data = serversResponse.data.filter(
-          (server) => server.id !== 4,
-        );
-        serversResponse.meta.to = 4;
-        serversResponse.meta.total = 4;
-        serversResponse.meta.total_no_filter = 4;
+      const deleteServerApiMock = await mockApiRequest(
+        page,
+        "DELETE",
+        "servers/4",
+        {
+          status: 204,
+          hold: true,
+        },
+      );
+      serversResponse.data = serversResponse.data.filter(
+        (server) => server.id !== 4,
+      );
+      serversResponse.meta.to = 4;
+      serversResponse.meta.total = 4;
+      serversResponse.meta.total_no_filter = 4;
 
-        await expect(page.getByTestId("dialog-continue-button")).toHaveText(
-          "app.yes",
-        );
-        await page.getByTestId("dialog-continue-button").click();
+      await expect(page.getByTestId("dialog-continue-button")).toHaveText(
+        "app.yes",
+      );
+      await page.getByTestId("dialog-continue-button").click();
 
-        // Check loading
+      await test.step("checks disabled controls while loading", async () => {
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
         );
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
-
-        const reload = getServersApiMock.waitForNextRequest();
-        await deleteServerApiMock.waitForRequest();
-        await deleteServerApiMock.release();
-        await reload;
-
-        // Check that server was deleted and the dialog is closed
-        await expect(page.getByTestId("server-item")).toHaveCount(4);
-        await expect(dialog).toHaveCount(0);
       });
+
+      const reload = getServersApiMock.waitForNextRequest();
+      await deleteServerApiMock.waitForRequest();
+      await deleteServerApiMock.release();
+      await reload;
+
+      // Check that server was deleted and the dialog is closed
+      await expect(page.getByTestId("server-item")).toHaveCount(4);
+      await expect(dialog).toHaveCount(0);
 
       await test.step("dialog of another server shows its name after a delete", async () => {
         const dialog = page.getByTestId("servers-delete-dialog");
@@ -268,27 +267,33 @@ test.describe("Admin servers index server actions", () => {
       const request = getServersApiMock.waitForNextRequest();
       await page.getByTestId("servers-reload-usage-button").click();
 
-      // Check loading state during reload
-      const search = page.getByTestId("server-search").first();
-      await expect(search.locator("input")).toBeVisible();
-      await expect(search.locator("input")).toBeDisabled();
-      await expect(search.locator("button")).toBeVisible();
-      await expect(search.locator("button")).toBeDisabled();
-      await expect(
-        page.getByTestId("servers-reload-usage-button"),
-      ).toBeDisabled();
-      await expect(
-        page.getByTestId("servers-reload-no-usage-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("servers-add-button")).toBeVisible();
-      await expect(page.getByTestId("servers-add-button")).toBeEnabled();
+      await test.step("checks controls while usage is reloading", async () => {
+        const search = page.getByTestId("server-search").first();
+        await expect(search.locator("input")).toBeVisible();
+        await expect(search.locator("button")).toBeVisible();
+        await expect(page.getByTestId("servers-add-button")).toBeVisible();
+        const item = page.getByTestId("server-item").nth(2);
+        for (const button of ["view", "edit", "delete"]) {
+          const locator = item.getByTestId(`servers-${button}-button`);
+          await expect(locator).toBeVisible();
+        }
 
-      const item = page.getByTestId("server-item").nth(2);
-      for (const button of ["view", "edit", "delete"]) {
-        const locator = item.getByTestId(`servers-${button}-button`);
-        await expect(locator).toBeVisible();
-        await expect(locator).toBeDisabled();
-      }
+        await expect(search.locator("input")).toBeDisabled();
+
+        await expect(search.locator("button")).toBeDisabled();
+        await expect(
+          page.getByTestId("servers-reload-usage-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("servers-reload-no-usage-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("servers-add-button")).toBeEnabled();
+
+        for (const button of ["view", "edit", "delete"]) {
+          const locator = item.getByTestId(`servers-${button}-button`);
+          await expect(locator).toBeDisabled();
+        }
+      });
 
       await getServersApiMock.release();
 

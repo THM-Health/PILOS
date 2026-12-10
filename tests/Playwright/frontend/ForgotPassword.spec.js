@@ -81,8 +81,10 @@ test.describe("Forgot password", () => {
       await page.locator("#email").fill("JohnDoe@domain.tld");
       await page.getByTestId("send-reset-link-button").click();
 
-      await expect(page.locator("#email")).toBeDisabled();
-      await expect(page.getByTestId("send-reset-link-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.locator("#email")).toBeDisabled();
+        await expect(page.getByTestId("send-reset-link-button")).toBeDisabled();
+      });
 
       const forgotPasswordRequest =
         await postPasswordEmailApiMock.waitForRequest();

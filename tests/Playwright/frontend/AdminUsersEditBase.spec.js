@@ -335,31 +335,37 @@ test.describe("Admin users edit base", () => {
       await saveButton.click();
       await postUserApiMock.waitForRequest();
 
-      for (const tab of ["base", "email", "security", "others"]) {
-        await expect(page.getByTestId(`${tab}-tab-button`)).toBeDisabled();
-      }
+      await test.step("checks disabled controls while loading", async () => {
+        for (const tab of ["base", "email", "security", "others"]) {
+          await expect(page.getByTestId(`${tab}-tab-button`)).toBeDisabled();
+        }
 
-      await expect(page.getByTestId("users-cancel-edit-button")).toBeDisabled();
-      await expect(
-        page.getByTestId("users-reset-password-button"),
-      ).toBeDisabled();
-      await expect(page.getByTestId("users-delete-button")).toBeDisabled();
+        await expect(
+          page.getByTestId("users-cancel-edit-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("users-reset-password-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("users-delete-button")).toBeDisabled();
 
-      await expect(page.locator("#firstname")).toBeDisabled();
-      await expect(page.locator("#lastname")).toBeDisabled();
-      await expect(page.locator("#authenticator")).toBeDisabled();
+        await expect(page.locator("#firstname")).toBeDisabled();
+        await expect(page.locator("#lastname")).toBeDisabled();
+        await expect(page.locator("#authenticator")).toBeDisabled();
 
-      await expect(page.getByTestId("upload-file-button")).toBeDisabled();
-      await expect(page.getByTestId("reset-file-upload-button")).toBeDisabled();
+        await expect(page.getByTestId("upload-file-button")).toBeDisabled();
+        await expect(
+          page.getByTestId("reset-file-upload-button"),
+        ).toBeDisabled();
 
-      await expect(
-        page.getByTestId("locale-dropdown").locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-      await expect(
-        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
+        await expect(
+          page.getByTestId("locale-dropdown").locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+        await expect(
+          page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
 
-      await expect(saveButton).toBeDisabled();
+        await expect(saveButton).toBeDisabled();
+      });
 
       await postUserApiMock.release();
       await expect(page).toHaveURL(/\/admin\/users\/2#tab=base/);

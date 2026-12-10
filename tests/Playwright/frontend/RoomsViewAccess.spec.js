@@ -277,8 +277,12 @@ test.describe("Rooms View access", () => {
       });
 
       await page.getByTestId("reload-room-button").click();
-      await expect(page.getByTestId("reload-room-button")).toBeDisabled();
-      await getRoomRequestsAfterChange.waitForRequest();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("reload-room-button")).toBeDisabled();
+        await getRoomRequestsAfterChange.waitForRequest();
+      });
+
       await getRoomApiMock.release();
 
       await expect(page).toHaveTitle("Meeting Two - PILOS Test");

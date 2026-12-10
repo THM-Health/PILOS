@@ -42,44 +42,43 @@ test.describe("Admin servers view server actions", () => {
         );
       });
 
-      await test.step("delete the server and redirect to the index", async () => {
-        const deleteServerApiMock = await mockApiRequest(
-          page,
-          "DELETE",
-          "servers/1",
-          {
-            status: 204,
-            hold: true,
-          },
-        );
+      const deleteServerApiMock = await mockApiRequest(
+        page,
+        "DELETE",
+        "servers/1",
+        {
+          status: 204,
+          hold: true,
+        },
+      );
 
-        serversResponse.data = serversResponse.data.slice(1, 4);
-        serversResponse.meta.to = 3;
-        serversResponse.meta.total = 3;
-        serversResponse.meta.total_no_filter = 3;
+      serversResponse.data = serversResponse.data.slice(1, 4);
+      serversResponse.meta.to = 3;
+      serversResponse.meta.total = 3;
+      serversResponse.meta.total_no_filter = 3;
 
-        const dialog = page.getByTestId("servers-delete-dialog");
-        await expect(dialog).toBeVisible();
-        await expect(page.getByTestId("dialog-continue-button")).toHaveText(
-          "app.yes",
-        );
-        await page.getByTestId("dialog-continue-button").click();
+      const dialog = page.getByTestId("servers-delete-dialog");
+      await expect(dialog).toBeVisible();
+      await expect(page.getByTestId("dialog-continue-button")).toHaveText(
+        "app.yes",
+      );
+      await page.getByTestId("dialog-continue-button").click();
 
-        // Check loading
+      await test.step("checks disabled controls while loading", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
         );
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
-
-        await deleteServerApiMock.release();
-        await deleteServerApiMock.waitForRequest();
-
-        // Check that redirect worked and the server was deleted
-        await expect(page).toHaveURL(/\/admin\/servers$/);
-        await expect(page.getByTestId("server-item")).toHaveCount(3);
-        await expect(dialog).toHaveCount(0);
       });
+
+      await deleteServerApiMock.release();
+      await deleteServerApiMock.waitForRequest();
+
+      // Check that redirect worked and the server was deleted
+      await expect(page).toHaveURL(/\/admin\/servers$/);
+      await expect(page.getByTestId("server-item")).toHaveCount(3);
+      await expect(dialog).toHaveCount(0);
     });
 
     test("server error (500) keeps the dialog open", async ({ page }) => {
@@ -164,9 +163,12 @@ test.describe("Admin servers view server actions", () => {
       await button.click();
 
       // Check loading
-      await expect(button).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(button).toBeDisabled();
+      });
 
       await postServersCheckApiMock.release();
+
       const request = await postServersCheckApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({
         base_url: "https://localhost/bigbluebutton",
@@ -322,9 +324,12 @@ test.describe("Admin servers view server actions", () => {
       await button.click();
 
       // Check loading
-      await expect(button).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(button).toBeDisabled();
+      });
 
       await postServerPanicApiMock.release();
+
       await postServerPanicApiMock.waitForRequest();
 
       await expectToastAndClose(page, [

@@ -1475,9 +1475,8 @@ test.describe("Admin roles edit", () => {
         await expect(page.getByTestId("roles-save-button")).toBeDisabled();
       });
 
+      await putRoleApiMock.release();
       await test.step("shows the saved role", async () => {
-        await putRoleApiMock.release();
-
         await expect(page).toHaveURL(/\/admin\/roles\/2$/);
         await expectAdminBreadcrumbs(
           page,
@@ -1530,8 +1529,8 @@ test.describe("Admin roles edit", () => {
         await expect(page.locator("#room-limit")).toBeDisabled();
       });
 
+      await putRoleApiMock.release();
       await test.step("shows the saved room limit", async () => {
-        await putRoleApiMock.release();
         await expect(page).toHaveURL(/\/admin\/roles\/2$/);
         await expectAdminBreadcrumbs(
           page,

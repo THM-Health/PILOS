@@ -110,9 +110,13 @@ test.describe("Password reset", () => {
         const currentUserRequest = getCurrentUserApiMock.waitForNextRequest();
         await page.getByTestId("reset-password-button").click();
 
-        await expect(page.locator("#new_password")).toBeDisabled();
-        await expect(page.locator("#password_confirmation")).toBeDisabled();
-        await expect(page.getByTestId("reset-password-button")).toBeDisabled();
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(page.locator("#new_password")).toBeDisabled();
+          await expect(page.locator("#password_confirmation")).toBeDisabled();
+          await expect(
+            page.getByTestId("reset-password-button"),
+          ).toBeDisabled();
+        });
 
         const request = await postPasswordResetApiMock.waitForRequest();
         expect(request.postDataJSON()).toEqual({

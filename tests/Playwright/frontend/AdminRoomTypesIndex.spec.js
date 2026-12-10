@@ -409,62 +409,54 @@ test.describe("Admin room types index", () => {
       page,
       getRoomTypesApiMock,
     }) => {
-      await test.step("disables controls during reload", async () => {
-        getRoomTypesApiMock.respondWith({
-          json: getRoomTypesApiMock.json,
-          hold: true,
-        });
-
-        await page
-          .getByTestId("room-types-delete-dialog")
-          .getByTestId("dialog-continue-button")
-          .click();
-
-        await deleteRoomTypeApiMock.waitForRequest();
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        const search = page.getByTestId("room-type-search");
-        await expect(search.locator("input")).toBeVisible();
-        await expect(search.locator("button")).toBeVisible();
-        await expect(search.locator("input")).toBeDisabled();
-        await expect(search.locator("button")).toBeDisabled();
-        await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
-
-        const item = page.getByTestId("room-type-item").nth(0);
-        await expect(
-          item.locator('button[data-test="room-types-view-button"]'),
-        ).toBeDisabled();
-        await expect(
-          item.locator('button[data-test="room-types-edit-button"]'),
-        ).toBeDisabled();
-        await expect(
-          item.getByTestId("room-types-delete-button"),
-        ).toBeDisabled();
-
-        await getRoomTypesApiMock.release();
-
-        await expect(page.getByTestId("overlay")).toBeHidden();
+      getRoomTypesApiMock.respondWith({
+        json: getRoomTypesApiMock.json,
+        hold: true,
       });
 
-      await test.step("enables controls after reload", async () => {
-        await expect(page.getByTestId("overlay")).toBeHidden();
-        const search = page.getByTestId("room-type-search");
-        await expect(search.locator("input")).toBeVisible();
-        await expect(search.locator("button")).toBeVisible();
-        await expect(search.locator("input")).toBeEnabled();
-        await expect(search.locator("button")).toBeEnabled();
-        await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
+      await page
+        .getByTestId("room-types-delete-dialog")
+        .getByTestId("dialog-continue-button")
+        .click();
 
-        const item = page.getByTestId("room-type-item").nth(0);
-        await expect(
-          item.locator('a[data-test="room-types-view-button"]'),
-        ).toHaveAttribute("href", "/admin/room_types/3");
-        await expect(
-          item.locator('a[data-test="room-types-edit-button"]'),
-        ).toHaveAttribute("href", "/admin/room_types/3/edit");
-        await expect(
-          item.getByTestId("room-types-delete-button"),
-        ).toBeEnabled();
-      });
+      await deleteRoomTypeApiMock.waitForRequest();
+      const search = page.getByTestId("room-type-search");
+
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      await expect(search.locator("input")).toBeVisible();
+      await expect(search.locator("button")).toBeVisible();
+      await expect(search.locator("input")).toBeDisabled();
+      await expect(search.locator("button")).toBeDisabled();
+      await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
+
+      const item = page.getByTestId("room-type-item").nth(0);
+      await expect(
+        item.locator('button[data-test="room-types-view-button"]'),
+      ).toBeDisabled();
+      await expect(
+        item.locator('button[data-test="room-types-edit-button"]'),
+      ).toBeDisabled();
+      await expect(item.getByTestId("room-types-delete-button")).toBeDisabled();
+
+      await getRoomTypesApiMock.release();
+
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(search.locator("input")).toBeVisible();
+      await expect(search.locator("button")).toBeVisible();
+      await expect(search.locator("input")).toBeEnabled();
+      await expect(search.locator("button")).toBeEnabled();
+      await expect(page.getByTestId("room-types-add-button")).toBeEnabled();
+
+      const loadedItem = page.getByTestId("room-type-item").nth(0);
+      await expect(
+        loadedItem.locator('a[data-test="room-types-view-button"]'),
+      ).toHaveAttribute("href", "/admin/room_types/3");
+      await expect(
+        loadedItem.locator('a[data-test="room-types-edit-button"]'),
+      ).toHaveAttribute("href", "/admin/room_types/3/edit");
+      await expect(
+        loadedItem.getByTestId("room-types-delete-button"),
+      ).toBeEnabled();
     });
   });
 });

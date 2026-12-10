@@ -84,8 +84,8 @@ test.describe("Admin roles index role actions", () => {
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
       });
 
+      await deleteRoleApiMock.release();
       await test.step("refreshes the list after deletion", async () => {
-        await deleteRoleApiMock.release();
         await rolesRequest;
 
         await expect(page.getByTestId("role-item")).toHaveCount(2);

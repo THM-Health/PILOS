@@ -114,24 +114,27 @@ test.describe("Admin users edit email", () => {
       );
       await page.getByTestId("user-tab-email-save-button").click();
 
-      await expect(page.getByTestId("base-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("email-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("security-tab-button")).toBeDisabled();
-      await expect(page.getByTestId("others-tab-button")).toBeDisabled();
-
       await expect(page.getByTestId("users-cancel-edit-button")).toBeVisible();
-      await expect(page.getByTestId("users-cancel-edit-button")).toBeDisabled();
       await expect(
         page.getByTestId("users-reset-password-button"),
       ).toBeVisible();
-      await expect(
-        page.getByTestId("users-reset-password-button"),
-      ).toBeDisabled();
       await expect(page.getByTestId("users-delete-button")).toBeVisible();
-      await expect(page.getByTestId("users-delete-button")).toBeDisabled();
-
       await expect(page.locator("#current_password")).toHaveCount(0);
-      await expect(page.locator("#email")).toBeDisabled();
+
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("base-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("email-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("security-tab-button")).toBeDisabled();
+        await expect(page.getByTestId("others-tab-button")).toBeDisabled();
+        await expect(
+          page.getByTestId("users-cancel-edit-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("users-reset-password-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("users-delete-button")).toBeDisabled();
+        await expect(page.locator("#email")).toBeDisabled();
+      });
 
       await putUserEmailApiMock.release();
 

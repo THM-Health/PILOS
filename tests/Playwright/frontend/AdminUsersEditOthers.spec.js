@@ -71,26 +71,29 @@ test.describe("Admin users edit others", () => {
 
       await page.getByTestId("user-tab-others-save-button").click();
       await postUserApiMock.waitForRequest();
-
-      for (const tab of ["base", "email", "security", "others"]) {
-        await expect(page.getByTestId(`${tab}-tab-button`)).toBeDisabled();
-      }
-
       await expect(page.getByTestId("users-cancel-edit-button")).toBeVisible();
-      await expect(page.getByTestId("users-cancel-edit-button")).toBeDisabled();
       await expect(
         page.getByTestId("users-reset-password-button"),
       ).toBeVisible();
-      await expect(
-        page.getByTestId("users-reset-password-button"),
-      ).toBeDisabled();
       await expect(page.getByTestId("users-delete-button")).toBeVisible();
-      await expect(page.getByTestId("users-delete-button")).toBeDisabled();
 
-      await expect(page.locator("#bbb_skip_check_audio")).toBeDisabled();
-      await expect(
-        page.getByTestId("user-tab-others-save-button"),
-      ).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        for (const tab of ["base", "email", "security", "others"]) {
+          await expect(page.getByTestId(`${tab}-tab-button`)).toBeDisabled();
+        }
+        await expect(
+          page.getByTestId("users-cancel-edit-button"),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("users-reset-password-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("users-delete-button")).toBeDisabled();
+
+        await expect(page.locator("#bbb_skip_check_audio")).toBeDisabled();
+        await expect(
+          page.getByTestId("user-tab-others-save-button"),
+        ).toBeDisabled();
+      });
 
       const userRequest = getUserApiMock.waitForNextRequest();
       await postUserApiMock.release();

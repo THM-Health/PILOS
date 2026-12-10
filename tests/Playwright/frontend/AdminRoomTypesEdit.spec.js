@@ -750,16 +750,14 @@ test.describe("Admin room types edit", () => {
           ).toBeDisabled();
         });
 
-        await test.step("shows the room type view after saving", async () => {
-          await putRoomTypeApiMock.release();
-          await expect(page).toHaveURL(/\/admin\/room_types\/3$/);
-          await expectAdminBreadcrumbs(
-            page,
-            "admin.breadcrumbs.room_types.index",
-            'admin.breadcrumbs.room_types.view_{"name":"Exam 01"}',
-          );
-          await expect(page.getByTestId("overlay")).toBeHidden();
-        });
+        await putRoomTypeApiMock.release();
+        await expect(page).toHaveURL(/\/admin\/room_types\/3$/);
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.room_types.index",
+          'admin.breadcrumbs.room_types.view_{"name":"Exam 01"}',
+        );
+        await expect(page.getByTestId("overlay")).toBeHidden();
       });
     });
 
@@ -843,12 +841,16 @@ test.describe("Admin room types edit", () => {
       await content.getByTestId("next-page-button").click();
 
       // Check loading
-      await expect(content.getByTestId("previous-page-button")).toBeDisabled();
-      await expect(content.getByTestId("next-page-button")).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(
+          content.getByTestId("previous-page-button"),
+        ).toBeDisabled();
+        await expect(content.getByTestId("next-page-button")).toBeDisabled();
+        await expect(page.getByTestId("role-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
+      });
 
       await getRolesApiMock.release();
 
@@ -904,16 +906,20 @@ test.describe("Admin room types edit", () => {
       await page.getByTestId("room-types-save-button").click();
 
       // Check loading
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.locator("#restrict")).toBeDisabled();
-      await expect(page.getByTestId("role-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(
-        page.locator('button[data-test="room-types-cancel-edit-button"]'),
-      ).toBeDisabled();
-      await expect(page.getByTestId("room-types-delete-button")).toBeDisabled();
-      await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.locator("#restrict")).toBeDisabled();
+        await expect(page.getByTestId("role-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(
+          page.locator('button[data-test="room-types-cancel-edit-button"]'),
+        ).toBeDisabled();
+        await expect(
+          page.getByTestId("room-types-delete-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
+      });
 
       await putRoomTypeApiMock.release();
 
@@ -1315,6 +1321,7 @@ test.describe("Admin room types edit", () => {
     getRolesApiMock.respondWith({ json: rolesResponse, hold: true });
     await page.goto("/admin/room_types/3/edit");
 
+    await expect(page.getByTestId("overlay")).toBeVisible();
     await expect(page.getByTestId("role-dropdown")).toHaveClass(
       /multiselect--disabled/,
     );
@@ -1495,6 +1502,7 @@ test.describe("Admin room types edit", () => {
     });
     await page.goto("/admin/room_types/3/edit");
 
+    await expect(page.getByTestId("overlay")).toBeVisible();
     await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
       /multiselect--disabled/,
     );

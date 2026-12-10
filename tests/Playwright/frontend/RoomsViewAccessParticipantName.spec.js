@@ -437,7 +437,10 @@ test.describe("Rooms View access participant name", () => {
         await expect(page.getByTestId("room-access-overlay")).toBeVisible();
         const name = page.locator("#participant-name");
         await expect(name).toHaveValue("");
-        await expect(name).toBeDisabled();
+
+        await test.step("checks disabled controls while loading", async () => {
+          await expect(name).toBeDisabled();
+        });
 
         await postParticipantNameCheckApiMock.release();
 

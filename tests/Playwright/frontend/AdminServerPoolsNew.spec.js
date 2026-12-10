@@ -192,13 +192,17 @@ test.describe("Admin server pools new", () => {
         servers: [2],
       });
 
-      await expect(page.getByTestId("overlay")).toBeVisible();
-      await expect(page.locator("#name")).toBeDisabled();
-      await expect(page.locator("#description")).toBeDisabled();
-      await expect(page.getByTestId("server-dropdown")).toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
+      await test.step("checks disabled controls while loading", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(page.locator("#name")).toBeDisabled();
+        await expect(page.locator("#description")).toBeDisabled();
+        await expect(page.getByTestId("server-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expect(
+          page.getByTestId("server-pools-save-button"),
+        ).toBeDisabled();
+      });
 
       await postServerPoolsApiMock.release();
 

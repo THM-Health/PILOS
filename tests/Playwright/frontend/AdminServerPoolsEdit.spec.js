@@ -344,17 +344,23 @@ test.describe("Admin server pools edit", () => {
       servers: [1, 3, 4],
     });
 
-    await expect(page.getByTestId("overlay")).toBeVisible();
-    await expect(page.locator("#name")).toBeDisabled();
-    await expect(page.locator("#description")).toBeDisabled();
-    await expect(page.getByTestId("server-dropdown")).toHaveClass(
-      /multiselect--disabled/,
-    );
     const cancelButton = page.getByTestId("server-pools-cancel-edit-button");
     await expect(cancelButton).toHaveJSProperty("tagName", "BUTTON");
-    await expect(cancelButton).toBeDisabled();
-    await expect(page.getByTestId("server-pools-delete-button")).toBeDisabled();
-    await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
+
+    await test.step("checks disabled controls while loading", async () => {
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      await expect(page.locator("#name")).toBeDisabled();
+      await expect(page.locator("#description")).toBeDisabled();
+      await expect(page.getByTestId("server-dropdown")).toHaveClass(
+        /multiselect--disabled/,
+      );
+
+      await expect(cancelButton).toBeDisabled();
+      await expect(
+        page.getByTestId("server-pools-delete-button"),
+      ).toBeDisabled();
+      await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
+    });
 
     await putServerPoolApiMock.release();
 
@@ -724,6 +730,7 @@ test.describe("Admin server pools edit", () => {
 
     await page.goto("/admin/server_pools/1/edit");
 
+    await expect(page.getByTestId("overlay")).toBeVisible();
     await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
     await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
 
