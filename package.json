@@ -55,7 +55,7 @@
     "@tiptap/vue-3": "^3.35.0",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vueuse/components": "^15.0.0",
-    "@vueuse/core": "^15.0.0",
+    "@vueuse/core": "^15.1.0",
     "axe-core": "^4.14.0",
     "axios": "^1.21.1",
     "chart.js": "^4.6.1",
