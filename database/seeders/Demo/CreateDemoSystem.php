@@ -27,7 +27,7 @@ class CreateDemoSystem extends Command
      *
      * @var string
      */
-    protected $signature = 'demo:create {--force} {--disable-bbb-session-check}';
+    protected $signature = 'demo:create {--force} {--disable-bbb-session-check} {--size=small : small (demo users and rooms only) or large (additionally the users, rooms, meetings and statistics of a mid-sized university)}';
 
     /**
      * The console command description.
@@ -41,6 +41,12 @@ class CreateDemoSystem extends Command
      */
     public function handle()
     {
+        if (! in_array($this->option('size'), ['small', 'large'], true)) {
+            $this->error('The size must be small or large.');
+
+            return self::FAILURE;
+        }
+
         // Ask if the user is sure as this will overwrite the database if the --force option is not set
         if (! $this->option('force') && ! $this->confirm('This will overwrite the database. Are you sure you want to continue?')) {
             return;
@@ -87,7 +93,7 @@ class CreateDemoSystem extends Command
         // Create roles
         $superuser = Role::where('superuser', true)->first();
         $teacher = Role::create(['name' => 'teacher', 'room_limit' => 10]);
-        $student = Role::create(['name' => 'student', 'room_limit' => 0]);
+        $student = Role::create(['name' => 'student', 'room_limit' => 1]);
 
         // Attach roles to users
         $john->roles()->attach($superuser);
@@ -239,6 +245,10 @@ class CreateDemoSystem extends Command
         $meetingRoom->voice_participant_count = 2;
         $meetingRoom->video_count = 2;
         $meetingRoom->save();
+
+        if ($this->option('size') === 'large') {
+            (new RealisticDemoData($server, $teacher, $student))->run();
+        }
 
         $this->table(['Name', 'Role', 'Email', 'Password'], [
             ['John Doe', 'admin', 'john.doe@example.org', 'johndoe'],
