@@ -8,8 +8,8 @@ import { test as base } from "../test.js";
  */
 
 /**
- * - `readClipboard()`: reads the clipboard of the page (needs the permissions `clipboard-read` and `clipboard-write`)
- *   and returns `{ types, text, html, readText }`.
+ * - `readClipboard()`: returns `{ types, text, html, readText }` from the page's clipboard.
+ *   The fixture grants clipboard permissions only in Chromium.
  * - `stubNotification({ permission, requestPermissionResult })`: call before `page.goto()`. Fakes only
  *   `Notification` and returns a getter for what the app did with it.
  * - `stubBrowserApis({ throwOnConstruct })`: call before `page.goto()`. Fakes `Notification` (granted, throws on
@@ -19,7 +19,13 @@ import { test as base } from "../test.js";
  * @type {typeof base extends import("@playwright/test").TestType<infer Args extends {}, infer WorkerArgs extends {}> ? import("@playwright/test").TestType<Args & BrowserApisFixtures, WorkerArgs> : never}
  */
 export const test = base.extend({
-  readClipboard: async ({ page }, use) => {
+  readClipboard: async ({ page, context, browserName, baseURL }, use) => {
+    if (browserName === "chromium") {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], {
+        origin: baseURL,
+      });
+    }
+
     await use(() =>
       page.evaluate(async () => {
         const [item] = await navigator.clipboard.read();

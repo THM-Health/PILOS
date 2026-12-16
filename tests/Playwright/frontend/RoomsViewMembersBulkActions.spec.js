@@ -5,6 +5,7 @@ import { test as roomControllerTest } from "../support/fixtures/roomController.j
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
 import { test as roomMemberControllerTest } from "../support/fixtures/roomMemberController.js";
 import { test as roomPersonalizedLinkControllerTest } from "../support/fixtures/roomPersonalizedLinkController.js";
+import { test as browserApisTest } from "../support/fixtures/browserApis.js";
 import { expect } from "../support/test.js";
 import { expectToastAndClose } from "../support/assertions.js";
 import {
@@ -23,6 +24,7 @@ const test = mergeTests(
   roomMemberControllerTest,
   roomPersonalizedLinkControllerTest,
   roomTypeControllerTest,
+  browserApisTest,
 );
 test.use({ roomFilesFixtureName: "roomFilesNoDetails.json" });
 
@@ -942,8 +944,6 @@ test.describe("Rooms view members bulk actions", () => {
       });
 
       test.describe("importing only valid users", () => {
-        test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
         async function importValidUsers(page) {
           const postRoomMemberBulkValidationApiMock = await submitBulkImport(
             page,
@@ -1034,6 +1034,7 @@ test.describe("Rooms view members bulk actions", () => {
 
         test("copies the invalid users and closes the dialog", async ({
           page,
+          readClipboard,
           roomMembersResponse,
         }) => {
           roomMembersResponse.data.push(
@@ -1056,9 +1057,9 @@ test.describe("Rooms view members bulk actions", () => {
           );
           await copyButton.click();
 
-          expect(
-            await page.evaluate(() => navigator.clipboard.readText()),
-          ).toBe("notanemail\ninvalidemail@domain.tld");
+          expect((await readClipboard()).readText).toBe(
+            "notanemail\ninvalidemail@domain.tld",
+          );
 
           await expect(dialog).toHaveCount(0);
           await expectToastAndClose(

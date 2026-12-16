@@ -5,6 +5,7 @@ import { test as roomControllerTest } from "../support/fixtures/roomController.j
 import { test as roomFileControllerTest } from "../support/fixtures/roomFileController.js";
 import { test as roomMemberControllerTest } from "../support/fixtures/roomMemberController.js";
 import { test as roomPersonalizedLinkControllerTest } from "../support/fixtures/roomPersonalizedLinkController.js";
+import { test as browserApisTest } from "../support/fixtures/browserApis.js";
 import { expect } from "../support/test.js";
 import { expectToastAndClose } from "../support/assertions.js";
 import {
@@ -23,6 +24,7 @@ const test = mergeTests(
   roomMemberControllerTest,
   roomPersonalizedLinkControllerTest,
   roomTypeControllerTest,
+  browserApisTest,
 );
 test.use({ roomFilesFixtureName: "roomFilesNoDetails.json" });
 
@@ -769,17 +771,18 @@ test.describe("Rooms view personalized links token actions", () => {
   });
 
   test.describe("copy personalized link", () => {
-    test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
-    test("copies the link to the clipboard", async ({ page, baseURL }) => {
+    test("copies the link to the clipboard", async ({
+      page,
+      baseURL,
+      readClipboard,
+    }) => {
       await page
         .getByTestId("room-personalized-link-item")
         .first()
         .getByTestId("room-personalized-links-copy-button")
         .click();
 
-      const text = await page.evaluate(() => navigator.clipboard.readText());
-      expect(text).toBe(
+      expect((await readClipboard()).readText).toBe(
         `${baseURL}/rooms/abc-def-123#personalizedLink=1ZKctHSaGd7qLDpFa0emXSjoVTkJHkiTm0xajVOXhHU9BA9CCZquf6sDZtAAEGgdO40neF5dXITbH0CxhKM5940eW988WiIKxC8R`,
       );
 

@@ -432,8 +432,6 @@ test.describe("Rooms view general", () => {
   });
 
   test.describe("share room", () => {
-    test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
     test.describe("with access code", () => {
       test.beforeEach(async ({ page, roomResponse }) => {
         roomResponse.data.name = 'Meeting One <script>alert("XSS")</script>';
