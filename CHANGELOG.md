@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Bumped BBB Recording Player to 5.6.0 ([#3724])
 - Searching the attendance list now requires pressing Enter or clicking the search button ([#3675])
 
 ### Fixed
@@ -1045,6 +1046,7 @@ You can find the changelog for older versions there [here](https://github.com/TH
 [#3635]: https://github.com/THM-Health/PILOS/pull/3635
 [#3656]: https://github.com/THM-Health/PILOS/pull/3656
 [#3675]: https://github.com/THM-Health/PILOS/pull/3675
+[#3724]: https://github.com/THM-Health/PILOS/pull/3724
 [unreleased]: https://github.com/THM-Health/PILOS/compare/v4.21.0...develop
 [v3.0.0]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.0
 [v3.0.1]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.1
