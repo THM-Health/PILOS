@@ -84,7 +84,7 @@ test.describe("Admin room types view room type actions", () => {
       ).toBeHidden();
     });
 
-    test("delete without replacement", async ({
+    test("deletes the room type without a replacement", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -112,7 +112,7 @@ test.describe("Admin room types view room type actions", () => {
       await continueButton.click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables replacement selection while deleting the room type", async () => {
         await expect(
           page
             .getByTestId("replacement-room-type-dropdown")
@@ -135,7 +135,10 @@ test.describe("Admin room types view room type actions", () => {
       await expect(page).toHaveURL(/\/admin\/room_types$/);
     });
 
-    test("delete with replacement", async ({ page, getRoomTypesApiMock }) => {
+    test("deletes the room type with a replacement", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
       await page.getByTestId("room-types-delete-button").click();
       await expect(page.getByTestId("room-types-delete-dialog")).toBeVisible();
 
@@ -183,7 +186,7 @@ test.describe("Admin room types view room type actions", () => {
       await expect(page).toHaveURL(/\/admin\/room_types$/);
     });
 
-    test.describe("with opened dialog", () => {
+    test.describe("with the confirmation dialog open", () => {
       const requiredMessage =
         "Replacement room type required! Rooms are still assigned to this room type.";
       const validationError = {
@@ -274,7 +277,7 @@ test.describe("Admin room types view room type actions", () => {
     });
   });
 
-  test.describe("load replacement room types errors", () => {
+  test.describe("replacement room type load errors", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/admin/room_types/3");
       await expect(page.getByTestId("room-types-delete-button")).toBeVisible();
@@ -292,10 +295,7 @@ test.describe("Admin room types view room type actions", () => {
       const dropdownLabel = page
         .getByTestId("replacement-room-type-dropdown")
         .locator(".p-select-label");
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
-      });
+      await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
 
       await getRoomTypesApiMock.release();
 
@@ -366,7 +366,7 @@ test.describe("Admin room types view room type actions", () => {
       ];
     });
 
-    test("edit page shows the room type", async ({ page }) => {
+    test("shows the current room type in the editor", async ({ page }) => {
       await page.goto("/admin/room_types/3/edit");
       await expect(page.locator("#room-type-name")).toHaveValue("Exam");
 
@@ -451,130 +451,134 @@ test.describe("Admin room types view room type actions", () => {
       await expect(page.locator(".multiselect__option")).toHaveCount(4);
     });
 
-    test("cancel edit discards changes and switches to view", async ({
+    test("discards changes and returns to the room type view on cancel", async ({
       page,
       getRoomTypeApiMock,
     }) => {
       await page.goto("/admin/room_types/3/edit");
       await expect(page.locator("#room-type-name")).toHaveValue("Exam");
 
-      // Change values
-      await page.locator("#room-type-name").fill("Exam 01");
-      await page
-        .locator("#description")
-        .fill("New room type description for room type Exam 01");
-      await page.locator("#custom-color").fill("#ef4444");
-      await page.getByTestId("server-pool-dropdown").click();
-      await page.locator(".multiselect__option").nth(1).click();
-      await page.locator("#restrict").click();
-      await expect(page.getByTestId("role-field")).toBeHidden();
-      await page.locator("#max-participants").fill("50");
-      await page.locator("#max-duration").fill("60");
-      for (const [field] of settingFields) {
-        await page.locator(`#${field}-default`).click();
-        await page.getByTestId(`${field}-enforced`).click();
-      }
-      await page.locator("#lobby-disabled").click();
-      await page.getByTestId("lobby-enforced").click();
-      await page.getByTestId("default-role-default-button").nth(1).click();
-      await page.getByTestId("default-role-enforced").click();
-      await page.getByTestId("visibility-default-button").nth(0).click();
-      await page.getByTestId("visibility-enforced").click();
-      await page
-        .locator("#create-parameters")
-        .fill("meetingLayout=PRESENTATION_FOCUS");
+      await test.step("changes the room type settings", async () => {
+        await page.locator("#room-type-name").fill("Exam 01");
+        await page
+          .locator("#description")
+          .fill("New room type description for room type Exam 01");
+        await page.locator("#custom-color").fill("#ef4444");
+        await page.getByTestId("server-pool-dropdown").click();
+        await page.locator(".multiselect__option").nth(1).click();
+        await page.locator("#restrict").click();
+        await expect(page.getByTestId("role-field")).toBeHidden();
+        await page.locator("#max-participants").fill("50");
+        await page.locator("#max-duration").fill("60");
+        for (const [field] of settingFields) {
+          await page.locator(`#${field}-default`).click();
+          await page.getByTestId(`${field}-enforced`).click();
+        }
+        await page.locator("#lobby-disabled").click();
+        await page.getByTestId("lobby-enforced").click();
+        await page.getByTestId("default-role-default-button").nth(1).click();
+        await page.getByTestId("default-role-enforced").click();
+        await page.getByTestId("visibility-default-button").nth(0).click();
+        await page.getByTestId("visibility-enforced").click();
+        await page
+          .locator("#create-parameters")
+          .fill("meetingLayout=PRESENTATION_FOCUS");
 
-      await expect(page.getByTestId("room-types-save-button")).toBeVisible();
-      await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+        await expect(page.getByTestId("room-types-save-button")).toBeVisible();
+        await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+      });
 
-      const roomTypeRequest = getRoomTypeApiMock.waitForNextRequest();
-      await page.getByTestId("room-types-cancel-edit-button").click();
+      await test.step("cancels editing and returns to the view", async () => {
+        const roomTypeRequest = getRoomTypeApiMock.waitForNextRequest();
+        await page.getByTestId("room-types-cancel-edit-button").click();
 
-      await expect(page).toHaveURL(/\/admin\/room_types\/3$/);
-      await roomTypeRequest;
+        await expect(page).toHaveURL(/\/admin\/room_types\/3$/);
+        await roomTypeRequest;
+      });
 
-      // Check that the unchanged room type is shown read-only
-      await expect(page.locator("#room-type-name")).toHaveValue("Exam");
-      await expect(page.locator("#room-type-name")).toBeDisabled();
-      await expect(page.locator("#description")).toHaveValue(
-        "Room type description for room type Exam",
-      );
-      await expect(page.locator("#description")).toBeDisabled();
-      await expect(page.locator("#custom-color")).toHaveValue("#4a5c66");
-      await expect(page.locator("#custom-color")).toBeDisabled();
-
-      const serverPools = page.getByTestId("server-pool-dropdown");
-      await expect(serverPools.locator(".multiselect__tags")).toContainText(
-        "Test",
-      );
-      await expect(serverPools).toHaveClass(/multiselect--disabled/);
-      const roles = page.getByTestId("role-dropdown");
-      await expect(roles).toHaveClass(/multiselect--disabled/);
-      const chips = roles.getByTestId("role-chip");
-      await expect(chips).toHaveCount(2);
-      await expect(chips.nth(0)).toContainText("Superuser");
-      await expect(chips.nth(1)).toContainText("Staff");
-      await expect(roles.getByTestId("remove-role-button")).toHaveCount(0);
-
-      await expect(page.locator("#restrict")).toBeChecked();
-      await expect(page.locator("#restrict")).toBeDisabled();
-      await expect(page.locator("#max-participants")).toHaveValue("100");
-      await expect(page.locator("#max-participants")).toBeDisabled();
-      await expect(page.locator("#max-duration")).toHaveValue("120 min.");
-      await expect(page.locator("#max-duration")).toBeDisabled();
-
-      for (const [field, value, enforced] of settingFields) {
-        await roomTypeCheckDefaultRoomSettingCheckboxField(
-          page,
-          field,
-          value,
-          enforced,
-          true,
+      await test.step("shows the original values read-only", async () => {
+        await expect(page.locator("#room-type-name")).toHaveValue("Exam");
+        await expect(page.locator("#room-type-name")).toBeDisabled();
+        await expect(page.locator("#description")).toHaveValue(
+          "Room type description for room type Exam",
         );
-      }
+        await expect(page.locator("#description")).toBeDisabled();
+        await expect(page.locator("#custom-color")).toHaveValue("#4a5c66");
+        await expect(page.locator("#custom-color")).toBeDisabled();
 
-      await expect(page.locator("#lobby-disabled")).not.toBeChecked();
-      await expect(page.locator("#lobby-disabled")).toBeDisabled();
-      await expect(page.locator("#lobby-enabled")).not.toBeChecked();
-      await expect(page.locator("#lobby-enabled")).toBeDisabled();
-      await expect(page.locator("#lobby-only-for-guests")).toBeChecked();
-      await expect(page.locator("#lobby-only-for-guests")).toBeDisabled();
+        const serverPools = page.getByTestId("server-pool-dropdown");
+        await expect(serverPools.locator(".multiselect__tags")).toContainText(
+          "Test",
+        );
+        await expect(serverPools).toHaveClass(/multiselect--disabled/);
+        const roles = page.getByTestId("role-dropdown");
+        await expect(roles).toHaveClass(/multiselect--disabled/);
+        const chips = roles.getByTestId("role-chip");
+        await expect(chips).toHaveCount(2);
+        await expect(chips.nth(0)).toContainText("Superuser");
+        await expect(chips.nth(1)).toContainText("Staff");
+        await expect(roles.getByTestId("remove-role-button")).toHaveCount(0);
 
-      const defaultRoleButtons = page.getByTestId(
-        "default-role-default-button",
-      );
-      await expect(defaultRoleButtons.nth(0)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(defaultRoleButtons.nth(0)).toBeDisabled();
-      await expect(defaultRoleButtons.nth(1)).not.toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(defaultRoleButtons.nth(1)).toBeDisabled();
+        await expect(page.locator("#restrict")).toBeChecked();
+        await expect(page.locator("#restrict")).toBeDisabled();
+        await expect(page.locator("#max-participants")).toHaveValue("100");
+        await expect(page.locator("#max-participants")).toBeDisabled();
+        await expect(page.locator("#max-duration")).toHaveValue("120 min.");
+        await expect(page.locator("#max-duration")).toBeDisabled();
 
-      const visibilityButtons = page.getByTestId("visibility-default-button");
-      await expect(visibilityButtons.nth(0)).not.toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(visibilityButtons.nth(0)).toBeDisabled();
-      await expect(visibilityButtons.nth(1)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(visibilityButtons.nth(1)).toBeDisabled();
+        for (const [field, value, enforced] of settingFields) {
+          await roomTypeCheckDefaultRoomSettingCheckboxField(
+            page,
+            field,
+            value,
+            enforced,
+            true,
+          );
+        }
 
-      await expect(page.locator("#create-parameters")).toHaveValue(
-        "meetingLayout=PRESENTATION_FOCUS\nmeta_category=FINANCE\ndisabledFeatures=learningDashboard,virtualBackgrounds",
-      );
-      await expect(page.locator("#create-parameters")).toBeDisabled();
+        await expect(page.locator("#lobby-disabled")).not.toBeChecked();
+        await expect(page.locator("#lobby-disabled")).toBeDisabled();
+        await expect(page.locator("#lobby-enabled")).not.toBeChecked();
+        await expect(page.locator("#lobby-enabled")).toBeDisabled();
+        await expect(page.locator("#lobby-only-for-guests")).toBeChecked();
+        await expect(page.locator("#lobby-only-for-guests")).toBeDisabled();
 
-      await expect(page.getByTestId("room-types-save-button")).toHaveCount(0);
+        const defaultRoleButtons = page.getByTestId(
+          "default-role-default-button",
+        );
+        await expect(defaultRoleButtons.nth(0)).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(defaultRoleButtons.nth(0)).toBeDisabled();
+        await expect(defaultRoleButtons.nth(1)).not.toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(defaultRoleButtons.nth(1)).toBeDisabled();
+
+        const visibilityButtons = page.getByTestId("visibility-default-button");
+        await expect(visibilityButtons.nth(0)).not.toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(visibilityButtons.nth(0)).toBeDisabled();
+        await expect(visibilityButtons.nth(1)).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(visibilityButtons.nth(1)).toBeDisabled();
+
+        await expect(page.locator("#create-parameters")).toHaveValue(
+          "meetingLayout=PRESENTATION_FOCUS\nmeta_category=FINANCE\ndisabledFeatures=learningDashboard,virtualBackgrounds",
+        );
+        await expect(page.locator("#create-parameters")).toBeDisabled();
+
+        await expect(page.getByTestId("room-types-save-button")).toHaveCount(0);
+      });
     });
 
-    test("view page shows the room type read-only", async ({ page }) => {
+    test("shows the room type as read-only", async ({ page }) => {
       await page.goto("/admin/room_types/3");
       await expect(page.locator("#room-type-name")).toHaveValue("Exam");
 
@@ -657,90 +661,102 @@ test.describe("Admin room types view room type actions", () => {
       await expect(page.getByTestId("room-types-save-button")).toHaveCount(0);
     });
 
-    test("switch from view to edit", async ({ page }) => {
-      await page.goto("/admin/room_types/3");
-      await expect(page.locator("#room-type-name")).toHaveValue("Exam");
+    test("opens the room type editor with the current settings", async ({
+      page,
+    }) => {
+      await test.step("opens the editor for the selected room type", async () => {
+        await page.goto("/admin/room_types/3");
+        await expect(page.locator("#room-type-name")).toHaveValue("Exam");
 
-      await page.getByTestId("room-types-edit-button").click();
+        await page.getByTestId("room-types-edit-button").click();
 
-      await expect(page).toHaveURL(/\/admin\/room_types\/3\/edit$/);
+        await expect(page).toHaveURL(/\/admin\/room_types\/3\/edit$/);
+      });
 
-      await expect(page.locator("#room-type-name")).toHaveValue("Exam");
-      await expect(page.locator("#room-type-name")).toBeEnabled();
-      await expect(page.locator("#description")).toHaveValue(
-        "Room type description for room type Exam",
-      );
-      await expect(page.locator("#description")).toBeEnabled();
-      await expect(page.locator("#custom-color")).toHaveValue("#4a5c66");
-      await expect(page.locator("#custom-color")).toBeEnabled();
-
-      const serverPools = page.getByTestId("server-pool-dropdown");
-      await expect(serverPools.locator(".multiselect__tags")).toContainText(
-        "Test",
-      );
-      await expect(serverPools).not.toHaveClass(/multiselect--disabled/);
-      await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
-        /multiselect--disabled/,
-      );
-      await expectRoleChips(page, ["Superuser", "Staff"]);
-
-      await expect(page.locator("#restrict")).toBeChecked();
-      await expect(page.locator("#restrict")).toBeEnabled();
-      await expect(page.locator("#max-participants")).toHaveValue("100");
-      await expect(page.locator("#max-participants")).toBeEnabled();
-      await expect(page.locator("#max-duration")).toHaveValue("120 min.");
-      await expect(page.locator("#max-duration")).toBeEnabled();
-
-      for (const [field, value, enforced] of settingFields) {
-        await roomTypeCheckDefaultRoomSettingCheckboxField(
-          page,
-          field,
-          value,
-          enforced,
-          false,
+      await test.step("enables editing the room type details, roles and limits", async () => {
+        await expect(page.locator("#room-type-name")).toHaveValue("Exam");
+        await expect(page.locator("#room-type-name")).toBeEnabled();
+        await expect(page.locator("#description")).toHaveValue(
+          "Room type description for room type Exam",
         );
-      }
+        await expect(page.locator("#description")).toBeEnabled();
+        await expect(page.locator("#custom-color")).toHaveValue("#4a5c66");
+        await expect(page.locator("#custom-color")).toBeEnabled();
 
-      await expect(page.locator("#lobby-disabled")).not.toBeChecked();
-      await expect(page.locator("#lobby-disabled")).toBeEnabled();
-      await expect(page.locator("#lobby-enabled")).not.toBeChecked();
-      await expect(page.locator("#lobby-enabled")).toBeEnabled();
-      await expect(page.locator("#lobby-only-for-guests")).toBeChecked();
-      await expect(page.locator("#lobby-only-for-guests")).toBeEnabled();
+        const serverPools = page.getByTestId("server-pool-dropdown");
+        await expect(serverPools.locator(".multiselect__tags")).toContainText(
+          "Test",
+        );
+        await expect(serverPools).not.toHaveClass(/multiselect--disabled/);
+        await expect(page.getByTestId("role-dropdown")).not.toHaveClass(
+          /multiselect--disabled/,
+        );
+        await expectRoleChips(page, ["Superuser", "Staff"]);
 
-      const defaultRoleButtons = page.getByTestId(
-        "default-role-default-button",
-      );
-      await expect(defaultRoleButtons.nth(0)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(defaultRoleButtons.nth(0)).toBeEnabled();
-      await expect(defaultRoleButtons.nth(1)).not.toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(defaultRoleButtons.nth(1)).toBeEnabled();
+        await expect(page.locator("#restrict")).toBeChecked();
+        await expect(page.locator("#restrict")).toBeEnabled();
+        await expect(page.locator("#max-participants")).toHaveValue("100");
+        await expect(page.locator("#max-participants")).toBeEnabled();
+        await expect(page.locator("#max-duration")).toHaveValue("120 min.");
+        await expect(page.locator("#max-duration")).toBeEnabled();
+      });
 
-      const visibilityButtons = page.getByTestId("visibility-default-button");
-      await expect(visibilityButtons.nth(0)).not.toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(visibilityButtons.nth(0)).toBeEnabled();
-      await expect(visibilityButtons.nth(1)).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
-      await expect(visibilityButtons.nth(1)).toBeEnabled();
+      await test.step("enables editing the default room and lobby settings", async () => {
+        for (const [field, value, enforced] of settingFields) {
+          await roomTypeCheckDefaultRoomSettingCheckboxField(
+            page,
+            field,
+            value,
+            enforced,
+            false,
+          );
+        }
 
-      await expect(page.locator("#create-parameters")).toHaveValue(
-        "meetingLayout=PRESENTATION_FOCUS\nmeta_category=FINANCE\ndisabledFeatures=learningDashboard,virtualBackgrounds",
-      );
-      await expect(page.locator("#create-parameters")).toBeEnabled();
+        await expect(page.locator("#lobby-disabled")).not.toBeChecked();
+        await expect(page.locator("#lobby-disabled")).toBeEnabled();
+        await expect(page.locator("#lobby-enabled")).not.toBeChecked();
+        await expect(page.locator("#lobby-enabled")).toBeEnabled();
+        await expect(page.locator("#lobby-only-for-guests")).toBeChecked();
+        await expect(page.locator("#lobby-only-for-guests")).toBeEnabled();
+      });
 
-      await expect(page.getByTestId("room-types-save-button")).toBeVisible();
-      await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+      await test.step("enables editing the default role and visibility", async () => {
+        const defaultRoleButtons = page.getByTestId(
+          "default-role-default-button",
+        );
+        await expect(defaultRoleButtons.nth(0)).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(defaultRoleButtons.nth(0)).toBeEnabled();
+        await expect(defaultRoleButtons.nth(1)).not.toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(defaultRoleButtons.nth(1)).toBeEnabled();
+
+        const visibilityButtons = page.getByTestId("visibility-default-button");
+        await expect(visibilityButtons.nth(0)).not.toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(visibilityButtons.nth(0)).toBeEnabled();
+        await expect(visibilityButtons.nth(1)).toHaveAttribute(
+          "aria-pressed",
+          "true",
+        );
+        await expect(visibilityButtons.nth(1)).toBeEnabled();
+      });
+
+      await test.step("enables editing the creation parameters and saving the room type", async () => {
+        await expect(page.locator("#create-parameters")).toHaveValue(
+          "meetingLayout=PRESENTATION_FOCUS\nmeta_category=FINANCE\ndisabledFeatures=learningDashboard,virtualBackgrounds",
+        );
+        await expect(page.locator("#create-parameters")).toBeEnabled();
+
+        await expect(page.getByTestId("room-types-save-button")).toBeVisible();
+        await expect(page.getByTestId("room-types-save-button")).toBeEnabled();
+      });
     });
   });
 });

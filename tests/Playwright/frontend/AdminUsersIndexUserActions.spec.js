@@ -90,7 +90,7 @@ test.describe("Admin users index user actions", () => {
         "app.no",
       );
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting the user", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
       });
@@ -236,7 +236,7 @@ test.describe("Admin users index user actions", () => {
         "app.no",
       );
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while resetting the password", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
       });
@@ -295,13 +295,13 @@ test.describe("Admin users index user actions", () => {
       await expect(page.getByTestId("user-item")).toHaveCount(4);
     });
 
-    test("open add new user page", async ({ page }) => {
+    test("opens the user creation page", async ({ page }) => {
       await page.getByTestId("users-add-button").click();
 
       await expect(page).toHaveURL(/\/admin\/users\/new/);
     });
 
-    test("open edit user page", async ({ page }) => {
+    test("opens the user editor", async ({ page }) => {
       await page
         .getByTestId("user-item")
         .nth(1)
@@ -311,7 +311,7 @@ test.describe("Admin users index user actions", () => {
       await expect(page).toHaveURL(/\/admin\/users\/2\/edit/);
     });
 
-    test("open view user page", async ({ page }) => {
+    test("opens the user details", async ({ page }) => {
       await page
         .getByTestId("user-item")
         .nth(1)
@@ -338,7 +338,7 @@ test.describe("Admin users index user actions", () => {
       },
     );
 
-    test("open edit page of the current user", async ({ page }) => {
+    test("opens the current user's editor", async ({ page }) => {
       await page
         .getByTestId("user-item")
         .nth(0)
@@ -348,7 +348,9 @@ test.describe("Admin users index user actions", () => {
       await expect(page).toHaveURL(/\/admin\/users\/1\/edit/);
     });
 
-    test("open view page of the current user", async ({ page }) => {
+    test("opens the current user's details in the admin area", async ({
+      page,
+    }) => {
       await page
         .getByTestId("user-item")
         .nth(0)

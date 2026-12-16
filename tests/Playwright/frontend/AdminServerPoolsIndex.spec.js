@@ -24,11 +24,11 @@ test.describe("Admin server pools index", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/server_pools");
   });
 
-  test("visit with user without permission to view server pools", async ({
+  test("redirects to the home page without permission to view server pools", async ({
     page,
     currentUserResponse,
   }) => {
@@ -40,7 +40,7 @@ test.describe("Admin server pools index", () => {
 
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/server_pools/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("load server pools", () => {
@@ -253,7 +253,7 @@ test.describe("Admin server pools index", () => {
     });
   });
 
-  test("load server pools page out of bounds", async ({
+  test("returns to the first page when the requested page is out of range", async ({
     page,
     getServerPoolsApiMock,
   }) => {
@@ -297,7 +297,7 @@ test.describe("Admin server pools index", () => {
   });
 
   test.describe("server pool search", () => {
-    test("initial request has no query", async ({
+    test("requests the first page without a search query", async ({
       page,
       getServerPoolsApiMock,
     }) => {
@@ -312,7 +312,7 @@ test.describe("Admin server pools index", () => {
       ).toHaveValue("");
     });
 
-    test("no server pools found for search query", async ({
+    test("shows an empty result when no server pools match the search", async ({
       page,
       serverPoolsResponse,
       getServerPoolsApiMock,
@@ -343,7 +343,7 @@ test.describe("Admin server pools index", () => {
       await expect(page.getByTestId("server-pool-item")).toHaveCount(0);
     });
 
-    test("no server pools available, search with enter", async ({
+    test("shows an empty list when searching for server pools with Enter", async ({
       page,
       serverPoolsResponse,
       getServerPoolsApiMock,
@@ -400,7 +400,7 @@ test.describe("Admin server pools index", () => {
         await expectActivePage(page, 0);
       });
 
-      test("search query stays the same when changing the page", async ({
+      test("keeps the search query when changing the page", async ({
         page,
         getServerPoolsApiMock,
       }) => {
@@ -422,7 +422,7 @@ test.describe("Admin server pools index", () => {
         );
       });
 
-      test("changing the search query resets the page", async ({
+      test("resets the page when changing the search query", async ({
         page,
         getServerPoolsApiMock,
       }) => {
@@ -461,7 +461,7 @@ test.describe("Admin server pools index", () => {
       ];
     });
 
-    test("initial sorting and sortable columns", async ({
+    test("shows sortable columns and uses the default sorting", async ({
       page,
       getServerPoolsApiMock,
     }) => {
@@ -506,16 +506,18 @@ test.describe("Admin server pools index", () => {
           currentPage: 1,
           lastPage: 2,
         });
-        const request = getServerPoolsApiMock.waitForNextRequest();
+
+        const request = getServerPoolsApiMock.waitForNextResponse();
         await page.getByTestId("server-pool-header-cell").nth(1).click();
         expect(getRequestQuery(await request)).toMatchObject({
           page: "1",
           sort_by: "servers_count",
           sort_direction: "asc",
         });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
       });
 
-      test("shows sorting, result and pagination", async ({ page }) => {
+      test("shows the first page sorted by server count", async ({ page }) => {
         const headers = page.getByTestId("server-pool-header-cell");
         await expect(headers.nth(0)).toHaveAttribute("data-p-sorted", "false");
         await expect(headers.nth(1)).toHaveAttribute("data-p-sorted", "true");
@@ -524,15 +526,17 @@ test.describe("Admin server pools index", () => {
         await expect(page.getByTestId("server-pool-item")).toContainText(
           "Test",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
-      test("sorting stays the same when changing the page", async ({
+      test("keeps the sorting when changing the page", async ({
         page,
         getServerPoolsApiMock,
       }) => {
-        getServerPoolsApiMock.respondWithPage({ currentPage: 2, lastPage: 2 });
+        getServerPoolsApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 2,
+        });
         const request = getServerPoolsApiMock.waitForNextRequest();
         await page.getByTestId("paginator-next-button").nth(1).click();
 
@@ -554,46 +558,52 @@ test.describe("Admin server pools index", () => {
         );
       });
 
-      test.describe("descending", () => {
+      test("resets pagination when changing the sort direction", async ({
+        page,
+        getServerPoolsApiMock,
+      }) => {
+        getServerPoolsApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 2,
+        });
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
+        await expect(page.getByTestId("server-pool-item")).toContainText(
+          "Production",
+        );
+        await expectActivePage(page, 1);
+
+        getServerPoolsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 2,
+        });
+
+        const request = getServerPoolsApiMock.waitForNextRequest();
+        await page.getByTestId("server-pool-header-cell").nth(1).click();
+
+        expect(getRequestQuery(await request)).toMatchObject({
+          page: "1",
+          sort_by: "servers_count",
+          sort_direction: "desc",
+        });
+        await expectActivePage(page, 0);
+        const header = page.getByTestId("server-pool-header-cell").nth(1);
+        await expect(header).toHaveAttribute("data-p-sorted", "true");
+        await expect(header).toHaveAttribute("aria-sort", "descending");
+        await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
+        await expect(page.getByTestId("server-pool-item")).toContainText(
+          "Test",
+        );
+      });
+
+      test.describe("sorted in descending order", () => {
         test.beforeEach(async ({ page, getServerPoolsApiMock }) => {
-          getServerPoolsApiMock.respondWithPage({
-            currentPage: 2,
-            lastPage: 2,
-          });
-          await page.getByTestId("paginator-next-button").nth(1).click();
-          await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-          await expect(page.getByTestId("server-pool-item")).toContainText(
-            "Production",
-          );
-          await expectActivePage(page, 1);
-
-          getServerPoolsApiMock.respondWithPage({
-            currentPage: 1,
-            lastPage: 2,
-          });
-          const request = getServerPoolsApiMock.waitForNextRequest();
+          const response = getServerPoolsApiMock.waitForNextResponse();
           await page.getByTestId("server-pool-header-cell").nth(1).click();
-
-          // Changing the sort direction resets the page
-          expect(getRequestQuery(await request)).toMatchObject({
-            page: "1",
-            sort_by: "servers_count",
-            sort_direction: "desc",
-          });
+          await response;
         });
 
-        test("shows sorting and resets page", async ({ page }) => {
-          await expectActivePage(page, 0);
-          const header = page.getByTestId("server-pool-header-cell").nth(1);
-          await expect(header).toHaveAttribute("data-p-sorted", "true");
-          await expect(header).toHaveAttribute("aria-sort", "descending");
-          await expect(page.getByTestId("server-pool-item")).toHaveCount(1);
-          await expect(page.getByTestId("server-pool-item")).toContainText(
-            "Test",
-          );
-        });
-
-        test("sorting stays the same when changing the page", async ({
+        test("keeps the sorting when changing the page", async ({
           page,
           getServerPoolsApiMock,
         }) => {
@@ -619,10 +629,17 @@ test.describe("Admin server pools index", () => {
           );
         });
 
-        test("changing the sorted column resets the page", async ({
+        test("resets the page when changing the sorted column", async ({
           page,
           getServerPoolsApiMock,
         }) => {
+          getServerPoolsApiMock.respondWithPage({
+            currentPage: 2,
+            lastPage: 2,
+          });
+          await page.getByTestId("paginator-next-button").nth(1).click();
+          await expectActivePage(page, 1);
+
           getServerPoolsApiMock.respondWithPage({
             currentPage: 1,
             lastPage: 2,

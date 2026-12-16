@@ -112,17 +112,12 @@ test.describe("Rooms view members", () => {
         await expect(item).toContainText("Tammy Law");
         await expect(item).toContainText("TammyGLaw@domain.tld");
         await expect(item).toContainText("rooms.roles.co_owner");
-      });
-
-      await test.step("shows the profile image of a member", async () => {
-        await expect(
-          page.getByTestId("room-member-item").nth(2).locator("img"),
-        ).toHaveAttribute("src", "test.jpg");
+        await expect(item.locator("img")).toHaveAttribute("src", "test.jpg");
       });
     });
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows the retry state and recovers after retry", async ({
       page,
       getRoomMembersApiMock,
@@ -506,7 +501,7 @@ test.describe("Rooms view members", () => {
       await expect(page.getByTestId("room-member-item")).toHaveCount(0);
     });
 
-    test.describe("with multiple pages", () => {
+    test.describe("with paginated search results", () => {
       test.beforeEach(
         async ({ page, roomMembersResponse, getRoomMembersApiMock }) => {
           await page.goto("/rooms/abc-def-123#tab=members");
@@ -527,31 +522,24 @@ test.describe("Rooms view members", () => {
           roomMembersResponse.meta.last_page = 2;
           roomMembersResponse.meta.total = 2;
           roomMembersResponse.meta.total_no_filter = 2;
-          const membersRequest = getRoomMembersApiMock.waitForNextRequest();
 
-          await page
-            .getByTestId("room-members-search")
-            .locator("input")
-            .fill("Laura");
-          await page
-            .getByTestId("room-members-search")
-            .locator("button")
-            .click();
-
-          expect(getRequestQuery(await membersRequest)).toMatchObject({
+          const search = page.getByTestId("room-members-search");
+          await search.locator("input").fill("Laura");
+          const request = getRoomMembersApiMock.waitForNextResponse();
+          await search.locator("button").click();
+          expect(getRequestQuery(await request)).toMatchObject({
             query: "Laura",
             page: "1",
           });
-
-          await expect(page.getByTestId("room-member-item")).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         },
       );
 
-      test("shows the members of the search", async ({ page }) => {
+      test("shows matching members and pagination", async ({ page }) => {
+        await expect(page.getByTestId("room-member-item")).toHaveCount(1);
         await expect(
           page.getByTestId("room-member-item").first(),
         ).toContainText("Laura Rivera");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
@@ -606,14 +594,16 @@ test.describe("Rooms view members", () => {
     });
   });
 
-  test.describe("filter", () => {
+  test.describe("filtering", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto("/rooms/abc-def-123#tab=members");
+      await expect(page.getByTestId("room-member-item")).toHaveCount(3);
+    });
+
     test("loads the members without a filter", async ({
-      page,
       getRoomMembersApiMock,
     }) => {
-      const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
-      await page.goto("/rooms/abc-def-123#tab=members");
+      const membersRequest = getRoomMembersApiMock.waitForRequest();
 
       const query = getRequestQuery(await membersRequest);
       expect(query.filter).toBeUndefined();
@@ -621,9 +611,6 @@ test.describe("Rooms view members", () => {
     });
 
     test("shows the filter options", async ({ page }) => {
-      await page.goto("/rooms/abc-def-123#tab=members");
-      await expect(page.getByTestId("room-member-item")).toHaveCount(3);
-
       await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
 
       const dropdown = page.getByTestId("filter-dropdown");
@@ -642,161 +629,154 @@ test.describe("Rooms view members", () => {
       await expect(options.first()).toHaveAttribute("aria-selected", "true");
     });
 
-    test.describe("after loading", () => {
-      test.beforeEach(async ({ page }) => {
-        await page.goto("/rooms/abc-def-123#tab=members");
-        await expect(page.getByTestId("room-member-item")).toHaveCount(3);
+    test("shows a message if no members match the filter", async ({
+      page,
+      roomMembersResponse,
+      getRoomMembersApiMock,
+    }) => {
+      roomMembersResponse.data = [];
+      roomMembersResponse.meta.total = 0;
+      const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+
+      await selectFilter(page, 1);
+
+      expect(getRequestQuery(await membersRequest)).toMatchObject({
+        filter: "participant_role",
+        page: "1",
       });
 
-      test("shows a message if no members match the filter", async ({
-        page,
-        roomMembersResponse,
-        getRoomMembersApiMock,
-      }) => {
-        roomMembersResponse.data = [];
-        roomMembersResponse.meta.total = 0;
-        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+      await expect(page.getByTestId("filter-dropdown")).toHaveText(
+        "rooms.members.filter.participant_role",
+      );
+      await expect(page.getByText("app.filter_no_results")).toBeVisible();
+      await expect(page.getByTestId("room-member-item")).toHaveCount(0);
+      await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
+    });
 
-        await selectFilter(page, 1);
+    test("shows a message if there are no members in the room", async ({
+      page,
+      roomMembersResponse,
+      getRoomMembersApiMock,
+    }) => {
+      roomMembersResponse.data = [];
+      roomMembersResponse.meta.total = 0;
+      roomMembersResponse.meta.total_no_filter = 0;
+      const membersRequest = getRoomMembersApiMock.waitForNextRequest();
 
-        expect(getRequestQuery(await membersRequest)).toMatchObject({
-          filter: "participant_role",
-          page: "1",
-        });
+      await selectFilter(page, 2);
 
-        await expect(page.getByTestId("filter-dropdown")).toHaveText(
-          "rooms.members.filter.participant_role",
-        );
-        await expect(page.getByText("app.filter_no_results")).toBeVisible();
-        await expect(page.getByTestId("room-member-item")).toHaveCount(0);
-        await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
+      expect(getRequestQuery(await membersRequest)).toMatchObject({
+        filter: "moderator_role",
+        page: "1",
       });
 
-      test("shows a message if there are no members in the room", async ({
-        page,
-        roomMembersResponse,
-        getRoomMembersApiMock,
-      }) => {
-        roomMembersResponse.data = [];
-        roomMembersResponse.meta.total = 0;
-        roomMembersResponse.meta.total_no_filter = 0;
-        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+      await expect(page.getByTestId("filter-dropdown")).toHaveText(
+        "rooms.members.filter.moderator_role",
+      );
+      await expect(page.getByText("rooms.members.nodata")).toBeVisible();
+      await expect(page.getByTestId("room-member-item")).toHaveCount(0);
+      await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
+    });
 
-        await selectFilter(page, 2);
+    test.describe("filtered by co-owner role", () => {
+      test.beforeEach(
+        async ({ page, roomMembersResponse, getRoomMembersApiMock }) => {
+          roomMembersResponse.data = [
+            { ...roomMembersResponse.data[0], role: 3 },
+            {
+              id: 10,
+              firstname: "Laura",
+              lastname: "Walter",
+              email: "LauraMWalter@domain.tld",
+              role: 3,
+              image: null,
+            },
+          ];
+          roomMembersResponse.meta.per_page = 1;
+          roomMembersResponse.meta.last_page = 2;
+          roomMembersResponse.meta.total = 2;
+          roomMembersResponse.meta.total_no_filter = 2;
 
-        expect(getRequestQuery(await membersRequest)).toMatchObject({
-          filter: "moderator_role",
-          page: "1",
-        });
-
-        await expect(page.getByTestId("filter-dropdown")).toHaveText(
-          "rooms.members.filter.moderator_role",
-        );
-        await expect(page.getByText("rooms.members.nodata")).toBeVisible();
-        await expect(page.getByTestId("room-member-item")).toHaveCount(0);
-        await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
-      });
-
-      test.describe("with multiple pages", () => {
-        test.beforeEach(
-          async ({ page, roomMembersResponse, getRoomMembersApiMock }) => {
-            roomMembersResponse.data = [
-              { ...roomMembersResponse.data[0], role: 3 },
-              {
-                id: 10,
-                firstname: "Laura",
-                lastname: "Walter",
-                email: "LauraMWalter@domain.tld",
-                role: 3,
-                image: null,
-              },
-            ];
-            roomMembersResponse.meta.per_page = 1;
-            roomMembersResponse.meta.last_page = 2;
-            roomMembersResponse.meta.total = 2;
-            roomMembersResponse.meta.total_no_filter = 2;
-            const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
-            await selectFilter(page, 3);
-
-            expect(getRequestQuery(await membersRequest)).toMatchObject({
-              filter: "co_owner_role",
-              page: "1",
-            });
-
-            await expect(page.getByTestId("room-member-item")).toHaveCount(1);
-          },
-        );
-
-        test("shows the filtered members", async ({ page }) => {
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.members.filter.co_owner_role",
-          );
-          await expect(
-            page.getByTestId("room-member-item").first(),
-          ).toContainText("Laura Rivera");
-          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
-          await expectActivePage(page, 0);
-        });
-
-        test("keeps the filter when changing the page", async ({
-          page,
-          getRoomMembersApiMock,
-        }) => {
-          const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
-          await page.getByTestId("paginator-next-button").nth(1).click();
-
-          expect(getRequestQuery(await membersRequest)).toMatchObject({
+          const request = getRoomMembersApiMock.waitForNextResponse();
+          await selectFilter(page, 3);
+          expect(getRequestQuery(await request)).toMatchObject({
             filter: "co_owner_role",
-            page: "2",
+            page: "1",
           });
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
+        },
+      );
 
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.members.filter.co_owner_role",
-          );
-          await expectActivePage(page, 1);
-          await expect(page.getByTestId("room-member-item")).toHaveCount(1);
-          await expect(
-            page.getByTestId("room-member-item").first(),
-          ).toContainText("Laura Walter");
+      test("shows the filtered members", async ({ page }) => {
+        await expect(page.getByTestId("room-member-item")).toHaveCount(1);
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.members.filter.co_owner_role",
+        );
+        await expect(
+          page.getByTestId("room-member-item").first(),
+        ).toContainText("Laura Rivera");
+        await expectActivePage(page, 0);
+      });
+
+      test("keeps the filter when changing the page", async ({
+        page,
+        getRoomMembersApiMock,
+      }) => {
+        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+
+        await page.getByTestId("paginator-next-button").nth(1).click();
+
+        expect(getRequestQuery(await membersRequest)).toMatchObject({
+          filter: "co_owner_role",
+          page: "2",
         });
 
-        test("resets the filter and the page", async ({
-          page,
-          getRoomMembersApiMock,
-        }) => {
-          await page.getByTestId("paginator-next-button").nth(1).click();
-          await expectActivePage(page, 1);
-          await expect(
-            page.getByTestId("room-member-item").first(),
-          ).toContainText("Laura Walter");
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.members.filter.co_owner_role",
+        );
+        await expectActivePage(page, 1);
+        await expect(page.getByTestId("room-member-item")).toHaveCount(1);
+        await expect(
+          page.getByTestId("room-member-item").first(),
+        ).toContainText("Laura Walter");
+      });
 
-          const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+      test("resets the filter and the page", async ({
+        page,
+        getRoomMembersApiMock,
+      }) => {
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
+        await expect(
+          page.getByTestId("room-member-item").first(),
+        ).toContainText("Laura Walter");
 
-          await selectFilter(page, 0);
+        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
 
-          const query = getRequestQuery(await membersRequest);
-          expect(query.filter).toBeUndefined();
-          expect(query).toMatchObject({ page: "1" });
+        await selectFilter(page, 0);
 
-          await expectActivePage(page, 0);
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.members.filter.all",
-          );
-        });
+        const query = getRequestQuery(await membersRequest);
+        expect(query.filter).toBeUndefined();
+        expect(query).toMatchObject({ page: "1" });
+
+        await expectActivePage(page, 0);
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.members.filter.all",
+        );
       });
     });
   });
 
-  test.describe("sort", () => {
+  test.describe("sorting", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto("/rooms/abc-def-123#tab=members");
+      await expect(page.getByTestId("room-member-item")).toHaveCount(3);
+    });
+
     test("loads the members sorted by lastname", async ({
-      page,
       getRoomMembersApiMock,
     }) => {
-      const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
-      await page.goto("/rooms/abc-def-123#tab=members");
+      const membersRequest = getRoomMembersApiMock.waitForRequest();
 
       expect(getRequestQuery(await membersRequest)).toMatchObject({
         sort_by: "lastname",
@@ -806,9 +786,6 @@ test.describe("Rooms view members", () => {
     });
 
     test("shows the sorting options", async ({ page }) => {
-      await page.goto("/rooms/abc-def-123#tab=members");
-      await expect(page.getByTestId("room-member-item")).toHaveCount(3);
-
       await expect(page.getByTestId("sorting-type-dropdown-items")).toHaveCount(
         0,
       );
@@ -826,151 +803,144 @@ test.describe("Rooms view members", () => {
       await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
     });
 
-    test.describe("after loading", () => {
-      test.beforeEach(async ({ page }) => {
-        await page.goto("/rooms/abc-def-123#tab=members");
-        await expect(page.getByTestId("room-member-item")).toHaveCount(3);
+    test("changes the sorting type", async ({
+      page,
+      roomMembersResponse,
+      getRoomMembersApiMock,
+    }) => {
+      roomMembersResponse.meta.per_page = 1;
+      roomMembersResponse.meta.last_page = 3;
+      const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+
+      await selectSortType(page, 0);
+
+      expect(getRequestQuery(await membersRequest)).toMatchObject({
+        sort_by: "firstname",
+        sort_direction: "asc",
+        page: "1",
       });
 
-      test("changes the sorting type", async ({
-        page,
-        roomMembersResponse,
-        getRoomMembersApiMock,
-      }) => {
+      await expect(page.getByTestId("sorting-type-dropdown-items")).toHaveCount(
+        0,
+      );
+      await expect(page.getByTestId("sorting-type-dropdown")).toHaveText(
+        "app.firstname",
+      );
+      await expect(page.getByTestId("room-member-item")).toHaveCount(1);
+      await expect(page.getByTestId("room-member-item").first()).toContainText(
+        "Laura Rivera",
+      );
+      await expect(page.getByTestId("paginator-page")).toHaveCount(3);
+      await expectActivePage(page, 0);
+    });
+
+    test.describe("sorted by first name", () => {
+      test.beforeEach(async ({ page, roomMembersResponse }) => {
         roomMembersResponse.meta.per_page = 1;
         roomMembersResponse.meta.last_page = 3;
-        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
         await selectSortType(page, 0);
-
-        expect(getRequestQuery(await membersRequest)).toMatchObject({
-          sort_by: "firstname",
-          sort_direction: "asc",
-          page: "1",
-        });
-
-        await expect(
-          page.getByTestId("sorting-type-dropdown-items"),
-        ).toHaveCount(0);
         await expect(page.getByTestId("sorting-type-dropdown")).toHaveText(
           "app.firstname",
         );
         await expect(page.getByTestId("room-member-item")).toHaveCount(1);
+      });
+
+      test("keeps the sorting when changing the page", async ({
+        page,
+        getRoomMembersApiMock,
+      }) => {
+        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+
+        await page.getByTestId("paginator-next-button").nth(1).click();
+
+        expect(getRequestQuery(await membersRequest)).toMatchObject({
+          sort_by: "firstname",
+          sort_direction: "asc",
+          page: "2",
+        });
+
+        await expect(page.getByTestId("sorting-type-dropdown")).toHaveText(
+          "app.firstname",
+        );
+        await expectActivePage(page, 1);
+        await expect(page.getByTestId("room-member-item")).toHaveCount(1);
         await expect(
           page.getByTestId("room-member-item").first(),
-        ).toContainText("Laura Rivera");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
+        ).toContainText("Juan Walter");
+      });
+
+      test("resets the page when changing the sorting direction", async ({
+        page,
+        getRoomMembersApiMock,
+      }) => {
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
+
+        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+
+        await page
+          .getByTestId("sorting-type-inputgroup")
+          .locator("button")
+          .click();
+
+        expect(getRequestQuery(await membersRequest)).toMatchObject({
+          sort_by: "firstname",
+          sort_direction: "desc",
+          page: "1",
+        });
+
         await expectActivePage(page, 0);
       });
 
-      test.describe("sorted by firstname", () => {
-        test.beforeEach(async ({ page, roomMembersResponse }) => {
-          roomMembersResponse.meta.per_page = 1;
-          roomMembersResponse.meta.last_page = 3;
-          await selectSortType(page, 0);
-          await expect(page.getByTestId("sorting-type-dropdown")).toHaveText(
-            "app.firstname",
-          );
-          await expect(page.getByTestId("room-member-item")).toHaveCount(1);
+      test("keeps the sorting direction when changing the page", async ({
+        page,
+        getRoomMembersApiMock,
+      }) => {
+        await page
+          .getByTestId("sorting-type-inputgroup")
+          .locator("button")
+          .click();
+        await expectActivePage(page, 0);
+
+        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+
+        await page.getByTestId("paginator-next-button").nth(1).click();
+
+        expect(getRequestQuery(await membersRequest)).toMatchObject({
+          sort_by: "firstname",
+          sort_direction: "desc",
+          page: "2",
         });
 
-        test("keeps the sorting when changing the page", async ({
-          page,
-          getRoomMembersApiMock,
-        }) => {
-          const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+        await expectActivePage(page, 1);
+      });
 
-          await page.getByTestId("paginator-next-button").nth(1).click();
+      test("resets the page when changing the sorting type", async ({
+        page,
+        getRoomMembersApiMock,
+      }) => {
+        await page
+          .getByTestId("sorting-type-inputgroup")
+          .locator("button")
+          .click();
 
-          expect(getRequestQuery(await membersRequest)).toMatchObject({
-            sort_by: "firstname",
-            sort_direction: "asc",
-            page: "2",
-          });
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
 
-          await expect(page.getByTestId("sorting-type-dropdown")).toHaveText(
-            "app.firstname",
-          );
-          await expectActivePage(page, 1);
-          await expect(page.getByTestId("room-member-item")).toHaveCount(1);
-          await expect(
-            page.getByTestId("room-member-item").first(),
-          ).toContainText("Juan Walter");
+        const membersRequest = getRoomMembersApiMock.waitForNextRequest();
+
+        await selectSortType(page, 1);
+
+        expect(getRequestQuery(await membersRequest)).toMatchObject({
+          sort_by: "lastname",
+          sort_direction: "desc",
+          page: "1",
         });
 
-        test("resets the page when changing the sorting direction", async ({
-          page,
-          getRoomMembersApiMock,
-        }) => {
-          await page.getByTestId("paginator-next-button").nth(1).click();
-          await expectActivePage(page, 1);
-
-          const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
-          await page
-            .getByTestId("sorting-type-inputgroup")
-            .locator("button")
-            .click();
-
-          expect(getRequestQuery(await membersRequest)).toMatchObject({
-            sort_by: "firstname",
-            sort_direction: "desc",
-            page: "1",
-          });
-
-          await expectActivePage(page, 0);
-        });
-
-        test("keeps the sorting direction when changing the page", async ({
-          page,
-          getRoomMembersApiMock,
-        }) => {
-          await page
-            .getByTestId("sorting-type-inputgroup")
-            .locator("button")
-            .click();
-          await expectActivePage(page, 0);
-
-          const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
-          await page.getByTestId("paginator-next-button").nth(1).click();
-
-          expect(getRequestQuery(await membersRequest)).toMatchObject({
-            sort_by: "firstname",
-            sort_direction: "desc",
-            page: "2",
-          });
-
-          await expectActivePage(page, 1);
-        });
-
-        test("resets the page when changing the sorting type", async ({
-          page,
-          getRoomMembersApiMock,
-        }) => {
-          await page
-            .getByTestId("sorting-type-inputgroup")
-            .locator("button")
-            .click();
-
-          await page.getByTestId("paginator-next-button").nth(1).click();
-          await expectActivePage(page, 1);
-
-          const membersRequest = getRoomMembersApiMock.waitForNextRequest();
-
-          await selectSortType(page, 1);
-
-          expect(getRequestQuery(await membersRequest)).toMatchObject({
-            sort_by: "lastname",
-            sort_direction: "desc",
-            page: "1",
-          });
-
-          await expect(page.getByTestId("sorting-type-dropdown")).toHaveText(
-            "app.lastname",
-          );
-          await expectActivePage(page, 0);
-        });
+        await expect(page.getByTestId("sorting-type-dropdown")).toHaveText(
+          "app.lastname",
+        );
+        await expectActivePage(page, 0);
       });
     });
   });

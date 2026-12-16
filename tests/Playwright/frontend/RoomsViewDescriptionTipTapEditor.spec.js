@@ -13,7 +13,7 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(page.getByTestId("tip-tap-editor")).toBeVisible();
     });
 
-    test("cancel adding image", async ({ page }) => {
+    test("cancels adding an image", async ({ page }) => {
       const dialog = page.getByTestId("tip-tap-image-dialog");
       await expect(dialog).toHaveCount(0);
       await expect(page.getByTestId("tip-tap-image-button")).toHaveClass(
@@ -31,7 +31,9 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test("add image validates src", async ({ page }) => {
+    test("validates the image source when adding an image", async ({
+      page,
+    }) => {
       await page.getByTestId("tip-tap-image-button").click();
 
       const dialog = page.getByTestId("tip-tap-image-dialog");
@@ -63,7 +65,7 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
     });
 
-    test("add image", async ({ page }) => {
+    test("adds an image", async ({ page }) => {
       await page.getByTestId("tip-tap-image-button").click();
 
       const dialog = page.getByTestId("tip-tap-image-dialog");
@@ -100,21 +102,14 @@ test.describe("Rooms view description TipTap Editor", () => {
       await page.goto("/rooms/abc-def-123");
       await page.getByTestId("room-description-edit-button").click();
       await expect(page.getByTestId("tip-tap-editor")).toBeVisible();
-
-      const image = page.locator(".tiptap img");
-      await expect(image).toBeVisible();
-      await expect(image).toHaveAttribute("src", "https://localhost/test.jpg");
-      await expect(image).toHaveAttribute("alt", "Test image");
-      await expect(image).toHaveCSS("width", "250px");
-      await image.click();
-
-      await expect(page.getByTestId("tip-tap-image-button")).toHaveClass(
-        /p-button-primary/,
-      );
-      await page.getByTestId("tip-tap-image-button").click();
     });
 
-    test("edit image validates src", async ({ page }) => {
+    test("validates the image source when editing an image", async ({
+      page,
+    }) => {
+      await page.locator(".tiptap img").click();
+      await page.getByTestId("tip-tap-image-button").click();
+
       const dialog = page.getByTestId("tip-tap-image-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("rooms.description.modals.image.edit");
@@ -140,7 +135,25 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
     });
 
-    test("edit image", async ({ page }) => {
+    test("edits an image", async ({ page }) => {
+      await test.step("opens the editor for the existing image", async () => {
+        const image = page.locator(".tiptap img");
+        await expect(image).toBeVisible();
+        await expect(image).toHaveAttribute(
+          "src",
+          "https://localhost/test.jpg",
+        );
+        await expect(image).toHaveAttribute("alt", "Test image");
+        await expect(image).toHaveCSS("width", "250px");
+        await image.click();
+
+        await expect(page.getByTestId("tip-tap-image-button")).toHaveClass(
+          /p-button-primary/,
+        );
+        await page.getByTestId("tip-tap-image-button").click();
+        await expect(page.getByTestId("tip-tap-image-dialog")).toBeVisible();
+      });
+
       const dialog = page.getByTestId("tip-tap-image-dialog");
       await expect(dialog).toContainText("rooms.description.modals.image.edit");
       await expect(dialog.locator("#src")).toHaveValue(
@@ -162,7 +175,10 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(image).toHaveCSS("width", "300px");
     });
 
-    test("delete image", async ({ page }) => {
+    test("deletes an image", async ({ page }) => {
+      await page.locator(".tiptap img").click();
+      await page.getByTestId("tip-tap-image-button").click();
+
       const dialog = page.getByTestId("tip-tap-image-dialog");
       await expect(dialog).toContainText("rooms.description.modals.image.edit");
       await expect(
@@ -181,19 +197,20 @@ test.describe("Rooms view description TipTap Editor", () => {
       roomResponse.data.description = "<p>Room description</p>";
       await page.goto("/rooms/abc-def-123");
       await page.getByTestId("room-description-edit-button").click();
+      await expect(page.getByTestId("tip-tap-editor")).toBeVisible();
+    });
+
+    test("cancels adding a link", async ({ page }) => {
       await expect(
         page.getByTestId("room-description-edit-button"),
       ).toHaveCount(0);
-      await expect(page.getByTestId("tip-tap-editor")).toBeVisible();
 
       await expect(page.locator(".tiptap")).toBeFocused();
       await expect(page.locator(".tiptap p")).toHaveText("Room description");
       await expect(page.locator(".tiptap a")).toHaveCount(0);
 
       await selectRoomDescriptionContent(page);
-    });
 
-    test("cancel adding link", async ({ page }) => {
       const dialog = page.getByTestId("tip-tap-link-dialog");
       await expect(dialog).toHaveCount(0);
       await expect(page.getByTestId("tip-tap-link-button")).toHaveClass(
@@ -211,7 +228,9 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test("add link validates url", async ({ page }) => {
+    test("validates the URL when adding a link", async ({ page }) => {
+      await selectRoomDescriptionContent(page);
+
       await page.getByTestId("tip-tap-link-button").click();
 
       const dialog = page.getByTestId("tip-tap-link-dialog");
@@ -247,7 +266,9 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
     });
 
-    test("add link", async ({ page }) => {
+    test("adds a link", async ({ page }) => {
+      await selectRoomDescriptionContent(page);
+
       await page.getByTestId("tip-tap-link-button").click();
 
       const dialog = page.getByTestId("tip-tap-link-dialog");
@@ -280,33 +301,13 @@ test.describe("Rooms view description TipTap Editor", () => {
         '<a href="https://thm-health.github.io/PILOS-Redirect_Test_Pages/?foo=a&bar=b">Test Link</a>';
       await page.goto("/rooms/abc-def-123");
       await page.getByTestId("room-description-edit-button").click();
-      await expect(
-        page.getByTestId("room-description-edit-button"),
-      ).toHaveCount(0);
       await expect(page.getByTestId("tip-tap-editor")).toBeVisible();
-
-      await expect(page.locator(".tiptap")).toBeFocused();
-      const link = page.locator(".tiptap a");
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute(
-        "href",
-        "https://thm-health.github.io/PILOS-Redirect_Test_Pages/?foo=a&bar=b",
-      );
-      await expect(link).toHaveText("Test Link");
-
-      // Button is already active before the selection
-      await expect(page.getByTestId("tip-tap-link-button")).toHaveClass(
-        /p-button-primary/,
-      );
-
-      await selectRoomDescriptionContent(page);
-      await expect(page.getByTestId("tip-tap-link-button")).toHaveClass(
-        /p-button-primary/,
-      );
-      await page.getByTestId("tip-tap-link-button").click();
     });
 
-    test("edit link validates url", async ({ page }) => {
+    test("validates the URL when editing a link", async ({ page }) => {
+      await selectRoomDescriptionContent(page);
+      await page.getByTestId("tip-tap-link-button").click();
+
       const dialog = page.getByTestId("tip-tap-link-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText("rooms.description.modals.link.edit");
@@ -334,7 +335,34 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toBeEnabled();
     });
 
-    test("edit link", async ({ page }) => {
+    test("edits a link", async ({ page }) => {
+      await test.step("opens the editor for the existing link", async () => {
+        await expect(
+          page.getByTestId("room-description-edit-button"),
+        ).toHaveCount(0);
+
+        await expect(page.locator(".tiptap")).toBeFocused();
+        const link = page.locator(".tiptap a");
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute(
+          "href",
+          "https://thm-health.github.io/PILOS-Redirect_Test_Pages/?foo=a&bar=b",
+        );
+        await expect(link).toHaveText("Test Link");
+
+        // Button is already active before the selection
+        await expect(page.getByTestId("tip-tap-link-button")).toHaveClass(
+          /p-button-primary/,
+        );
+
+        await selectRoomDescriptionContent(page);
+        await expect(page.getByTestId("tip-tap-link-button")).toHaveClass(
+          /p-button-primary/,
+        );
+        await page.getByTestId("tip-tap-link-button").click();
+        await expect(page.getByTestId("tip-tap-link-dialog")).toBeVisible();
+      });
+
       const dialog = page.getByTestId("tip-tap-link-dialog");
       await expect(dialog).toContainText("rooms.description.modals.link.edit");
       await dialog
@@ -357,7 +385,10 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(link).toHaveText("Test Link");
     });
 
-    test("delete link", async ({ page }) => {
+    test("deletes a link", async ({ page }) => {
+      await selectRoomDescriptionContent(page);
+      await page.getByTestId("tip-tap-link-button").click();
+
       const dialog = page.getByTestId("tip-tap-link-dialog");
       await expect(dialog).toContainText("rooms.description.modals.link.edit");
       await expect(dialog.getByTestId("tip-tap-link-delete-button")).toHaveText(
@@ -384,7 +415,7 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(page.locator(".tiptap p")).toHaveText("Room description");
     });
 
-    test("cancel changing source code", async ({ page }) => {
+    test("discards changes to the HTML source", async ({ page }) => {
       const dialog = page.getByTestId("tip-tap-source-dialog");
       await expect(dialog).toHaveCount(0);
       await page.getByTestId("tip-tap-source-button").click();
@@ -401,7 +432,7 @@ test.describe("Rooms view description TipTap Editor", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test("change source code", async ({ page }) => {
+    test("changes the HTML source", async ({ page }) => {
       await page.getByTestId("tip-tap-source-button").click();
 
       const dialog = page.getByTestId("tip-tap-source-dialog");

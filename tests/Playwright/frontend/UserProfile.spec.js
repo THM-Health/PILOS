@@ -26,11 +26,11 @@ const test = mergeTests(
 test.use({ authenticated: true });
 
 test.describe("User profile", () => {
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/profile");
   });
 
-  test("open user profile from the navbar and show it after loading", async ({
+  test("opens the profile from the navigation bar and displays the loaded data", async ({
     page,
     profileUserResponse,
     getProfileUserApiMock,
@@ -70,7 +70,7 @@ test.describe("User profile", () => {
     await expect(page.getByTestId("others-tab-button")).toBeVisible();
   });
 
-  test("open user profile with invalid tab hash", async ({ page }) => {
+  test("opens the profile with an invalid tab hash", async ({ page }) => {
     await page.goto("/profile#tab=invalid");
 
     // Base tab is shown
@@ -80,7 +80,7 @@ test.describe("User profile", () => {
     await expect(page).not.toHaveURL(/#tab=invalid/);
   });
 
-  test("hide edit controls when external_image is true", async ({
+  test("hides edit controls when external_image is true", async ({
     page,
     profileUserResponse,
   }) => {

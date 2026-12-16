@@ -227,107 +227,119 @@ test.describe("Admin settings with view permission only", () => {
   });
 
   test.describe("banner", () => {
-    test("shows the empty banner settings disabled", async ({ page }) => {
+    test("disables the empty banner settings", async ({ page }) => {
       await page.goto("/admin/settings");
       await expect(page.getByText("admin.settings.banner.title")).toBeVisible();
 
-      const enabled = page.getByTestId("banner-enabled-field");
-      await expect(enabled).toBeVisible();
-      await expect(enabled).toContainText("admin.settings.banner.enabled");
-      await expect(enabled).toContainText("app.enable");
-      await expect(enabled.locator("#banner-enabled")).not.toBeChecked();
-      await expect(enabled.locator("#banner-enabled")).toBeDisabled();
+      await test.step("shows a disabled banner with an empty preview", async () => {
+        const enabled = page.getByTestId("banner-enabled-field");
+        await expect(enabled).toBeVisible();
+        await expect(enabled).toContainText("admin.settings.banner.enabled");
+        await expect(enabled).toContainText("app.enable");
+        await expect(enabled.locator("#banner-enabled")).not.toBeChecked();
+        await expect(enabled.locator("#banner-enabled")).toBeDisabled();
 
-      const previewField = page.getByTestId("banner-preview-field");
-      await expect(previewField).toBeVisible();
-      await expect(previewField).toContainText("admin.settings.banner.preview");
-      const banner = previewField.getByTestId("app-banner");
-      await expect(banner).toBeVisible();
-      await expect(banner).not.toHaveAttribute("style", /.*/);
-      await expect(banner.getByTestId("banner-title")).toHaveCount(0);
-      await expect(banner.getByTestId("banner-icon")).toHaveCount(0);
-      await expect(banner.getByTestId("banner-message")).toHaveText("");
-      await expect(banner.getByTestId("banner-link-button")).toHaveCount(0);
+        const previewField = page.getByTestId("banner-preview-field");
+        await expect(previewField).toBeVisible();
+        await expect(previewField).toContainText(
+          "admin.settings.banner.preview",
+        );
+        const banner = previewField.getByTestId("app-banner");
+        await expect(banner).toBeVisible();
+        await expect(banner).not.toHaveAttribute("style", /.*/);
+        await expect(banner.getByTestId("banner-title")).toHaveCount(0);
+        await expect(banner.getByTestId("banner-icon")).toHaveCount(0);
+        await expect(banner.getByTestId("banner-message")).toHaveText("");
+        await expect(banner.getByTestId("banner-link-button")).toHaveCount(0);
+      });
 
-      const textFields = [
-        ["banner-title", "banner_title", null],
-        ["banner-icon", "icon", "icon_description"],
-        ["banner-message", "message", null],
-        ["banner-link", "link", null],
-        ["banner-link-text", "link_text", null],
-      ];
-      for (const [id, key, description] of textFields) {
-        const field = page.getByTestId(`${id}-field`);
-        await expect(field).toBeVisible();
-        await expect(field).toContainText(`admin.settings.banner.${key}`);
-        if (description) {
-          await expect(field).toContainText(
-            `admin.settings.banner.${description}`,
-          );
+      await test.step("disables the empty text and link fields", async () => {
+        const textFields = [
+          ["banner-title", "banner_title", null],
+          ["banner-icon", "icon", "icon_description"],
+          ["banner-message", "message", null],
+          ["banner-link", "link", null],
+          ["banner-link-text", "link_text", null],
+        ];
+        for (const [id, key, description] of textFields) {
+          const field = page.getByTestId(`${id}-field`);
+          await expect(field).toBeVisible();
+          await expect(field).toContainText(`admin.settings.banner.${key}`);
+          if (description) {
+            await expect(field).toContainText(
+              `admin.settings.banner.${description}`,
+            );
+          }
+          await expect(field.locator(`#${id}`)).toHaveValue("");
+          await expect(field.locator(`#${id}`)).toBeDisabled();
         }
-        await expect(field.locator(`#${id}`)).toHaveValue("");
-        await expect(field.locator(`#${id}`)).toBeDisabled();
-      }
+      });
 
-      const linkStyle = page.getByTestId("banner-link-style-field");
-      await expect(linkStyle).toBeVisible();
-      await expect(linkStyle).toContainText("admin.settings.banner.link_style");
-      const linkStyleDropdown = linkStyle.getByTestId(
-        "banner-link-style-dropdown",
-      );
-      await expect(linkStyleDropdown).toHaveText("app.button_styles.primary");
-      await expect(
-        linkStyleDropdown.locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
+      await test.step("shows the default link style and target as read-only", async () => {
+        const linkStyle = page.getByTestId("banner-link-style-field");
+        await expect(linkStyle).toBeVisible();
+        await expect(linkStyle).toContainText(
+          "admin.settings.banner.link_style",
+        );
+        const linkStyleDropdown = linkStyle.getByTestId(
+          "banner-link-style-dropdown",
+        );
+        await expect(linkStyleDropdown).toHaveText("app.button_styles.primary");
+        await expect(
+          linkStyleDropdown.locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
 
-      const linkTarget = page.getByTestId("banner-link-target-field");
-      await expect(linkTarget).toBeVisible();
-      await expect(linkTarget).toContainText(
-        "admin.settings.banner.link_target",
-      );
-      const linkTargetDropdown = linkTarget.getByTestId(
-        "banner-link-target-dropdown",
-      );
-      await expect(linkTargetDropdown).toHaveText("app.link_targets.blank");
-      await expect(
-        linkTargetDropdown.locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
+        const linkTarget = page.getByTestId("banner-link-target-field");
+        await expect(linkTarget).toBeVisible();
+        await expect(linkTarget).toContainText(
+          "admin.settings.banner.link_target",
+        );
+        const linkTargetDropdown = linkTarget.getByTestId(
+          "banner-link-target-dropdown",
+        );
+        await expect(linkTargetDropdown).toHaveText("app.link_targets.blank");
+        await expect(
+          linkTargetDropdown.locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+      });
 
-      const color = page.getByTestId("banner-color-field");
-      await expect(color).toBeVisible();
-      await expect(color).toContainText("admin.settings.banner.color");
-      await expect(color).toContainText("admin.room_types.custom_color");
-      const colorButtons = color.getByTestId("color-button");
-      await expect(colorButtons).toHaveCount(2);
-      for (let i = 0; i < 2; i++) {
-        const button = colorButtons.nth(i);
-        await expect(button).toHaveAttribute("role", "button");
-        await expect(button).toHaveClass(/pointer-events-none/);
-        await expect(button).toHaveClass(/opacity-80/);
-        await expect(button).not.toHaveClass(/cursor-pointer/);
-        await expect(button).not.toHaveClass(/(^|\s)selected(\s|$)/);
-      }
-      await expect(color.locator("#banner-color")).toHaveValue("");
-      await expect(color.locator("#banner-color")).toBeDisabled();
+      await test.step("disables text and background colors with no selection", async () => {
+        const color = page.getByTestId("banner-color-field");
+        await expect(color).toBeVisible();
+        await expect(color).toContainText("admin.settings.banner.color");
+        await expect(color).toContainText("admin.room_types.custom_color");
+        const colorButtons = color.getByTestId("color-button");
+        await expect(colorButtons).toHaveCount(2);
+        for (let i = 0; i < 2; i++) {
+          const button = colorButtons.nth(i);
+          await expect(button).toHaveAttribute("role", "button");
+          await expect(button).toHaveClass(/pointer-events-none/);
+          await expect(button).toHaveClass(/opacity-80/);
+          await expect(button).not.toHaveClass(/cursor-pointer/);
+          await expect(button).not.toHaveClass(/(^|\s)selected(\s|$)/);
+        }
+        await expect(color.locator("#banner-color")).toHaveValue("");
+        await expect(color.locator("#banner-color")).toBeDisabled();
 
-      const background = page.getByTestId("banner-background-field");
-      await expect(background).toBeVisible();
-      await expect(background).toContainText(
-        "admin.settings.banner.background",
-      );
-      await expect(background).toContainText("admin.room_types.custom_color");
-      const backgroundButtons = background.getByTestId("color-button");
-      await expect(backgroundButtons).toHaveCount(10);
-      for (let i = 0; i < 10; i++) {
-        const button = backgroundButtons.nth(i);
-        await expect(button).toHaveAttribute("role", "button");
-        await expect(button).toHaveClass(/pointer-events-none/);
-        await expect(button).toHaveClass(/opacity-80/);
-        await expect(button).not.toHaveClass(/cursor-pointer/);
-        await expect(button).not.toHaveClass(/(^|\s)selected(\s|$)/);
-      }
-      await expect(background.locator("#banner-background")).toHaveValue("");
-      await expect(background.locator("#banner-background")).toBeDisabled();
+        const background = page.getByTestId("banner-background-field");
+        await expect(background).toBeVisible();
+        await expect(background).toContainText(
+          "admin.settings.banner.background",
+        );
+        await expect(background).toContainText("admin.room_types.custom_color");
+        const backgroundButtons = background.getByTestId("color-button");
+        await expect(backgroundButtons).toHaveCount(10);
+        for (let i = 0; i < 10; i++) {
+          const button = backgroundButtons.nth(i);
+          await expect(button).toHaveAttribute("role", "button");
+          await expect(button).toHaveClass(/pointer-events-none/);
+          await expect(button).toHaveClass(/opacity-80/);
+          await expect(button).not.toHaveClass(/cursor-pointer/);
+          await expect(button).not.toHaveClass(/(^|\s)selected(\s|$)/);
+        }
+        await expect(background.locator("#banner-background")).toHaveValue("");
+        await expect(background.locator("#banner-background")).toBeDisabled();
+      });
     });
 
     test.describe("with banner configured", () => {
@@ -492,97 +504,106 @@ test.describe("Admin settings with view permission only", () => {
       settingsResponse.data.room_auto_delete_never_used_period = 730;
     });
 
-    test("shows the room settings disabled", async ({ page }) => {
+    test("shows the room settings as read-only", async ({ page }) => {
       await page.goto("/admin/settings");
 
-      const limit = page.getByTestId("room-limit-field");
-      await expect(limit).toBeVisible();
-      await expect(limit).toContainText("admin.settings.room_limit.title");
-      await expect(limit).toContainText(
-        "admin.settings.room_limit.description",
-      );
-
-      const unlimited = limit.getByTestId("room-limit-mode-unlimited-field");
-      await expect(unlimited).toBeVisible();
-      await expect(unlimited).toContainText("app.unlimited");
-      await expect(
-        unlimited.locator("#room-limit-mode-unlimited"),
-      ).toBeChecked();
-      await expect(
-        unlimited.locator("#room-limit-mode-unlimited"),
-      ).toBeDisabled();
-
-      await expect(limit.locator("#room-limit-custom")).toBeHidden();
-
-      const custom = limit.getByTestId("room-limit-mode-custom-field");
-      await expect(custom).toBeVisible();
-      await expect(custom).toContainText("admin.roles.room_limit.custom");
-      await expect(custom.locator("#room-limit-mode-custom")).not.toBeChecked();
-      await expect(custom.locator("#room-limit-mode-custom")).toBeDisabled();
-
-      const expiration = page.getByTestId(
-        "room-personalized-link-expiration-field",
-      );
-      await expect(expiration).toBeVisible();
-      await expect(expiration).toContainText(
-        "admin.settings.room_personalized_link_expiration.title",
-      );
-      await expect(expiration).toContainText(
-        "admin.settings.room_personalized_link_expiration.description",
-      );
-      const expirationDropdown = expiration.getByTestId(
-        "room-personalized-link-expiration-dropdown",
-      );
-      await expect(expirationDropdown).toHaveText("app.unlimited");
-      await expect(
-        expirationDropdown.locator(".p-select-label"),
-      ).toHaveAttribute("aria-disabled", "true");
-
-      const periods = [
-        ["deadline", "deadline", "admin.settings.two_weeks"],
-        ["inactive", "inactive", "admin.settings.one_month"],
-        ["never-used", "never_used", "admin.settings.two_years"],
-      ];
-      for (const [id, key, text] of periods) {
-        const field = page.getByTestId(`room-auto-delete-${id}-period-field`);
-        await expect(field).toBeVisible();
-        await expect(field).toContainText(
-          `admin.settings.room_auto_delete.${key}_period.title`,
+      await test.step("shows the unlimited room limit as read-only", async () => {
+        const limit = page.getByTestId("room-limit-field");
+        await expect(limit).toBeVisible();
+        await expect(limit).toContainText("admin.settings.room_limit.title");
+        await expect(limit).toContainText(
+          "admin.settings.room_limit.description",
         );
-        await expect(field).toContainText(
-          `admin.settings.room_auto_delete.${key}_period.description`,
-        );
-        const fieldDropdown = field.getByTestId(
-          `room-auto-delete-${id}-dropdown`,
-        );
-        await expect(fieldDropdown).toHaveText(text);
-        await expect(fieldDropdown.locator(".p-select-label")).toHaveAttribute(
-          "aria-disabled",
-          "true",
-        );
-      }
 
-      const terms = page.getByTestId("room-file-terms-of-use-field");
-      await expect(terms).toBeVisible();
-      await expect(terms).toContainText(
-        "admin.settings.room_file_terms_of_use.title",
-      );
-      await expect(terms).toContainText(
-        "admin.settings.room_file_terms_of_use.description",
-      );
-      await expect(terms.locator("#room-file-terms-of-use")).toBeVisible();
-      await expect(terms.locator("#room-file-terms-of-use")).toHaveValue(
-        "Room file terms of use",
-      );
-      await expect(terms.locator("#room-file-terms-of-use")).toBeDisabled();
+        const unlimited = limit.getByTestId("room-limit-mode-unlimited-field");
+        await expect(unlimited).toBeVisible();
+        await expect(unlimited).toContainText("app.unlimited");
+        await expect(
+          unlimited.locator("#room-limit-mode-unlimited"),
+        ).toBeChecked();
+        await expect(
+          unlimited.locator("#room-limit-mode-unlimited"),
+        ).toBeDisabled();
 
-      const hideOwner = page.getByTestId("room-hide-owner-field");
-      await expect(hideOwner).toBeVisible();
-      await expect(hideOwner).toContainText(
-        "admin.settings.room_hide_owner_from_guests",
-      );
-      await expect(hideOwner.locator("#room-hide-owner")).not.toBeChecked();
-      await expect(hideOwner.locator("#room-hide-owner")).toBeDisabled();
+        await expect(limit.locator("#room-limit-custom")).toBeHidden();
+
+        const custom = limit.getByTestId("room-limit-mode-custom-field");
+        await expect(custom).toBeVisible();
+        await expect(custom).toContainText("admin.roles.room_limit.custom");
+        await expect(
+          custom.locator("#room-limit-mode-custom"),
+        ).not.toBeChecked();
+        await expect(custom.locator("#room-limit-mode-custom")).toBeDisabled();
+      });
+
+      await test.step("disables the expiration setting for personalized links", async () => {
+        const expiration = page.getByTestId(
+          "room-personalized-link-expiration-field",
+        );
+        await expect(expiration).toBeVisible();
+        await expect(expiration).toContainText(
+          "admin.settings.room_personalized_link_expiration.title",
+        );
+        await expect(expiration).toContainText(
+          "admin.settings.room_personalized_link_expiration.description",
+        );
+        const expirationDropdown = expiration.getByTestId(
+          "room-personalized-link-expiration-dropdown",
+        );
+        await expect(expirationDropdown).toHaveText("app.unlimited");
+        await expect(
+          expirationDropdown.locator(".p-select-label"),
+        ).toHaveAttribute("aria-disabled", "true");
+      });
+
+      await test.step("shows the automatic deletion periods as read-only", async () => {
+        const periods = [
+          ["deadline", "deadline", "admin.settings.two_weeks"],
+          ["inactive", "inactive", "admin.settings.one_month"],
+          ["never-used", "never_used", "admin.settings.two_years"],
+        ];
+        for (const [id, key, text] of periods) {
+          const field = page.getByTestId(`room-auto-delete-${id}-period-field`);
+          await expect(field).toBeVisible();
+          await expect(field).toContainText(
+            `admin.settings.room_auto_delete.${key}_period.title`,
+          );
+          await expect(field).toContainText(
+            `admin.settings.room_auto_delete.${key}_period.description`,
+          );
+          const fieldDropdown = field.getByTestId(
+            `room-auto-delete-${id}-dropdown`,
+          );
+          await expect(fieldDropdown).toHaveText(text);
+          await expect(
+            fieldDropdown.locator(".p-select-label"),
+          ).toHaveAttribute("aria-disabled", "true");
+        }
+      });
+
+      await test.step("disables the file terms and owner visibility controls", async () => {
+        const terms = page.getByTestId("room-file-terms-of-use-field");
+        await expect(terms).toBeVisible();
+        await expect(terms).toContainText(
+          "admin.settings.room_file_terms_of_use.title",
+        );
+        await expect(terms).toContainText(
+          "admin.settings.room_file_terms_of_use.description",
+        );
+        await expect(terms.locator("#room-file-terms-of-use")).toBeVisible();
+        await expect(terms.locator("#room-file-terms-of-use")).toHaveValue(
+          "Room file terms of use",
+        );
+        await expect(terms.locator("#room-file-terms-of-use")).toBeDisabled();
+
+        const hideOwner = page.getByTestId("room-hide-owner-field");
+        await expect(hideOwner).toBeVisible();
+        await expect(hideOwner).toContainText(
+          "admin.settings.room_hide_owner_from_guests",
+        );
+        await expect(hideOwner.locator("#room-hide-owner")).not.toBeChecked();
+        await expect(hideOwner.locator("#room-hide-owner")).toBeDisabled();
+      });
     });
 
     test("shows a custom room limit and hidden owner disabled", async ({

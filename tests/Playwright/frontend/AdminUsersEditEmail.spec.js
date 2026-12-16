@@ -90,7 +90,7 @@ test.describe("Admin users edit email", () => {
       await page.locator("#email").fill("laura.rivera@example.com");
     });
 
-    test("change the user's email address", async ({
+    test("changes the user's email address", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -121,7 +121,7 @@ test.describe("Admin users edit email", () => {
       await expect(page.getByTestId("users-delete-button")).toBeVisible();
       await expect(page.locator("#current_password")).toHaveCount(0);
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the email field and user edit controls while saving", async () => {
         await expect(page.getByTestId("base-tab-button")).toBeDisabled();
         await expect(page.getByTestId("email-tab-button")).toBeDisabled();
         await expect(page.getByTestId("security-tab-button")).toBeDisabled();

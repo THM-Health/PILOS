@@ -464,7 +464,9 @@ test.describe("Rooms view settings room type actions", () => {
       }
     });
 
-    test("change the room type", async ({ page }) => {
+    test("changes the room type and resets settings to its defaults", async ({
+      page,
+    }) => {
       const changeDialog = page.getByTestId("room-type-change-dialog");
       const confirmationDialog = page.getByTestId(
         "room-type-change-confirmation-dialog",
@@ -1527,7 +1529,9 @@ test.describe("Rooms view settings room type actions", () => {
       }
     });
 
-    test("change the room type without expert settings", async ({ page }) => {
+    test("changes the room type without resetting guest access", async ({
+      page,
+    }) => {
       const changeDialog = page.getByTestId("room-type-change-dialog");
       const confirmationDialog = page.getByTestId(
         "room-type-change-confirmation-dialog",
@@ -1541,8 +1545,9 @@ test.describe("Rooms view settings room type actions", () => {
       await changeDialog.getByTestId("room-type-select-option").nth(2).click();
       await changeDialog.getByTestId("dialog-save-button").click();
       await expect(confirmationDialog).toBeVisible();
-      await confirmationDialog.locator("#reset-to-defaults").click();
-      await confirmationDialog.locator("#reset-to-defaults").click();
+      await expect(
+        confirmationDialog.locator("#reset-to-defaults"),
+      ).not.toBeChecked();
       await confirmationDialog
         .getByTestId("confirmation-dialog-save-button")
         .click();
@@ -1957,7 +1962,7 @@ test.describe("Rooms view settings room type actions", () => {
     });
   });
 
-  test.describe("errors loading room types", () => {
+  test.describe("room type list load errors", () => {
     test("disables the room type dialog while loading", async ({
       page,
       getRoomTypesApiMock,

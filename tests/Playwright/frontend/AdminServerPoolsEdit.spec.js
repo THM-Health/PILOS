@@ -36,11 +36,11 @@ test.describe("Admin server pools edit", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/server_pools/1");
   });
 
-  test("visit with user without permission to edit server pools", async ({
+  test("redirects to the home page without permission to edit server pools", async ({
     page,
     currentUserResponse,
   }) => {
@@ -55,7 +55,7 @@ test.describe("Admin server pools edit", () => {
 
     await expectToastAndClose(page, "app.flash.unauthorized");
 
-    await expect(page).not.toHaveURL(/\/admin\/server_pools\/1\/edit/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("h1")).toContainText("home.title");
   });
 
@@ -169,7 +169,7 @@ test.describe("Admin server pools edit", () => {
     );
   });
 
-  test("switch to the next page of servers", async ({
+  test("loads the next page of servers", async ({
     page,
     serverSelect,
     getServersApiMock,
@@ -244,7 +244,7 @@ test.describe("Admin server pools edit", () => {
     );
   });
 
-  test("select servers from the next page and remove one", async ({
+  test("selects servers from the next page and removes one", async ({
     page,
     serverSelect,
     getServersApiMock,
@@ -289,7 +289,7 @@ test.describe("Admin server pools edit", () => {
     await expect(serverSelect.visibleRemoveButtons).toHaveCount(3);
   });
 
-  test("save server pool changes", async ({
+  test("saves server pool changes", async ({
     page,
     serverPoolResponse,
     serverSelect,
@@ -347,7 +347,7 @@ test.describe("Admin server pools edit", () => {
     const cancelButton = page.getByTestId("server-pools-cancel-edit-button");
     await expect(cancelButton).toHaveJSProperty("tagName", "BUTTON");
 
-    await test.step("checks disabled controls while loading", async () => {
+    await test.step("disables the form while saving the server pool", async () => {
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(page.locator("#name")).toBeDisabled();
       await expect(page.locator("#description")).toBeDisabled();
@@ -538,7 +538,7 @@ test.describe("Admin server pools edit", () => {
         });
       });
 
-      test("reload and a second stale error shows the dialog again", async ({
+      test("reopens the conflict dialog when saving stale data after a reload", async ({
         page,
       }) => {
         await page.getByTestId("stale-dialog-reject-button").click();
@@ -566,13 +566,14 @@ test.describe("Admin server pools edit", () => {
           page,
           serverPoolResponse,
         }) => {
+          const dialog = page.getByTestId("stale-server-pool-dialog");
+          await expect(dialog).toBeVisible();
+
           if (reloadFirst) {
             await page.getByTestId("stale-dialog-reject-button").click();
             await expect(page.locator("#name")).toHaveValue("Server Pool 1");
             await page.getByTestId("server-pools-save-button").click();
-            await expect(
-              page.getByTestId("stale-server-pool-dialog"),
-            ).toBeVisible();
+            await expect(dialog).toBeVisible();
           }
 
           const putServerPoolApiMock = await mockApiRequest(
@@ -582,7 +583,7 @@ test.describe("Admin server pools edit", () => {
             { json: serverPoolResponse },
           );
 
-          await page.getByTestId("stale-dialog-accept-button").click();
+          await dialog.getByTestId("stale-dialog-accept-button").click();
 
           // The edited form deselected "Server 01", the reloaded one has only "Server 01"
           const request = await putServerPoolApiMock.waitForRequest();
@@ -631,7 +632,7 @@ test.describe("Admin server pools edit", () => {
     });
   });
 
-  test("check button visibility without delete permission", async ({
+  test("hides the delete button without delete permission", async ({
     page,
     currentUserResponse,
   }) => {

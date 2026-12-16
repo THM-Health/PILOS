@@ -259,7 +259,7 @@ test.describe("User profile base", () => {
       await expect(page.getByTestId("image-zoom-display")).toHaveText("100%");
     });
 
-    test("save crop shows the preview", async ({ page }) => {
+    test("shows the cropped image after saving", async ({ page }) => {
       await expect(page.getByTestId("crop-image-dialog")).toBeVisible();
       await page.getByTestId("dialog-save-button").click();
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
@@ -285,7 +285,9 @@ test.describe("User profile base", () => {
       ).toBeVisible();
     });
 
-    test("reset the upload and upload again", async ({ page }) => {
+    test("allows another upload after resetting the image", async ({
+      page,
+    }) => {
       await page.getByTestId("dialog-save-button").click();
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
 
@@ -385,7 +387,7 @@ test.describe("User profile base", () => {
     });
   });
 
-  test("change profile locale", async ({ page }) => {
+  test("changes the profile language", async ({ page }) => {
     await page.goto("/profile");
 
     await expect(page.getByTestId("locale-dropdown-items")).toHaveCount(0);
@@ -410,7 +412,7 @@ test.describe("User profile base", () => {
     await expect(page.getByTestId("locale-dropdown")).toHaveText("Deutsch");
   });
 
-  test("change profile timezone", async ({ page }) => {
+  test("changes the profile time zone", async ({ page }) => {
     await page.goto("/profile");
 
     await page.getByTestId("timezone-dropdown").click();
@@ -424,86 +426,78 @@ test.describe("User profile base", () => {
     );
   });
 
-  test.describe("save changes", () => {
-    let savedUser;
-    let getCurrentUserApiMock;
+  test("saves profile changes", async ({
+    page,
+    baseURL,
+    profileUserResponse,
+    currentUserResponse,
+    getCurrentUserApiMock,
+  }) => {
+    const savedUser = structuredClone(profileUserResponse);
+    savedUser.data.firstname = "Laura";
+    savedUser.data.lastname = "Rivera";
+    savedUser.data.user_locale = "de";
+    savedUser.data.timezone = "Europe/Berlin";
+    savedUser.data.image = baseURL + "/test.jpg";
+    savedUser.data.updated_at = "2024-09-13T14:22:26.000000Z";
 
-    test.beforeEach(
-      async ({ page, baseURL, profileUserResponse, currentUserResponse }) => {
-        savedUser = structuredClone(profileUserResponse);
-        savedUser.data.firstname = "Laura";
-        savedUser.data.lastname = "Rivera";
-        savedUser.data.user_locale = "de";
-        savedUser.data.timezone = "Europe/Berlin";
-        savedUser.data.image = baseURL + "/test.jpg";
-        savedUser.data.updated_at = "2024-09-13T14:22:26.000000Z";
+    Object.assign(currentUserResponse.data, {
+      firstname: "Laura",
+      lastname: "Rivera",
+      user_locale: "de",
+    });
 
-        const updatedCurrentUser = structuredClone(currentUserResponse);
-        updatedCurrentUser.data.firstname = "Laura";
-        updatedCurrentUser.data.lastname = "Rivera";
-        updatedCurrentUser.data.user_locale = "de";
-        getCurrentUserApiMock = await mockApiRequest(
-          page,
-          "GET",
-          "currentUser",
-          {
-            json: updatedCurrentUser,
-          },
-        );
+    await test.step("changes profile details and uploads a photo", async () => {
+      await page.goto("/profile");
+      await expect(page.locator("#firstname")).toHaveValue("John");
 
-        await page.goto("/profile");
-        await expect(page.locator("#firstname")).toHaveValue("John");
+      await page.locator("#firstname").fill("Laura");
+      await page.locator("#lastname").fill("Rivera");
 
-        await page.locator("#firstname").fill("Laura");
-        await page.locator("#lastname").fill("Rivera");
+      await page.getByTestId("locale-dropdown").click();
+      await page.getByTestId("locale-dropdown-option").nth(0).click();
+      await page.getByTestId("timezone-dropdown").click();
+      await page.getByTestId("timezone-dropdown-option").nth(2).click();
 
-        await page.getByTestId("locale-dropdown").click();
-        await page.getByTestId("locale-dropdown-option").nth(0).click();
-        await page.getByTestId("timezone-dropdown").click();
-        await page.getByTestId("timezone-dropdown-option").nth(2).click();
+      await page
+        .getByTestId("upload-file-input")
+        .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
+      await page.getByTestId("dialog-save-button").click();
+      await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
+    });
 
-        await page
-          .getByTestId("upload-file-input")
-          .setInputFiles("tests/Playwright/test-data/files/profileImage.jpg");
-        await page.getByTestId("dialog-save-button").click();
-        await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
-      },
-    );
+    const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
+      json: savedUser,
+      hold: true,
+    });
 
-    test("save profile changes", async ({ page, baseURL }) => {
-      const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
-        json: savedUser,
-        hold: true,
-      });
+    const saveButton = page.getByTestId("user-tab-profile-save-button");
+    await expect(saveButton).toHaveText("app.save");
+    await saveButton.click();
+    await postUserApiMock.waitForRequest();
 
-      const saveButton = page.getByTestId("user-tab-profile-save-button");
-      await expect(saveButton).toHaveText("app.save");
-      await saveButton.click();
-      await postUserApiMock.waitForRequest();
+    await test.step("disables profile fields while saving", async () => {
+      await expect(page.locator("#firstname")).toBeDisabled();
+      await expect(page.locator("#lastname")).toBeDisabled();
+      await expect(page.locator("#authenticator")).toBeDisabled();
 
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(page.locator("#firstname")).toBeDisabled();
-        await expect(page.locator("#lastname")).toBeDisabled();
-        await expect(page.locator("#authenticator")).toBeDisabled();
+      await expect(page.getByTestId("upload-file-button")).toBeDisabled();
+      await expect(page.getByTestId("reset-file-upload-button")).toBeDisabled();
 
-        await expect(page.getByTestId("upload-file-button")).toBeDisabled();
-        await expect(
-          page.getByTestId("reset-file-upload-button"),
-        ).toBeDisabled();
+      await expect(
+        page.getByTestId("locale-dropdown").locator(".p-select-label"),
+      ).toHaveAttribute("aria-disabled", "true");
+      await expect(
+        page.getByTestId("timezone-dropdown").locator(".p-select-label"),
+      ).toHaveAttribute("aria-disabled", "true");
 
-        await expect(
-          page.getByTestId("locale-dropdown").locator(".p-select-label"),
-        ).toHaveAttribute("aria-disabled", "true");
-        await expect(
-          page.getByTestId("timezone-dropdown").locator(".p-select-label"),
-        ).toHaveAttribute("aria-disabled", "true");
+      await expect(saveButton).toBeDisabled();
+    });
 
-        await expect(saveButton).toBeDisabled();
-      });
+    await postUserApiMock.release();
+    await expect(page.locator("#firstname")).toBeEnabled();
 
-      await postUserApiMock.release();
-      await expect(page.locator("#firstname")).toBeEnabled();
-
+    await test.step("sends the updated profile and cropped photo", async () => {
       const requestFormData = await getRequestFormData(
         await postUserApiMock.waitForRequest(),
       );
@@ -523,7 +517,9 @@ test.describe("User profile base", () => {
         "profile-image-preview.jpg",
         IMAGE_SNAPSHOT_OPTIONS,
       );
+    });
 
+    await test.step("shows the saved profile", async () => {
       await getCurrentUserApiMock.waitForRequest(2);
 
       await expect(page.locator("#firstname")).toHaveValue("Laura");
@@ -572,7 +568,7 @@ test.describe("User profile base", () => {
       await expect(page.getByTestId("profile-image-preview")).toBeVisible();
     });
 
-    test("delete the profile image", async ({ page }) => {
+    test("deletes the profile image", async ({ page }) => {
       const deleteButton = page.getByTestId("delete-image-button");
       await expect(deleteButton).toHaveText("admin.users.image.delete");
       await deleteButton.click();
@@ -587,7 +583,10 @@ test.describe("User profile base", () => {
       await expect(deleteButton).toHaveCount(0);
     });
 
-    test("undo delete of the profile image", async ({ page, baseURL }) => {
+    test("restores the profile image after undoing deletion", async ({
+      page,
+      baseURL,
+    }) => {
       await page.getByTestId("delete-image-button").click();
 
       const undoButton = page.getByTestId("undo-delete-button");
@@ -602,7 +601,7 @@ test.describe("User profile base", () => {
       ).toHaveAttribute("src", baseURL + "/test.jpg");
     });
 
-    test("save after deleting the profile image", async ({
+    test("saves after deleting the profile image", async ({
       page,
       profileUserResponse,
       currentUserResponse,
@@ -821,7 +820,7 @@ test.describe("User profile base", () => {
     });
   });
 
-  test("view without users.updateOwnAttributes permission", async ({
+  test("shows the profile without users.updateOwnAttributes permission", async ({
     page,
     currentUserResponse,
   }) => {
@@ -862,7 +861,10 @@ test.describe("User profile base", () => {
     );
   });
 
-  test("view as external user", async ({ page, profileUserResponse }) => {
+  test("shows the available settings for an external user", async ({
+    page,
+    profileUserResponse,
+  }) => {
     profileUserResponse.data.authenticator = "ldap";
     profileUserResponse.data.external_id = "jdo";
 
@@ -906,7 +908,7 @@ test.describe("User profile base", () => {
     );
   });
 
-  test.describe("load timezones error", () => {
+  test.describe("timezone load errors", () => {
     test("500 error shows timezone errors and recovers on retry", async ({
       page,
       timezonesResponse,

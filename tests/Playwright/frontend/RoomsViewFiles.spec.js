@@ -617,7 +617,7 @@ test.describe("Rooms view files", () => {
       ).toBeNull();
     });
 
-    test("420 error redirects guests to the home page", async ({
+    test("420 error shows the guests-only message and leaves the room", async ({
       page,
       postRoomAuthApiMock,
       getRoomFilesApiMock,
@@ -634,11 +634,11 @@ test.describe("Rooms view files", () => {
 
       await expectToastAndClose(page, "app.flash.guests_only");
 
-      await expect(page).not.toHaveURL(/\/rooms/);
+      await expect(page).toHaveURL((url) => url.pathname === "/");
     });
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows the retry state and recovers after retry", async ({
       page,
       getRoomFilesApiMock,
@@ -1428,7 +1428,7 @@ test.describe("Rooms view files", () => {
       await expect(page.getByTestId("room-file-item")).toHaveCount(0);
     });
 
-    test.describe("with files on two pages", () => {
+    test.describe("with paginated search results", () => {
       test.beforeEach(
         async ({ page, roomFilesResponse, getRoomFilesApiMock }) => {
           roomFilesResponse.meta.per_page = 1;
@@ -1436,24 +1436,23 @@ test.describe("Rooms view files", () => {
           roomFilesResponse.meta.total = 2;
           roomFilesResponse.meta.total_no_filter = 2;
 
-          const filesRequest = getRoomFilesApiMock.waitForNextRequest();
           const search = page.getByTestId("room-files-search");
           await search.locator("input").fill("File");
+          const request = getRoomFilesApiMock.waitForNextResponse();
           await search.locator("button").click();
-          expect(getRequestQuery(await filesRequest)).toMatchObject({
+          expect(getRequestQuery(await request)).toMatchObject({
             query: "File",
             page: "1",
           });
-
-          await expect(page.getByTestId("room-file-item")).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         },
       );
 
-      test("shows the first page", async ({ page }) => {
+      test("shows the first page of matching files", async ({ page }) => {
+        await expect(page.getByTestId("room-file-item")).toHaveCount(1);
         await expect(page.getByTestId("room-file-item").first()).toContainText(
           "File1.pdf",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
@@ -1499,7 +1498,7 @@ test.describe("Rooms view files", () => {
     });
   });
 
-  test.describe("filter", () => {
+  test.describe("filtering", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/rooms/abc-def-123#tab=files");
       await expect(page.getByTestId("room-file-item")).toHaveCount(3);
@@ -1589,7 +1588,7 @@ test.describe("Rooms view files", () => {
       await expect(page.getByTestId("room-file-item")).toHaveCount(0);
     });
 
-    test.describe("with files on two pages", () => {
+    test.describe("filtered to downloadable files", () => {
       test.beforeEach(
         async ({ page, roomFilesResponse, getRoomFilesApiMock }) => {
           roomFilesResponse.meta.per_page = 1;
@@ -1597,25 +1596,24 @@ test.describe("Rooms view files", () => {
           roomFilesResponse.meta.total = 2;
           roomFilesResponse.meta.total_no_filter = 2;
 
-          const filesRequest = getRoomFilesApiMock.waitForNextRequest();
+          const request = getRoomFilesApiMock.waitForNextResponse();
           await selectFilter(page, 1);
-          expect(getRequestQuery(await filesRequest)).toMatchObject({
+          expect(getRequestQuery(await request)).toMatchObject({
             filter: "downloadable",
             page: "1",
           });
-
-          await expect(page.getByTestId("room-file-item")).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         },
       );
 
-      test("shows the first page", async ({ page }) => {
+      test("shows the first page of downloadable files", async ({ page }) => {
+        await expect(page.getByTestId("room-file-item")).toHaveCount(1);
         await expect(page.getByTestId("filter-dropdown")).toHaveText(
           "rooms.files.filter.downloadable",
         );
         await expect(page.getByTestId("room-file-item").first()).toContainText(
           "File1.pdf",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
@@ -1661,7 +1659,7 @@ test.describe("Rooms view files", () => {
     });
   });
 
-  test.describe("sort", () => {
+  test.describe("sorting", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/rooms/abc-def-123#tab=files");
       await expect(page.getByTestId("room-file-item")).toHaveCount(3);
@@ -1703,30 +1701,25 @@ test.describe("Rooms view files", () => {
       await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
     });
 
-    test.describe("by filename", () => {
+    test.describe("sorted by filename", () => {
       test.beforeEach(
         async ({ page, roomFilesResponse, getRoomFilesApiMock }) => {
           roomFilesResponse.meta.per_page = 1;
           roomFilesResponse.meta.last_page = 3;
 
-          await page.getByTestId("sorting-type-dropdown").click();
-          const filesRequest = getRoomFilesApiMock.waitForNextRequest();
-          await page
-            .getByTestId("sorting-type-dropdown-items")
-            .getByTestId("sorting-type-dropdown-option")
-            .nth(0)
-            .click();
-          expect(getRequestQuery(await filesRequest)).toMatchObject({
+          const request = getRoomFilesApiMock.waitForNextResponse();
+          await selectSortType(page, 0);
+          expect(getRequestQuery(await request)).toMatchObject({
             sort_by: "filename",
             sort_direction: "desc",
             page: "1",
           });
-
-          await expect(page.getByTestId("room-file-item")).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         },
       );
 
-      test("shows the first page", async ({ page }) => {
+      test("shows the first page sorted by filename", async ({ page }) => {
+        await expect(page.getByTestId("room-file-item")).toHaveCount(1);
         await expect(
           page.getByTestId("sorting-type-dropdown-items"),
         ).toHaveCount(0);
@@ -1736,7 +1729,6 @@ test.describe("Rooms view files", () => {
         await expect(page.getByTestId("room-file-item").first()).toContainText(
           "File1.pdf",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         await expectActivePage(page, 0);
       });
 
@@ -1785,7 +1777,7 @@ test.describe("Rooms view files", () => {
 
       test.describe("ascending", () => {
         test.beforeEach(async ({ page, getRoomFilesApiMock }) => {
-          const filesRequest = getRoomFilesApiMock.waitForNextRequest();
+          const filesRequest = getRoomFilesApiMock.waitForNextResponse();
           await page
             .getByTestId("sorting-type-inputgroup")
             .locator("button")

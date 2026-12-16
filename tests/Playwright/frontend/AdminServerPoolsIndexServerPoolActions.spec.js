@@ -66,7 +66,7 @@ test.describe("Admin server pools index server pool actions", () => {
       await expect(continueButton).toHaveText("app.yes");
       await continueButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting the server pool", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
         );
@@ -105,7 +105,7 @@ test.describe("Admin server pools index server pool actions", () => {
       });
     });
 
-    test.describe("with opened dialog", () => {
+    test.describe("with the confirmation dialog open", () => {
       test.beforeEach(async ({ page }) => {
         await page
           .getByTestId("server-pool-item")
@@ -267,13 +267,13 @@ test.describe("Admin server pools index server pool actions", () => {
     });
   });
 
-  test("open add new server pool page", async ({ page }) => {
+  test("opens the server pool creation page", async ({ page }) => {
     await page.getByTestId("server-pools-add-button").click();
 
     await expect(page).toHaveURL(/\/admin\/server_pools\/new/);
   });
 
-  test("open edit server pool page", async ({ page }) => {
+  test("opens the server pool editor", async ({ page }) => {
     await page
       .getByTestId("server-pool-item")
       .nth(0)
@@ -283,7 +283,7 @@ test.describe("Admin server pools index server pool actions", () => {
     await expect(page).toHaveURL(/\/admin\/server_pools\/1\/edit/);
   });
 
-  test("open view server pool page", async ({ page }) => {
+  test("opens the server pool details", async ({ page }) => {
     await page
       .getByTestId("server-pool-item")
       .nth(0)

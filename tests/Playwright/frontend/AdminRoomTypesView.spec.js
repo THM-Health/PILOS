@@ -27,11 +27,11 @@ test.describe("Admin room types view", () => {
     currentUserResponse.data.permissions = ["admin.view", "roomTypes.view"];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/room_types/3");
   });
 
-  test("visit with user without permission to view room types", async ({
+  test("redirects to the home page without permission to view room types", async ({
     page,
     currentUserResponse,
   }) => {
@@ -43,7 +43,7 @@ test.describe("Admin room types view", () => {
 
     // Check if welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/room_types\/3/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test("shows initial room type loading state", async ({
@@ -477,7 +477,7 @@ test.describe("Admin room types view", () => {
     await expect(chips.getByTestId("remove-server-button")).toHaveCount(0);
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows the retry option", async ({
       page,
       roomTypeResponse,

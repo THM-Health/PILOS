@@ -22,11 +22,11 @@ test.describe("Admin servers new", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/servers/new");
   });
 
-  test("visit with user without permission to add new servers", async ({
+  test("redirects to the home page without permission to add new servers", async ({
     page,
     currentUserResponse,
   }) => {
@@ -43,7 +43,7 @@ test.describe("Admin servers new", () => {
 
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/servers/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("form", () => {
@@ -154,7 +154,7 @@ test.describe("Admin servers new", () => {
       );
     });
 
-    test("select strength", async ({ serverForm }) => {
+    test("selects the server strength", async ({ serverForm }) => {
       await expect(serverForm.strengthOptions).toHaveCount(10);
 
       for (let i = 0; i < 10; i++) {
@@ -174,7 +174,7 @@ test.describe("Admin servers new", () => {
       }
     });
 
-    test("select status", async ({ serverForm }) => {
+    test("selects the server status", async ({ serverForm }) => {
       await expect(serverForm.statusItems).toHaveCount(0);
       await serverForm.statusDropdown.click();
       await expect(serverForm.statusItems).toBeVisible();
@@ -244,7 +244,7 @@ test.describe("Admin servers new", () => {
         await serverForm.saveButton.click();
         await postServersApiMock.waitForRequest();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables the form while creating the server", async () => {
           await expect(page.getByTestId("overlay")).toBeVisible();
           await expect(serverForm.name).toBeDisabled();
           await expect(serverForm.description).toBeDisabled();

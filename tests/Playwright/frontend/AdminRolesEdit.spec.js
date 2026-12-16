@@ -35,11 +35,11 @@ test.describe("Admin roles edit", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/roles/2/edit");
   });
 
-  test("visit with user without permission to edit roles", async ({
+  test("redirects to the home page without permission to edit roles", async ({
     page,
     currentUserResponse,
   }) => {
@@ -55,7 +55,7 @@ test.describe("Admin roles edit", () => {
 
     // Check if welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/roles\/2\/edit/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("loading and buttons", () => {
@@ -192,7 +192,7 @@ test.describe("Admin roles edit", () => {
       await expect(page.locator("#room-limit")).toHaveCount(0);
     });
 
-    test("select unlimited room limit", async ({ page }) => {
+    test("selects the unlimited room limit", async ({ page }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -241,7 +241,7 @@ test.describe("Admin roles edit", () => {
       await expect(page.locator("#room-limit")).toHaveValue("5");
     });
 
-    test("switch from custom room limit to default", async ({
+    test("restores the default room limit after selecting a custom limit", async ({
       page,
       roleResponse,
     }) => {
@@ -275,7 +275,7 @@ test.describe("Admin roles edit", () => {
     });
 
     test.describe("with included permissions", () => {
-      test("change permissions of category rooms", async ({ page }) => {
+      test("changes permissions in the rooms category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -320,7 +320,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category meetings", async ({ page }) => {
+      test("changes permissions in the meetings category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -359,7 +359,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category admin", async ({ page }) => {
+      test("changes permissions in the admin category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -398,7 +398,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category settings", async ({ page }) => {
+      test("changes permissions in the settings category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -440,7 +440,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category system", async ({ page }) => {
+      test("changes permissions in the system category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -479,7 +479,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category users", async ({ page }) => {
+      test("changes permissions in the users category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -533,7 +533,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category roles", async ({ page }) => {
+      test("changes permissions in the roles category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -584,7 +584,9 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category room_types", async ({ page }) => {
+      test("changes permissions in the room_types category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -632,7 +634,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category servers", async ({ page }) => {
+      test("changes permissions in the servers category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -683,7 +685,9 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category server_pools", async ({ page }) => {
+      test("changes permissions in the server_pools category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -734,7 +738,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category streaming", async ({
+      test("changes permissions in the streaming category", async ({
         page,
         roleResponse,
       }) => {
@@ -801,7 +805,7 @@ test.describe("Admin roles edit", () => {
         roleResponse.data.permissions = [];
       });
 
-      test("change permissions of category rooms", async ({ page }) => {
+      test("changes permissions in the rooms category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -842,7 +846,9 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("initial permissions of category meetings", async ({ page }) => {
+      test("shows initial permissions in the meetings category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -860,7 +866,9 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("initial permissions of category admin", async ({ page }) => {
+      test("shows initial permissions in the admin category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
 
         await expect(page.locator("#name")).toHaveValue("Staff");
@@ -879,7 +887,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category settings", async ({ page }) => {
+      test("changes permissions in the settings category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -918,7 +926,9 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("initial permissions of category system", async ({ page }) => {
+      test("shows initial permissions in the system category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
 
         await expect(page.locator("#name")).toHaveValue("Staff");
@@ -937,7 +947,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("change permissions of category users", async ({ page }) => {
+      test("changes permissions in the users category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -984,7 +994,7 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("change permissions of category roles", async ({ page }) => {
+      test("changes permissions in the roles category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1029,7 +1039,9 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("change permissions of category room_types", async ({ page }) => {
+      test("changes permissions in the room_types category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1072,7 +1084,7 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("change permissions of category servers", async ({ page }) => {
+      test("changes permissions in the servers category", async ({ page }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1117,7 +1129,9 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("change permissions of category server_pools", async ({ page }) => {
+      test("changes permissions in the server_pools category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1162,7 +1176,9 @@ test.describe("Admin roles edit", () => {
         });
       });
 
-      test("change permissions of category streaming", async ({ page }) => {
+      test("changes permissions in the streaming category", async ({
+        page,
+      }) => {
         await page.goto("/admin/roles/2/edit");
         await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1285,7 +1301,7 @@ test.describe("Admin roles edit", () => {
         }
       });
 
-      test("select permission that includes restricted permission", async ({
+      test("selects a permission that includes a restricted permission", async ({
         page,
         permissionsResponse,
       }) => {
@@ -1395,7 +1411,7 @@ test.describe("Admin roles edit", () => {
   });
 
   test.describe("save", () => {
-    test("save changed name, room limit and permissions", async ({
+    test("saves the updated name, room limit and permissions", async ({
       page,
       getRoleApiMock,
       roleResponse,
@@ -1492,7 +1508,7 @@ test.describe("Admin roles edit", () => {
       });
     });
 
-    test("save custom room limit", async ({ page, roleResponse }) => {
+    test("saves a custom room limit", async ({ page, roleResponse }) => {
       await page.goto("/admin/roles/2/edit");
       await expect(page.locator("#name")).toHaveValue("Staff");
 
@@ -1544,7 +1560,7 @@ test.describe("Admin roles edit", () => {
       });
     });
 
-    test("save unlimited room limit without changing it", async ({
+    test("preserves the unlimited room limit when saving", async ({
       page,
       roleResponse,
     }) => {
@@ -1577,7 +1593,7 @@ test.describe("Admin roles edit", () => {
       );
     });
 
-    test("save default room limit after switching from custom", async ({
+    test("saves the default room limit after switching from a custom limit", async ({
       page,
       roleResponse,
     }) => {
@@ -1930,7 +1946,7 @@ test.describe("Admin roles edit", () => {
     await expect(page.getByTestId("roles-save-button")).toBeEnabled();
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows a retry option for role permissions", async ({
       page,
       roleResponse,

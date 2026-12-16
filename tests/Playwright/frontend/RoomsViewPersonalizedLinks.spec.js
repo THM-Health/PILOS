@@ -137,7 +137,7 @@ test.describe("Rooms view personalized links", () => {
     });
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows the retry state and recovers after retry", async ({
       page,
       getRoomPersonalizedLinksApiMock,
@@ -664,7 +664,7 @@ test.describe("Rooms view personalized links", () => {
       );
     });
 
-    test.describe("with multiple pages", () => {
+    test.describe("with paginated search results", () => {
       test.beforeEach(
         async ({
           page,
@@ -679,34 +679,26 @@ test.describe("Rooms view personalized links", () => {
           personalizedLinksResponse.meta.per_page = 1;
           personalizedLinksResponse.meta.last_page = 2;
           personalizedLinksResponse.meta.total = 2;
-          const linksRequest =
-            getRoomPersonalizedLinksApiMock.waitForNextRequest();
 
-          await page
-            .getByTestId("room-personalized-links-search")
-            .locator("input")
-            .fill("Doe");
-          await page
-            .getByTestId("room-personalized-links-search")
-            .locator("button")
-            .click();
-
-          expect(getRequestQuery(await linksRequest)).toMatchObject({
+          const search = page.getByTestId("room-personalized-links-search");
+          await search.locator("input").fill("Doe");
+          const request = getRoomPersonalizedLinksApiMock.waitForNextResponse();
+          await search.locator("button").click();
+          expect(getRequestQuery(await request)).toMatchObject({
             query: "Doe",
             page: "1",
           });
-
-          await expect(
-            page.getByTestId("room-personalized-link-item"),
-          ).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         },
       );
 
-      test("shows the links of the search", async ({ page }) => {
+      test("shows matching links and pagination", async ({ page }) => {
+        await expect(
+          page.getByTestId("room-personalized-link-item"),
+        ).toHaveCount(1);
         await expect(
           page.getByTestId("room-personalized-link-item").first(),
         ).toContainText("John Doe");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
@@ -772,14 +764,18 @@ test.describe("Rooms view personalized links", () => {
     });
   });
 
-  test.describe("filter", () => {
+  test.describe("filtering", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto("/rooms/abc-def-123#tab=tokens");
+      await expect(page.getByTestId("room-personalized-link-item")).toHaveCount(
+        3,
+      );
+    });
+
     test("loads the personalized links without a filter", async ({
-      page,
       getRoomPersonalizedLinksApiMock,
     }) => {
-      const linksRequest = getRoomPersonalizedLinksApiMock.waitForNextRequest();
-
-      await page.goto("/rooms/abc-def-123#tab=tokens");
+      const linksRequest = getRoomPersonalizedLinksApiMock.waitForRequest();
 
       const query = getRequestQuery(await linksRequest);
       expect(query.filter).toBeUndefined();
@@ -787,11 +783,6 @@ test.describe("Rooms view personalized links", () => {
     });
 
     test("shows the filter options", async ({ page }) => {
-      await page.goto("/rooms/abc-def-123#tab=tokens");
-      await expect(page.getByTestId("room-personalized-link-item")).toHaveCount(
-        3,
-      );
-
       await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
 
       const dropdown = page.getByTestId("filter-dropdown");
@@ -809,170 +800,156 @@ test.describe("Rooms view personalized links", () => {
       await expect(options.first()).toHaveAttribute("aria-selected", "true");
     });
 
-    test.describe("after loading", () => {
-      test.beforeEach(async ({ page }) => {
-        await page.goto("/rooms/abc-def-123#tab=tokens");
-        await expect(
-          page.getByTestId("room-personalized-link-item"),
-        ).toHaveCount(3);
+    test("shows a message if no links match the filter", async ({
+      page,
+      personalizedLinksResponse,
+      getRoomPersonalizedLinksApiMock,
+    }) => {
+      personalizedLinksResponse.data = [];
+      personalizedLinksResponse.meta.total = 0;
+      const linksRequest = getRoomPersonalizedLinksApiMock.waitForNextRequest();
+
+      await selectFilter(page, 1);
+
+      expect(getRequestQuery(await linksRequest)).toMatchObject({
+        filter: "participant_role",
+        page: "1",
       });
 
-      test("shows a message if no links match the filter", async ({
+      await expect(page.getByTestId("filter-dropdown")).toHaveText(
+        "rooms.personalized_links.filter.participant_role",
+      );
+      await expect(page.getByText("app.filter_no_results")).toBeVisible();
+      await expect(page.getByTestId("room-personalized-link-item")).toHaveCount(
+        0,
+      );
+      await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
+    });
+
+    test("shows a message if there are no links in the room", async ({
+      page,
+      personalizedLinksResponse,
+      getRoomPersonalizedLinksApiMock,
+    }) => {
+      personalizedLinksResponse.data = [];
+      personalizedLinksResponse.meta.total = 0;
+      personalizedLinksResponse.meta.total_no_filter = 0;
+      const linksRequest = getRoomPersonalizedLinksApiMock.waitForNextRequest();
+
+      await selectFilter(page, 2);
+
+      expect(getRequestQuery(await linksRequest)).toMatchObject({
+        filter: "moderator_role",
+        page: "1",
+      });
+
+      await expect(page.getByTestId("filter-dropdown")).toHaveText(
+        "rooms.personalized_links.filter.moderator_role",
+      );
+      await expect(
+        page.getByText("rooms.personalized_links.nodata"),
+      ).toBeVisible();
+      await expect(page.getByTestId("room-personalized-link-item")).toHaveCount(
+        0,
+      );
+      await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
+    });
+
+    test.describe("filtered by participant role", () => {
+      test.beforeEach(
+        async ({
+          page,
+          personalizedLinksResponse,
+          getRoomPersonalizedLinksApiMock,
+        }) => {
+          personalizedLinksResponse.meta.per_page = 1;
+          personalizedLinksResponse.meta.last_page = 2;
+          personalizedLinksResponse.meta.total = 2;
+
+          const request = getRoomPersonalizedLinksApiMock.waitForNextResponse();
+          await selectFilter(page, 1);
+          expect(getRequestQuery(await request)).toMatchObject({
+            filter: "participant_role",
+            page: "1",
+          });
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
+        },
+      );
+
+      test("shows the filtered links", async ({ page }) => {
+        await expect(
+          page.getByTestId("room-personalized-link-item"),
+        ).toHaveCount(1);
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.personalized_links.filter.participant_role",
+        );
+        await expect(
+          page.getByTestId("room-personalized-link-item").first(),
+        ).toContainText("John Doe");
+        await expectActivePage(page, 0);
+      });
+
+      test("keeps the filter when changing the page", async ({
         page,
         personalizedLinksResponse,
         getRoomPersonalizedLinksApiMock,
       }) => {
-        personalizedLinksResponse.data = [];
-        personalizedLinksResponse.meta.total = 0;
+        personalizedLinksResponse.data[1].role = 1;
         const linksRequest =
           getRoomPersonalizedLinksApiMock.waitForNextRequest();
 
-        await selectFilter(page, 1);
+        await page.getByTestId("paginator-next-button").nth(1).click();
 
         expect(getRequestQuery(await linksRequest)).toMatchObject({
           filter: "participant_role",
-          page: "1",
+          page: "2",
         });
 
         await expect(page.getByTestId("filter-dropdown")).toHaveText(
           "rooms.personalized_links.filter.participant_role",
         );
-        await expect(page.getByText("app.filter_no_results")).toBeVisible();
+        await expectActivePage(page, 1);
         await expect(
           page.getByTestId("room-personalized-link-item"),
-        ).toHaveCount(0);
-        await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
+        ).toHaveCount(1);
+        await expect(
+          page.getByTestId("room-personalized-link-item").first(),
+        ).toContainText("Max Doe");
       });
 
-      test("shows a message if there are no links in the room", async ({
+      test("resets the filter and the page when selecting all", async ({
         page,
         personalizedLinksResponse,
         getRoomPersonalizedLinksApiMock,
       }) => {
-        personalizedLinksResponse.data = [];
-        personalizedLinksResponse.meta.total = 0;
-        personalizedLinksResponse.meta.total_no_filter = 0;
+        personalizedLinksResponse.data[1].role = 1;
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
+        await expect(
+          page.getByTestId("room-personalized-link-item").first(),
+        ).toContainText("Max Doe");
+
+        personalizedLinksResponse.meta.per_page = 1;
+        personalizedLinksResponse.meta.last_page = 2;
+        personalizedLinksResponse.meta.total = 2;
         const linksRequest =
           getRoomPersonalizedLinksApiMock.waitForNextRequest();
 
-        await selectFilter(page, 2);
+        await selectFilter(page, 0);
 
-        expect(getRequestQuery(await linksRequest)).toMatchObject({
-          filter: "moderator_role",
-          page: "1",
-        });
+        const query = getRequestQuery(await linksRequest);
+        expect(query.filter).toBeUndefined();
+        expect(query).toMatchObject({ page: "1" });
 
+        await expectActivePage(page, 0);
         await expect(page.getByTestId("filter-dropdown")).toHaveText(
-          "rooms.personalized_links.filter.moderator_role",
+          "rooms.personalized_links.filter.all",
         );
-        await expect(
-          page.getByText("rooms.personalized_links.nodata"),
-        ).toBeVisible();
-        await expect(
-          page.getByTestId("room-personalized-link-item"),
-        ).toHaveCount(0);
-        await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
-      });
-
-      test.describe("with multiple pages", () => {
-        test.beforeEach(
-          async ({
-            page,
-            personalizedLinksResponse,
-            getRoomPersonalizedLinksApiMock,
-          }) => {
-            personalizedLinksResponse.meta.per_page = 1;
-            personalizedLinksResponse.meta.last_page = 2;
-            personalizedLinksResponse.meta.total = 2;
-            const linksRequest =
-              getRoomPersonalizedLinksApiMock.waitForNextRequest();
-
-            await selectFilter(page, 1);
-
-            expect(getRequestQuery(await linksRequest)).toMatchObject({
-              filter: "participant_role",
-              page: "1",
-            });
-
-            await expect(
-              page.getByTestId("room-personalized-link-item"),
-            ).toHaveCount(1);
-          },
-        );
-
-        test("shows the filtered links", async ({ page }) => {
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.personalized_links.filter.participant_role",
-          );
-          await expect(
-            page.getByTestId("room-personalized-link-item").first(),
-          ).toContainText("John Doe");
-          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
-          await expectActivePage(page, 0);
-        });
-
-        test("keeps the filter when changing the page", async ({
-          page,
-          personalizedLinksResponse,
-          getRoomPersonalizedLinksApiMock,
-        }) => {
-          personalizedLinksResponse.data[1].role = 1;
-          const linksRequest =
-            getRoomPersonalizedLinksApiMock.waitForNextRequest();
-
-          await page.getByTestId("paginator-next-button").nth(1).click();
-
-          expect(getRequestQuery(await linksRequest)).toMatchObject({
-            filter: "participant_role",
-            page: "2",
-          });
-
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.personalized_links.filter.participant_role",
-          );
-          await expectActivePage(page, 1);
-          await expect(
-            page.getByTestId("room-personalized-link-item"),
-          ).toHaveCount(1);
-          await expect(
-            page.getByTestId("room-personalized-link-item").first(),
-          ).toContainText("Max Doe");
-        });
-
-        test("resets the filter and the page when selecting all", async ({
-          page,
-          personalizedLinksResponse,
-          getRoomPersonalizedLinksApiMock,
-        }) => {
-          personalizedLinksResponse.data[1].role = 1;
-          await page.getByTestId("paginator-next-button").nth(1).click();
-          await expectActivePage(page, 1);
-          await expect(
-            page.getByTestId("room-personalized-link-item").first(),
-          ).toContainText("Max Doe");
-
-          personalizedLinksResponse.meta.per_page = 1;
-          personalizedLinksResponse.meta.last_page = 2;
-          personalizedLinksResponse.meta.total = 2;
-          const linksRequest =
-            getRoomPersonalizedLinksApiMock.waitForNextRequest();
-
-          await selectFilter(page, 0);
-
-          const query = getRequestQuery(await linksRequest);
-          expect(query.filter).toBeUndefined();
-          expect(query).toMatchObject({ page: "1" });
-
-          await expectActivePage(page, 0);
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.personalized_links.filter.all",
-          );
-        });
       });
     });
   });
 
-  test.describe("sort", () => {
+  test.describe("sorting", () => {
     test("loads the personalized links sorted by lastname", async ({
       page,
       getRoomPersonalizedLinksApiMock,
@@ -1015,7 +992,7 @@ test.describe("Rooms view personalized links", () => {
       await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
     });
 
-    test.describe("after loading", () => {
+    test.describe("sorted by first name", () => {
       test.beforeEach(
         async ({
           page,
@@ -1029,24 +1006,24 @@ test.describe("Rooms view personalized links", () => {
 
           personalizedLinksResponse.meta.per_page = 1;
           personalizedLinksResponse.meta.last_page = 3;
-          const linksRequest =
-            getRoomPersonalizedLinksApiMock.waitForNextRequest();
 
+          const request = getRoomPersonalizedLinksApiMock.waitForNextResponse();
           await selectSortType(page, 0);
-
-          expect(getRequestQuery(await linksRequest)).toMatchObject({
+          expect(getRequestQuery(await request)).toMatchObject({
             sort_by: "firstname",
             sort_direction: "asc",
             page: "1",
           });
-
-          await expect(
-            page.getByTestId("room-personalized-link-item"),
-          ).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         },
       );
 
-      test("shows the links of the selected sorting type", async ({ page }) => {
+      test("sorts links by first name and shows the first page", async ({
+        page,
+      }) => {
+        await expect(
+          page.getByTestId("room-personalized-link-item"),
+        ).toHaveCount(1);
         await expect(
           page.getByTestId("sorting-type-dropdown-items"),
         ).toHaveCount(0);
@@ -1056,7 +1033,6 @@ test.describe("Rooms view personalized links", () => {
         await expect(
           page.getByTestId("room-personalized-link-item").first(),
         ).toContainText("John Doe");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         await expectActivePage(page, 0);
       });
 

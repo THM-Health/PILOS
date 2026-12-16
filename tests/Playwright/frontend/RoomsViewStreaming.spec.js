@@ -248,7 +248,9 @@ test.describe("Rooms view streaming", () => {
       });
     });
 
-    test("start streaming fails", async ({ page }) => {
+    test("shows the failed status and allows another start attempt", async ({
+      page,
+    }) => {
       await mockApiRequest(page, "POST", "rooms/abc-def-123/streaming/start", {
         json: {
           data: {
@@ -285,7 +287,7 @@ test.describe("Rooms view streaming", () => {
         }
       });
 
-      test("pause streaming", async ({ page }) => {
+      test("pauses streaming", async ({ page }) => {
         await mockApiRequest(
           page,
           "POST",
@@ -497,7 +499,7 @@ test.describe("Rooms view streaming", () => {
     });
   });
 
-  test("auto reloading", async ({
+  test("reloads the streaming status automatically", async ({
     page,
     configResponse,
     roomStreamingStatusResponse,

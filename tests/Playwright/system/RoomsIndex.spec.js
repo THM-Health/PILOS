@@ -1,143 +1,149 @@
 import { test, expect, loginAs } from "../support/system.js";
 
-test("visit with user that is not logged in", async ({ page }) => {
-  await page.goto("/rooms");
-
-  await expect(page).toHaveURL(/\/login\?redirect=\/rooms/);
-});
-
 test.describe("Rooms index", () => {
-  test.beforeEach(async ({ page }) => {
-    await loginAs(page, "daniel");
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await page.goto("/rooms");
-    await expect(page.getByTestId("room-card")).toHaveCount(5);
+
+    await expect(page).toHaveURL(/\/login\?redirect=\/rooms/);
   });
 
-  test("rooms are sorted by last started and show their data", async ({
-    page,
-  }) => {
-    const cards = page.getByTestId("room-card");
+  test.describe("authenticated user", () => {
+    test.beforeEach(async ({ page }) => {
+      await loginAs(page, "daniel");
+      await page.goto("/rooms");
+      await expect(page.getByTestId("room-card")).toHaveCount(5);
+    });
 
-    await expect(cards.nth(0)).toContainText("Meeting Room");
-    await expect(cards.nth(0)).toContainText("Angela Jones");
-    await expect(cards.nth(0)).toContainText("Running since 01/01/2024, 08:00");
-    await expect(cards.nth(0)).toContainText("2 participants");
-    await expect(cards.nth(0).locator("a")).toHaveAttribute(
-      "href",
-      "/rooms/abc-def-345",
-    );
+    test("rooms are sorted by last started and show their data", async ({
+      page,
+    }) => {
+      const cards = page.getByTestId("room-card");
 
-    await expect(cards.nth(1)).toContainText("Anatomy");
-    await expect(cards.nth(1)).toContainText("Daniel Osorio");
-    await expect(cards.nth(1)).toContainText(
-      "Last run until 01/01/2024, 11:00",
-    );
-    await expect(cards.nth(1).locator("a")).toHaveAttribute(
-      "href",
-      "/rooms/abc-def-123",
-    );
+      await expect(cards.nth(0)).toContainText("Meeting Room");
+      await expect(cards.nth(0)).toContainText("Angela Jones");
+      await expect(cards.nth(0)).toContainText(
+        "Running since 01/01/2024, 08:00",
+      );
+      await expect(cards.nth(0)).toContainText("2 participants");
+      await expect(cards.nth(0).locator("a")).toHaveAttribute(
+        "href",
+        "/rooms/abc-def-345",
+      );
 
-    await expect(cards.nth(2)).toContainText("Math");
-    await expect(cards.nth(2)).toContainText("Daniel Osorio");
-    await expect(cards.nth(2)).toContainText(
-      "Last run until 01/01/2024, 12:00",
-    );
-    await expect(cards.nth(2).locator("a")).toHaveAttribute(
-      "href",
-      "/rooms/abc-def-234",
-    );
+      await expect(cards.nth(1)).toContainText("Anatomy");
+      await expect(cards.nth(1)).toContainText("Daniel Osorio");
+      await expect(cards.nth(1)).toContainText(
+        "Last run until 01/01/2024, 11:00",
+      );
+      await expect(cards.nth(1).locator("a")).toHaveAttribute(
+        "href",
+        "/rooms/abc-def-123",
+      );
 
-    await expect(cards.nth(3)).toContainText("Exam Room");
-    await expect(cards.nth(3)).toContainText("Angela Jones");
-    await expect(cards.nth(3)).toContainText("Never started before");
-    await expect(cards.nth(3).locator("a")).toHaveAttribute(
-      "href",
-      "/rooms/abc-def-456",
-    );
-  });
+      await expect(cards.nth(2)).toContainText("Math");
+      await expect(cards.nth(2)).toContainText("Daniel Osorio");
+      await expect(cards.nth(2)).toContainText(
+        "Last run until 01/01/2024, 12:00",
+      );
+      await expect(cards.nth(2).locator("a")).toHaveAttribute(
+        "href",
+        "/rooms/abc-def-234",
+      );
 
-  test("change sorting", async ({ page }) => {
-    const cards = page.getByTestId("room-card");
+      await expect(cards.nth(3)).toContainText("Exam Room");
+      await expect(cards.nth(3)).toContainText("Angela Jones");
+      await expect(cards.nth(3)).toContainText("Never started before");
+      await expect(cards.nth(3).locator("a")).toHaveAttribute(
+        "href",
+        "/rooms/abc-def-456",
+      );
+    });
 
-    await page.getByTestId("sorting-type-dropdown").click();
-    await page
-      .getByTestId("sorting-type-dropdown-items")
-      .locator(".p-select-option")
-      .nth(1)
-      .click();
+    test("changes the room sort order", async ({ page }) => {
+      const cards = page.getByTestId("room-card");
 
-    await expect(cards.nth(0)).toContainText("Anatomy");
-    await expect(cards.nth(1)).toContainText("Exam Room");
-    await expect(cards.nth(2)).toContainText("Math");
-    await expect(cards.nth(3)).toContainText("Meeting Room");
-    await expect(cards.nth(4)).toContainText("Seminar Room");
-  });
+      await page.getByTestId("sorting-type-dropdown").click();
+      await page
+        .getByTestId("sorting-type-dropdown-items")
+        .locator(".p-select-option")
+        .nth(1)
+        .click();
 
-  test("search and clear search", async ({ page }) => {
-    const search = page.getByTestId("room-search").locator("> input");
+      await expect(cards.nth(0)).toContainText("Anatomy");
+      await expect(cards.nth(1)).toContainText("Exam Room");
+      await expect(cards.nth(2)).toContainText("Math");
+      await expect(cards.nth(3)).toContainText("Meeting Room");
+      await expect(cards.nth(4)).toContainText("Seminar Room");
+    });
 
-    await search.fill("Anatomy");
-    await search.press("Enter");
-    await expect(page.getByTestId("room-card")).toHaveCount(1);
+    test("restores the room list after clearing the search", async ({
+      page,
+    }) => {
+      const search = page.getByTestId("room-search").locator("> input");
 
-    await search.clear();
-    await search.press("Enter");
-    await expect(page.getByTestId("room-card")).toHaveCount(5);
-  });
+      await search.fill("Anatomy");
+      await search.press("Enter");
+      await expect(page.getByTestId("room-card")).toHaveCount(1);
 
-  test("toggle shared rooms", async ({ page }) => {
-    const button = page.getByRole("button", { name: "Shared rooms" });
+      await search.clear();
+      await search.press("Enter");
+      await expect(page.getByTestId("room-card")).toHaveCount(5);
+    });
 
-    await button.click();
-    await expect(page.getByTestId("room-card")).toHaveCount(2);
+    test("toggles shared rooms", async ({ page }) => {
+      const button = page.getByRole("button", { name: "Shared rooms" });
 
-    await button.click();
-    await expect(page.getByTestId("room-card")).toHaveCount(5);
-  });
+      await button.click();
+      await expect(page.getByTestId("room-card")).toHaveCount(2);
 
-  test("toggle own rooms", async ({ page }) => {
-    const button = page.getByRole("button", { name: "Own rooms" });
+      await button.click();
+      await expect(page.getByTestId("room-card")).toHaveCount(5);
+    });
 
-    await button.click();
-    await expect(page.getByTestId("room-card")).toHaveCount(3);
+    test("toggles own rooms", async ({ page }) => {
+      const button = page.getByRole("button", { name: "Own rooms" });
 
-    await button.click();
-    await expect(page.getByTestId("room-card")).toHaveCount(5);
-  });
+      await button.click();
+      await expect(page.getByTestId("room-card")).toHaveCount(3);
 
-  test("filter by favorites", async ({ page }) => {
-    const cards = page.getByTestId("room-card");
+      await button.click();
+      await expect(page.getByTestId("room-card")).toHaveCount(5);
+    });
 
-    await cards.nth(2).getByTestId("room-favorites-button").click();
-    await cards.nth(3).getByTestId("room-favorites-button").click();
+    test("filters rooms by favorites", async ({ page }) => {
+      const cards = page.getByTestId("room-card");
 
-    await page.getByTestId("only-favorites-button").click();
-    await expect(cards).toHaveCount(2);
+      await cards.nth(2).getByTestId("room-favorites-button").click();
+      await cards.nth(3).getByTestId("room-favorites-button").click();
 
-    await page.getByTestId("only-favorites-button").click();
-    await expect(cards).toHaveCount(5);
-  });
+      await page.getByTestId("only-favorites-button").click();
+      await expect(cards).toHaveCount(2);
 
-  test("filter by room type", async ({ page }) => {
-    const options = page
-      .getByTestId("room-type-dropdown-items")
-      .locator(".p-select-option");
+      await page.getByTestId("only-favorites-button").click();
+      await expect(cards).toHaveCount(5);
+    });
 
-    await page.getByTestId("room-type-dropdown").click();
-    await options.nth(2).click();
-    await expect(page.getByTestId("room-card")).toHaveCount(2);
+    test("filters rooms by room type", async ({ page }) => {
+      const options = page
+        .getByTestId("room-type-dropdown-items")
+        .locator(".p-select-option");
 
-    await page.getByTestId("room-type-dropdown").click();
-    await options.nth(0).click();
-    await expect(page.getByTestId("room-card")).toHaveCount(5);
-  });
+      await page.getByTestId("room-type-dropdown").click();
+      await options.nth(2).click();
+      await expect(page.getByTestId("room-card")).toHaveCount(2);
 
-  test("click on room card to open room view", async ({ page }) => {
-    const card = page.getByTestId("room-card").nth(0);
+      await page.getByTestId("room-type-dropdown").click();
+      await options.nth(0).click();
+      await expect(page.getByTestId("room-card")).toHaveCount(5);
+    });
 
-    await expect(card).toContainText("Meeting Room");
-    await card.click();
+    test("opens the room when clicking its card", async ({ page }) => {
+      const card = page.getByTestId("room-card").nth(0);
 
-    await expect(page).toHaveURL(/\/rooms\/abc-def-345/);
+      await expect(card).toContainText("Meeting Room");
+      await card.click();
+
+      await expect(page).toHaveURL(/\/rooms\/abc-def-345/);
+    });
   });
 });

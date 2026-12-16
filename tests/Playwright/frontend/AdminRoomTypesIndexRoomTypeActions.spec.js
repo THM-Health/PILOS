@@ -84,7 +84,7 @@ test.describe("Admin room types index room type actions", () => {
       });
     });
 
-    test("delete without replacement", async ({
+    test("deletes the room type without a replacement", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -118,7 +118,7 @@ test.describe("Admin room types index room type actions", () => {
       await continueButton.click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables replacement selection while deleting the room type", async () => {
         await expect(
           page
             .getByTestId("replacement-room-type-dropdown")
@@ -187,7 +187,10 @@ test.describe("Admin room types index room type actions", () => {
       );
     });
 
-    test("delete with replacement", async ({ page, getRoomTypesApiMock }) => {
+    test("deletes the room type with a replacement", async ({
+      page,
+      getRoomTypesApiMock,
+    }) => {
       await page
         .getByTestId("room-type-item")
         .nth(0)
@@ -248,7 +251,7 @@ test.describe("Admin room types index room type actions", () => {
       await expect(page.getByTestId("room-types-delete-dialog")).toBeHidden();
     });
 
-    test.describe("with opened dialog", () => {
+    test.describe("with the confirmation dialog open", () => {
       const requiredMessage =
         "Replacement room type required! Rooms are still assigned to this room type.";
       const validationError = {
@@ -376,10 +379,7 @@ test.describe("Admin room types index room type actions", () => {
     const dropdownLabel = page
       .getByTestId("replacement-room-type-dropdown")
       .locator(".p-select-label");
-
-    await test.step("checks disabled controls while loading", async () => {
-      await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
-    });
+    await expect(dropdownLabel).toHaveAttribute("aria-disabled", "true");
 
     await getRoomTypesApiMock.release();
 
@@ -446,13 +446,13 @@ test.describe("Admin room types index room type actions", () => {
     });
   });
 
-  test("open add new room type page", async ({ page }) => {
+  test("opens the room type creation page", async ({ page }) => {
     await page.getByTestId("room-types-add-button").click();
 
     await expect(page).toHaveURL(/\/admin\/room_types\/new$/);
   });
 
-  test("open edit room type page", async ({ page }) => {
+  test("opens the room type editor", async ({ page }) => {
     await page
       .getByTestId("room-type-item")
       .nth(0)
@@ -462,7 +462,7 @@ test.describe("Admin room types index room type actions", () => {
     await expect(page).toHaveURL(/\/admin\/room_types\/3\/edit$/);
   });
 
-  test("open view room type page", async ({ page }) => {
+  test("opens the room type details", async ({ page }) => {
     await page
       .getByTestId("room-type-item")
       .nth(0)

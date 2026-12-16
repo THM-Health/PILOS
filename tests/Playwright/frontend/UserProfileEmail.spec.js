@@ -47,7 +47,7 @@ test.describe("User profile email", () => {
       await expect(email.locator("#email")).toHaveValue("JohnDoe@domain.tld");
     });
 
-    test("change the profile email address", async ({ page }) => {
+    test("changes the profile email address", async ({ page }) => {
       const putUserEmailApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -65,7 +65,7 @@ test.describe("User profile email", () => {
       await expect(saveButton).toHaveText("auth.change_email");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the password and email fields while saving the email address", async () => {
         await expect(page.locator("#current_password")).toBeDisabled();
         await expect(page.locator("#email")).toBeDisabled();
       });

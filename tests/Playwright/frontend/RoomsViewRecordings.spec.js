@@ -509,7 +509,7 @@ test.describe("Rooms view recordings", () => {
       ).toBeNull();
     });
 
-    test("420 error redirects guests to the home page", async ({
+    test("420 error shows the guests-only message and leaves the room", async ({
       page,
       postRoomAuthApiMock,
       getRoomRecordingsApiMock,
@@ -526,11 +526,11 @@ test.describe("Rooms view recordings", () => {
 
       await expectToastAndClose(page, "app.flash.guests_only");
 
-      await expect(page).not.toHaveURL(/\/rooms/);
+      await expect(page).toHaveURL((url) => url.pathname === "/");
     });
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows the retry state and recovers after retry", async ({
       page,
       getRoomRecordingsApiMock,
@@ -1179,7 +1179,7 @@ test.describe("Rooms view recordings", () => {
       await expect(page.getByTestId("room-recording-item")).toHaveCount(0);
     });
 
-    test.describe("with multiple pages", () => {
+    test.describe("with paginated search results", () => {
       test.beforeEach(
         async ({ page, roomRecordingsResponse, getRoomRecordingsApiMock }) => {
           await page.goto("/rooms/abc-def-123#tab=recordings");
@@ -1189,32 +1189,24 @@ test.describe("Rooms view recordings", () => {
           roomRecordingsResponse.meta.last_page = 2;
           roomRecordingsResponse.meta.total = 2;
           roomRecordingsResponse.meta.total_no_filter = 2;
-          const recordingsRequest =
-            getRoomRecordingsApiMock.waitForNextRequest();
 
-          await page
-            .getByTestId("room-recordings-search")
-            .locator("input")
-            .fill("Recording");
-          await page
-            .getByTestId("room-recordings-search")
-            .locator("button")
-            .click();
-
-          expect(getRequestQuery(await recordingsRequest)).toMatchObject({
+          const search = page.getByTestId("room-recordings-search");
+          await search.locator("input").fill("Recording");
+          const request = getRoomRecordingsApiMock.waitForNextResponse();
+          await search.locator("button").click();
+          expect(getRequestQuery(await request)).toMatchObject({
             query: "Recording",
             page: "1",
           });
-
-          await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         },
       );
 
-      test("shows the recordings of the search", async ({ page }) => {
+      test("shows matching recordings and pagination", async ({ page }) => {
+        await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
         await expect(
           page.getByTestId("room-recording-item").first(),
         ).toContainText("Recording 1");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
@@ -1272,14 +1264,16 @@ test.describe("Rooms view recordings", () => {
     });
   });
 
-  test.describe("filter", () => {
+  test.describe("filtering", () => {
+    test.beforeEach(async ({ page }) => {
+      await page.goto("/rooms/abc-def-123#tab=recordings");
+      await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
+    });
+
     test("loads the recordings without a filter", async ({
-      page,
       getRoomRecordingsApiMock,
     }) => {
-      const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
-
-      await page.goto("/rooms/abc-def-123#tab=recordings");
+      const recordingsRequest = getRoomRecordingsApiMock.waitForRequest();
 
       const query = getRequestQuery(await recordingsRequest);
       expect(query.filter).toBeUndefined();
@@ -1287,9 +1281,6 @@ test.describe("Rooms view recordings", () => {
     });
 
     test("shows the filter options", async ({ page }) => {
-      await page.goto("/rooms/abc-def-123#tab=recordings");
-      await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
-
       await expect(page.getByTestId("filter-dropdown-items")).toHaveCount(0);
       await expect(page.getByTestId("filter-dropdown")).toHaveText(
         "rooms.recordings.filter.all",
@@ -1311,176 +1302,158 @@ test.describe("Rooms view recordings", () => {
       await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
     });
 
-    test.describe("after loading", () => {
-      test.beforeEach(async ({ page }) => {
-        await page.goto("/rooms/abc-def-123#tab=recordings");
-        await expect(page.getByTestId("room-recording-item")).toHaveCount(4);
+    test("shows a message if no recordings match the filter", async ({
+      page,
+      roomRecordingsResponse,
+      getRoomRecordingsApiMock,
+    }) => {
+      roomRecordingsResponse.data = [];
+      roomRecordingsResponse.meta.from = null;
+      roomRecordingsResponse.meta.to = null;
+      roomRecordingsResponse.meta.total = 0;
+      const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
+
+      await selectFilter(page, 1);
+
+      expect(getRequestQuery(await recordingsRequest)).toMatchObject({
+        filter: "everyone_access",
+        page: "1",
       });
 
-      test("shows a message if no recordings match the filter", async ({
-        page,
-        roomRecordingsResponse,
-        getRoomRecordingsApiMock,
-      }) => {
-        roomRecordingsResponse.data = [];
-        roomRecordingsResponse.meta.from = null;
-        roomRecordingsResponse.meta.to = null;
-        roomRecordingsResponse.meta.total = 0;
-        const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
+      await expect(page.getByTestId("filter-dropdown")).toHaveText(
+        "rooms.recordings.filter.everyone_access",
+      );
+      await expect(page.getByText("app.filter_no_result")).toBeVisible();
+      await expect(page.getByTestId("room-recording-item")).toHaveCount(0);
+    });
 
-        await selectFilter(page, 1);
+    test("shows a message if there are no recordings in the room", async ({
+      page,
+      roomRecordingsResponse,
+      getRoomRecordingsApiMock,
+    }) => {
+      roomRecordingsResponse.data = [];
+      roomRecordingsResponse.meta.from = null;
+      roomRecordingsResponse.meta.to = null;
+      roomRecordingsResponse.meta.total = 0;
+      roomRecordingsResponse.meta.total_no_filter = 0;
+      const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
 
-        expect(getRequestQuery(await recordingsRequest)).toMatchObject({
-          filter: "everyone_access",
-          page: "1",
-        });
+      await selectFilter(page, 2);
 
-        await expect(page.getByTestId("filter-dropdown")).toHaveText(
-          "rooms.recordings.filter.everyone_access",
-        );
-        await expect(page.getByText("app.filter_no_result")).toBeVisible();
-        await expect(page.getByTestId("room-recording-item")).toHaveCount(0);
+      expect(getRequestQuery(await recordingsRequest)).toMatchObject({
+        filter: "participant_access",
+        page: "1",
       });
 
-      test("shows a message if there are no recordings in the room", async ({
-        page,
-        roomRecordingsResponse,
-        getRoomRecordingsApiMock,
-      }) => {
-        roomRecordingsResponse.data = [];
-        roomRecordingsResponse.meta.from = null;
-        roomRecordingsResponse.meta.to = null;
-        roomRecordingsResponse.meta.total = 0;
-        roomRecordingsResponse.meta.total_no_filter = 0;
-        const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
+      await expect(page.getByTestId("filter-dropdown")).toHaveText(
+        "rooms.recordings.filter.participant_access",
+      );
+      await expect(page.getByText("rooms.recordings.nodata")).toBeVisible();
+      await expect(page.getByTestId("room-recording-item")).toHaveCount(0);
+    });
 
-        await selectFilter(page, 2);
+    test.describe("filtered by moderator access", () => {
+      test.beforeEach(
+        async ({ page, roomRecordingsResponse, getRoomRecordingsApiMock }) => {
+          roomRecordingsResponse.meta.per_page = 1;
+          roomRecordingsResponse.meta.last_page = 2;
+          roomRecordingsResponse.meta.total = 2;
+          roomRecordingsResponse.meta.total_no_filter = 2;
 
-        expect(getRequestQuery(await recordingsRequest)).toMatchObject({
-          filter: "participant_access",
-          page: "1",
-        });
-
-        await expect(page.getByTestId("filter-dropdown")).toHaveText(
-          "rooms.recordings.filter.participant_access",
-        );
-        await expect(page.getByText("rooms.recordings.nodata")).toBeVisible();
-        await expect(page.getByTestId("room-recording-item")).toHaveCount(0);
-      });
-
-      test.describe("with multiple pages", () => {
-        test.beforeEach(
-          async ({
-            page,
-            roomRecordingsResponse,
-            getRoomRecordingsApiMock,
-          }) => {
-            roomRecordingsResponse.meta.per_page = 1;
-            roomRecordingsResponse.meta.last_page = 2;
-            roomRecordingsResponse.meta.total = 2;
-            roomRecordingsResponse.meta.total_no_filter = 2;
-            const recordingsRequest =
-              getRoomRecordingsApiMock.waitForNextRequest();
-
-            await selectFilter(page, 3);
-
-            expect(getRequestQuery(await recordingsRequest)).toMatchObject({
-              filter: "moderator_access",
-              page: "1",
-            });
-            await expect(page.getByTestId("room-recording-item")).toHaveCount(
-              1,
-            );
-          },
-        );
-
-        test("shows the filtered recordings", async ({ page }) => {
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.recordings.filter.moderator_access",
-          );
-          await expect(
-            page.getByTestId("room-recording-item").first(),
-          ).toContainText("Recording 1");
-          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
-          await expectActivePage(page, 0);
-        });
-
-        test("keeps the filter when changing the page", async ({
-          page,
-          getRoomRecordingsApiMock,
-        }) => {
-          const recordingsRequest =
-            getRoomRecordingsApiMock.waitForNextRequest();
-
-          await page.getByTestId("paginator-next-button").nth(1).click();
-
-          expect(getRequestQuery(await recordingsRequest)).toMatchObject({
+          const request = getRoomRecordingsApiMock.waitForNextResponse();
+          await selectFilter(page, 3);
+          expect(getRequestQuery(await request)).toMatchObject({
             filter: "moderator_access",
-            page: "2",
-          });
-
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.recordings.filter.moderator_access",
-          );
-          await expectActivePage(page, 1);
-          await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
-          await expect(
-            page.getByTestId("room-recording-item").first(),
-          ).toContainText("Recording 2");
-        });
-
-        test("resets the page when changing the filter", async ({
-          page,
-          getRoomRecordingsApiMock,
-        }) => {
-          await page.getByTestId("paginator-next-button").nth(1).click();
-          await expectActivePage(page, 1);
-          await expect(
-            page.getByTestId("room-recording-item").first(),
-          ).toContainText("Recording 2");
-
-          const recordingsRequest =
-            getRoomRecordingsApiMock.waitForNextRequest();
-
-          await selectFilter(page, 4);
-
-          expect(getRequestQuery(await recordingsRequest)).toMatchObject({
-            filter: "owner_access",
             page: "1",
           });
+          await expect(page.getByTestId("paginator-page")).toHaveCount(2);
+        },
+      );
 
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.recordings.filter.owner_access",
-          );
-          await expectActivePage(page, 0);
+      test("shows the filtered recordings", async ({ page }) => {
+        await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.recordings.filter.moderator_access",
+        );
+        await expect(
+          page.getByTestId("room-recording-item").first(),
+        ).toContainText("Recording 1");
+        await expectActivePage(page, 0);
+      });
+
+      test("keeps the filter when changing the page", async ({
+        page,
+        getRoomRecordingsApiMock,
+      }) => {
+        const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
+
+        await page.getByTestId("paginator-next-button").nth(1).click();
+
+        expect(getRequestQuery(await recordingsRequest)).toMatchObject({
+          filter: "moderator_access",
+          page: "2",
         });
 
-        test("resets the filter and the page", async ({
-          page,
-          getRoomRecordingsApiMock,
-        }) => {
-          await page.getByTestId("paginator-next-button").nth(1).click();
-          await expectActivePage(page, 1);
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.recordings.filter.moderator_access",
+        );
+        await expectActivePage(page, 1);
+        await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
+        await expect(
+          page.getByTestId("room-recording-item").first(),
+        ).toContainText("Recording 2");
+      });
 
-          const recordingsRequest =
-            getRoomRecordingsApiMock.waitForNextRequest();
+      test("resets the page when changing the filter", async ({
+        page,
+        getRoomRecordingsApiMock,
+      }) => {
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
+        await expect(
+          page.getByTestId("room-recording-item").first(),
+        ).toContainText("Recording 2");
 
-          await selectFilter(page, 0);
+        const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
 
-          const query = getRequestQuery(await recordingsRequest);
-          expect(query.filter).toBeUndefined();
-          expect(query).toMatchObject({ page: "1" });
+        await selectFilter(page, 4);
 
-          await expect(page.getByTestId("filter-dropdown")).toHaveText(
-            "rooms.recordings.filter.all",
-          );
-          await expectActivePage(page, 0);
+        expect(getRequestQuery(await recordingsRequest)).toMatchObject({
+          filter: "owner_access",
+          page: "1",
         });
+
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.recordings.filter.owner_access",
+        );
+        await expectActivePage(page, 0);
+      });
+
+      test("resets the filter and the page", async ({
+        page,
+        getRoomRecordingsApiMock,
+      }) => {
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
+
+        const recordingsRequest = getRoomRecordingsApiMock.waitForNextRequest();
+
+        await selectFilter(page, 0);
+
+        const query = getRequestQuery(await recordingsRequest);
+        expect(query.filter).toBeUndefined();
+        expect(query).toMatchObject({ page: "1" });
+
+        await expect(page.getByTestId("filter-dropdown")).toHaveText(
+          "rooms.recordings.filter.all",
+        );
+        await expectActivePage(page, 0);
       });
     });
   });
 
-  test.describe("sort", () => {
+  test.describe("sorting", () => {
     test("loads the recordings sorted by start", async ({
       page,
       getRoomRecordingsApiMock,
@@ -1520,7 +1493,7 @@ test.describe("Rooms view recordings", () => {
       await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
     });
 
-    test.describe("after changing the sorting type", () => {
+    test.describe("sorted by description", () => {
       test.beforeEach(
         async ({ page, roomRecordingsResponse, getRoomRecordingsApiMock }) => {
           await page.goto("/rooms/abc-def-123#tab=recordings");
@@ -1530,21 +1503,20 @@ test.describe("Rooms view recordings", () => {
           roomRecordingsResponse.meta.last_page = 4;
           roomRecordingsResponse.meta.total = 4;
           roomRecordingsResponse.meta.total_no_filter = 4;
-          const recordingsRequest =
-            getRoomRecordingsApiMock.waitForNextRequest();
 
+          const request = getRoomRecordingsApiMock.waitForNextResponse();
           await selectSortType(page, 0);
-
-          expect(getRequestQuery(await recordingsRequest)).toMatchObject({
+          expect(getRequestQuery(await request)).toMatchObject({
             sort_by: "description",
             sort_direction: "desc",
             page: "1",
           });
-          await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
+          await expect(page.getByTestId("paginator-page")).toHaveCount(4);
         },
       );
 
       test("shows the sorted recordings", async ({ page }) => {
+        await expect(page.getByTestId("room-recording-item")).toHaveCount(1);
         await expect(
           page.getByTestId("sorting-type-dropdown-items"),
         ).toHaveCount(0);
@@ -1554,7 +1526,6 @@ test.describe("Rooms view recordings", () => {
         await expect(
           page.getByTestId("room-recording-item").first(),
         ).toContainText("Recording 1");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(4);
         await expectActivePage(page, 0);
       });
 

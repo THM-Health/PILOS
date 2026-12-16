@@ -79,11 +79,13 @@ test.describe("Rooms join with lobby", () => {
         expect((await saveResponse).ok()).toBe(true);
       });
 
-      test("join as owner", async ({ page }) => {
+      test("joins the meeting as owner", async ({ page }) => {
         await startMeetingAsOwner(page);
       });
 
-      test("join as user", async ({ page }) => {
+      test(`${mode.user === "guestMessage" ? "waits in the lobby" : "joins the meeting"} as user`, async ({
+        page,
+      }) => {
         await startMeetingAsOwner(page);
         await openRoomAsAnotherUser(page, "hoyt");
 
@@ -93,7 +95,7 @@ test.describe("Rooms join with lobby", () => {
         });
       });
 
-      test("join as moderator", async ({ page }) => {
+      test("joins the meeting as moderator", async ({ page }) => {
         await startMeetingAsOwner(page);
         await openRoomAsAnotherUser(page, "william");
 
@@ -103,7 +105,9 @@ test.describe("Rooms join with lobby", () => {
         });
       });
 
-      test("join as guest", async ({ page }) => {
+      test(`${mode.guest === "guestMessage" ? "waits in the lobby" : "joins the meeting"} as guest`, async ({
+        page,
+      }) => {
         await startMeetingAsOwner(page);
         await openRoomAsAnotherUser(page, null);
 

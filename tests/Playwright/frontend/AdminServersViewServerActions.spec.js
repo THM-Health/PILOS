@@ -18,7 +18,7 @@ test.describe("Admin servers view server actions", () => {
     ];
   });
 
-  test.describe("delete", () => {
+  test.describe("delete server", () => {
     test.beforeEach(async ({ page, serverResponse }) => {
       serverResponse.data.status = -1;
 
@@ -64,7 +64,7 @@ test.describe("Admin servers view server actions", () => {
       );
       await page.getByTestId("dialog-continue-button").click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting the server", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
         );
@@ -161,11 +161,7 @@ test.describe("Admin servers view server actions", () => {
       await expect(button).toHaveText("admin.servers.test_connection");
       await expect(button).toBeEnabled();
       await button.click();
-
-      // Check loading
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(button).toBeDisabled();
-      });
+      await expect(button).toBeDisabled();
 
       await postServersCheckApiMock.release();
 
@@ -319,11 +315,7 @@ test.describe("Admin servers view server actions", () => {
 
       const button = page.getByTestId("servers-panic-button");
       await button.click();
-
-      // Check loading
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(button).toBeDisabled();
-      });
+      await expect(button).toBeDisabled();
 
       await postServerPanicApiMock.release();
 
@@ -527,7 +519,7 @@ test.describe("Admin servers view server actions", () => {
       });
     });
 
-    test("switch from the view to the edit mode", async ({
+    test("opens the server editor from the server view", async ({
       page,
       serverForm,
     }) => {

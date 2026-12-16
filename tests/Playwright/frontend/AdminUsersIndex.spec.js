@@ -32,11 +32,11 @@ test.describe("Admin users index", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/users");
   });
 
-  test("visit with user without permission to view users", async ({
+  test("redirects to the home page without permission to view users", async ({
     page,
     currentUserResponse,
   }) => {
@@ -49,11 +49,15 @@ test.describe("Admin users index", () => {
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/users/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("load users", () => {
-    test("loading state", async ({ page, usersResponse, getUsersApiMock }) => {
+    test("shows the loading state", async ({
+      page,
+      usersResponse,
+      getUsersApiMock,
+    }) => {
       getUsersApiMock.respondWith({ json: usersResponse, hold: true });
 
       await page.goto("/admin/users");
@@ -390,7 +394,7 @@ test.describe("Admin users index", () => {
     });
   });
 
-  test("load users page out of bounds", async ({
+  test("returns to the first page when the requested page is out of range", async ({
     page,
     usersResponse,
     getUsersApiMock,
@@ -605,7 +609,7 @@ test.describe("Admin users index", () => {
   });
 
   test.describe("user search", () => {
-    test("initial request has no search query", async ({
+    test("requests the first page without a search query", async ({
       page,
       getUsersApiMock,
     }) => {
@@ -620,7 +624,7 @@ test.describe("Admin users index", () => {
       ).toHaveValue("");
     });
 
-    test("search with button, no users found", async ({
+    test("shows an empty result when no users match the search", async ({
       page,
       usersResponse,
       getUsersApiMock,
@@ -682,7 +686,7 @@ test.describe("Admin users index", () => {
       await expect(page.getByTestId("user-item")).toHaveCount(0);
     });
 
-    test.describe("with multiple pages", () => {
+    test.describe("with paginated search results", () => {
       test.beforeEach(async ({ page, getUsersApiMock }) => {
         await page.goto("/admin/users");
         await expect(page.getByTestId("user-item")).toHaveCount(4);
@@ -692,23 +696,24 @@ test.describe("Admin users index", () => {
           lastPage: 2,
           meta: { total: 2 },
         });
-        await page.getByTestId("user-search").locator("input").fill("e");
-        const request = getUsersApiMock.waitForNextRequest();
-        await page.getByTestId("user-search").locator("button").click();
-        const query = getRequestQuery(await request);
-        expect(query.query).toBe("e");
-        expect(query.page).toBe("1");
-
-        await expect(page.getByTestId("user-item")).toHaveCount(1);
-        await expect(page.getByTestId("user-item")).toContainText("John");
+        const search = page.getByTestId("user-search");
+        await search.locator("input").fill("e");
+        const request = getUsersApiMock.waitForNextResponse();
+        await search.locator("button").click();
+        expect(getRequestQuery(await request)).toMatchObject({
+          query: "e",
+          page: "1",
+        });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
       });
 
-      test("shows pagination", async ({ page }) => {
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
+      test("shows the first page of matching users", async ({ page }) => {
+        await expect(page.getByTestId("user-item")).toHaveCount(1);
+        await expect(page.getByTestId("user-item")).toContainText("John");
         await expectActivePage(page, 0);
       });
 
-      test("search query stays the same after changing the page", async ({
+      test("keeps the search query when changing the page", async ({
         page,
         getUsersApiMock,
       }) => {
@@ -732,7 +737,7 @@ test.describe("Admin users index", () => {
         await expect(page.getByTestId("user-item")).toContainText("Laura");
       });
 
-      test("changing the search query resets the page", async ({
+      test("resets the page when changing the search query", async ({
         page,
         getUsersApiMock,
       }) => {
@@ -768,7 +773,7 @@ test.describe("Admin users index", () => {
   });
 
   test.describe("filter users", () => {
-    test("initial request has no role filter", async ({
+    test("requests the first page without a role filter", async ({
       page,
       getUsersApiMock,
     }) => {
@@ -804,7 +809,7 @@ test.describe("Admin users index", () => {
       );
     });
 
-    test("filter by role, no users found", async ({
+    test("shows an empty result when no users match the role", async ({
       page,
       usersResponse,
       getUsersApiMock,
@@ -961,7 +966,7 @@ test.describe("Admin users index", () => {
         );
       });
 
-      test.describe("with role of the next page selected", () => {
+      test.describe("with a role selected from the next page", () => {
         test.beforeEach(
           async ({
             page,
@@ -973,45 +978,40 @@ test.describe("Admin users index", () => {
             const getRolesRequestsAfterChange = getRolesApiMock.respondWith({
               json: rolesSecondPageResponse,
             });
-            await page
-              .locator(".multiselect__content")
-              .getByTestId("next-page-button")
-              .click();
+            const content = page.locator(".multiselect__content");
+            await content.getByTestId("next-page-button").click();
             await getRolesRequestsAfterChange.waitForRequest();
-            await expect(page.locator(".multiselect__content")).toBeVisible();
-            await expectMultiselectOptions(
-              page.locator(".multiselect__content"),
-              ["Dean", "Faculty", "Manager"],
-              "admin.roles.no_data",
-            );
+            const role = content.locator(".multiselect__option").first();
+            await expect(role).toContainText("Dean");
 
             getUsersApiMock.respondWithPage({ currentPage: 1, lastPage: 4 });
             usersResponse.data[0].roles = [
               { id: 4, name: "Dean", automatic: false },
             ];
-            const request = getUsersApiMock.waitForNextRequest();
-            await page.locator(".multiselect__option").nth(0).click();
-            const query = getRequestQuery(await request);
-            expect(query.role).toBe("4");
-            expect(query.page).toBe("1");
 
-            await expect(page.locator(".multiselect__content")).toBeHidden();
-            await expect(page.getByTestId("user-item")).toHaveCount(1);
-            await expect(page.getByTestId("user-item")).toContainText("John");
+            const request = getUsersApiMock.waitForNextResponse();
+            await role.click();
+            expect(getRequestQuery(await request)).toMatchObject({
+              role: "4",
+              page: "1",
+            });
+            await expect(page.getByTestId("paginator-page")).toHaveCount(4);
           },
         );
 
-        test("shows role and pagination", async ({ page }) => {
+        test("filters users by the selected role", async ({ page }) => {
+          await expect(page.locator(".multiselect__content")).toBeHidden();
+          await expect(page.getByTestId("user-item")).toHaveCount(1);
+          await expect(page.getByTestId("user-item")).toContainText("John");
           await expect(
             page.getByTestId("role-dropdown").locator(".multiselect__tags"),
           ).toContainText("Dean");
           await expect(page.getByTestId("clear-roles-button")).toBeVisible();
 
-          await expect(page.getByTestId("paginator-page")).toHaveCount(4);
           await expectActivePage(page, 0);
         });
 
-        test("role stays the same after changing the page", async ({
+        test("keeps the role when changing the page", async ({
           page,
           getUsersApiMock,
         }) => {
@@ -1032,7 +1032,7 @@ test.describe("Admin users index", () => {
           await expect(page.getByTestId("user-item")).toContainText("Laura");
         });
 
-        test("clearing the role resets the page", async ({
+        test("resets the page when clearing the role", async ({
           page,
           getUsersApiMock,
         }) => {
@@ -1073,7 +1073,10 @@ test.describe("Admin users index", () => {
       },
     ];
 
-    test("initial sorting", async ({ page, getUsersApiMock }) => {
+    test("sorts users by ID in ascending order by default", async ({
+      page,
+      getUsersApiMock,
+    }) => {
       const request = getUsersApiMock.waitForNextRequest();
       await page.goto("/admin/users");
       const query = getRequestQuery(await request);
@@ -1121,7 +1124,7 @@ test.describe("Admin users index", () => {
       });
 
       for (const column of sortedColumns) {
-        test(`sort by ${column.field}`, async ({ page, getUsersApiMock }) => {
+        test(`sorts by ${column.field}`, async ({ page, getUsersApiMock }) => {
           const request = getUsersApiMock.waitForNextRequest();
           await page.getByTestId("user-header-cell").nth(column.index).click();
           const query = getRequestQuery(await request);
@@ -1147,7 +1150,7 @@ test.describe("Admin users index", () => {
         });
       }
 
-      test("sorting stays the same after changing the page", async ({
+      test("keeps the sorting when changing the page", async ({
         page,
         getUsersApiMock,
       }) => {
@@ -1177,7 +1180,7 @@ test.describe("Admin users index", () => {
         await expect(page.getByTestId("user-item")).toContainText("Laura");
       });
 
-      test("changing the sort direction resets the page", async ({
+      test("resets the page when changing the sort direction", async ({
         page,
         getUsersApiMock,
       }) => {
@@ -1211,7 +1214,7 @@ test.describe("Admin users index", () => {
         await expect(page.getByTestId("user-item")).toContainText("John");
       });
 
-      test("changing the sort column resets the page", async ({
+      test("resets the page when changing the sort column", async ({
         page,
         getUsersApiMock,
       }) => {

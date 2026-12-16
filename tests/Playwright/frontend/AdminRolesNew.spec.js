@@ -31,11 +31,11 @@ test.describe("Admin roles new", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/roles/new");
   });
 
-  test("visit with user without permission to add new roles", async ({
+  test("redirects to the home page without permission to add new roles", async ({
     page,
     currentUserResponse,
   }) => {
@@ -50,7 +50,7 @@ test.describe("Admin roles new", () => {
 
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/roles\/new/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expectToastAndClose(page, "app.flash.unauthorized");
   });
 
@@ -184,16 +184,14 @@ test.describe("Admin roles new", () => {
     });
 
     test("accepts a name and custom room limit", async ({ page }) => {
-      await test.step("accepts a name and custom room limit", async () => {
-        await page.locator("#name").fill("Standard role");
-        await expect(page.locator("#name")).toHaveValue("Standard role");
+      await page.locator("#name").fill("Standard role");
+      await expect(page.locator("#name")).toHaveValue("Standard role");
 
-        await page.locator("#custom").click();
-        await expect(page.locator("#room-limit")).toBeVisible();
-        await expect(page.locator("#room-limit")).toHaveValue("0");
-        await page.locator("#room-limit").fill("5");
-        await expect(page.locator("#room-limit")).toHaveValue("5");
-      });
+      await page.locator("#custom").click();
+      await expect(page.locator("#room-limit")).toBeVisible();
+      await expect(page.locator("#room-limit")).toHaveValue("0");
+      await page.locator("#room-limit").fill("5");
+      await expect(page.locator("#room-limit")).toHaveValue("5");
     });
 
     for (const permission of [
@@ -264,7 +262,7 @@ test.describe("Admin roles new", () => {
       await page.locator("#name").fill("Standard role");
     });
 
-    test("add new role with permissions", async ({ page }) => {
+    test("creates a role with the selected permissions", async ({ page }) => {
       // Order in which the permissions are selected
       const selectionOrder = [
         "rooms.manage",
@@ -317,32 +315,39 @@ test.describe("Admin roles new", () => {
       });
       await mockApiRequest(page, "GET", "roles/40", { json: role });
 
-      for (const permission of selectionOrder) {
-        await page
-          .locator(
-            `[id="${permission.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase()}"]`,
-          )
-          .click();
-      }
-      await page.getByTestId("roles-save-button").click();
-
-      const request = await postRolesApiMock.waitForRequest();
-      expect(request.postDataJSON()).toEqual({
-        name: "Standard role",
-        room_limit: null,
-        permissions: selectionOrderIds,
+      await test.step("selects permissions across categories", async () => {
+        for (const permission of selectionOrder) {
+          await page
+            .locator(
+              `[id="${permission.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase()}"]`,
+            )
+            .click();
+        }
       });
 
-      await expect(page).toHaveURL(/\/admin\/roles\/40$/);
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.roles.index",
-        'admin.breadcrumbs.roles.view_{"name":"Standard role"}',
-      );
-      await expect(page.getByTestId("overlay")).toBeHidden();
+      await test.step("sends the new role and its selected permissions", async () => {
+        await page.getByTestId("roles-save-button").click();
+
+        const request = await postRolesApiMock.waitForRequest();
+        expect(request.postDataJSON()).toEqual({
+          name: "Standard role",
+          room_limit: null,
+          permissions: selectionOrderIds,
+        });
+      });
+
+      await test.step("opens the saved role", async () => {
+        await expect(page).toHaveURL(/\/admin\/roles\/40$/);
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.roles.index",
+          'admin.breadcrumbs.roles.view_{"name":"Standard role"}',
+        );
+        await expect(page.getByTestId("overlay")).toBeHidden();
+      });
     });
 
-    test("add new role with custom room limit", async ({
+    test("creates a role with a custom room limit", async ({
       page,
       roleResponse,
       permissionsResponse,
@@ -408,7 +413,7 @@ test.describe("Admin roles new", () => {
       });
     });
 
-    test("add new role with unlimited room limit", async ({
+    test("creates a role with an unlimited room limit", async ({
       page,
       roleResponse,
     }) => {
@@ -437,7 +442,7 @@ test.describe("Admin roles new", () => {
       await expect(page).toHaveURL(/\/admin\/roles\/40$/);
     });
 
-    test("add new role with default room limit after switching back", async ({
+    test("creates a role after restoring the default room limit", async ({
       page,
       roleResponse,
     }) => {
@@ -567,45 +572,43 @@ test.describe("Admin roles new", () => {
     });
   });
 
-  test.describe("permission dependencies", () => {
-    test("permissions without included permissions", async ({
-      page,
-      permissionsResponse,
-      expectPermissions,
-    }) => {
-      // Remove all included permissions and start with an empty selection.
-      permissionsResponse.data.forEach((permission) => {
-        permission.included_permissions = [];
-      });
+  test("selects and deselects permissions without dependencies", async ({
+    page,
+    permissionsResponse,
+    expectPermissions,
+  }) => {
+    permissionsResponse.data.forEach((permission) => {
+      permission.included_permissions = [];
+    });
 
-      await page.goto("/admin/roles/new");
-      await expect(page.getByTestId("permission-list")).toBeVisible();
+    await page.goto("/admin/roles/new");
+    await expect(page.getByTestId("permission-list")).toBeVisible();
+
+    await test.step("selects and deselects a single permission", async () => {
       await expectPermissions([]);
 
-      await test.step("selects a permission without dependencies", async () => {
-        await page.locator('[id="rooms.manage"]').click();
-        await expectPermissions(["rooms.manage"]);
+      await page.locator('[id="rooms.manage"]').click();
+      await expectPermissions(["rooms.manage"]);
 
-        await page.locator('[id="rooms.manage"]').click();
-        await expectPermissions([]);
-      });
+      await page.locator('[id="rooms.manage"]').click();
+      await expectPermissions([]);
+    });
 
-      await test.step("selects independent permissions across categories", async () => {
-        await page.locator('[id="settings.update"]').click();
-        await page.locator('[id="users.delete"]').click();
-        await page.locator('[id="roles.delete"]').click();
-        await page.locator('[id="room_types.delete"]').click();
-        await page.locator('[id="servers.delete"]').click();
-        await page.locator('[id="server_pools.delete"]').click();
-        await expectPermissions([
-          "settings.update",
-          "users.delete",
-          "roles.delete",
-          "roomTypes.delete",
-          "servers.delete",
-          "serverPools.delete",
-        ]);
-      });
+    await test.step("selects independent permissions across categories", async () => {
+      await page.locator('[id="settings.update"]').click();
+      await page.locator('[id="users.delete"]').click();
+      await page.locator('[id="roles.delete"]').click();
+      await page.locator('[id="room_types.delete"]').click();
+      await page.locator('[id="servers.delete"]').click();
+      await page.locator('[id="server_pools.delete"]').click();
+      await expectPermissions([
+        "settings.update",
+        "users.delete",
+        "roles.delete",
+        "roomTypes.delete",
+        "servers.delete",
+        "serverPools.delete",
+      ]);
     });
   });
 

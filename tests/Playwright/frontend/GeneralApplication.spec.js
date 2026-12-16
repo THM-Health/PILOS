@@ -12,7 +12,7 @@ test.describe("General", () => {
   test.use({ authenticated: true });
 
   test.describe("locales", () => {
-    test("all locales get rendered", async ({ page }) => {
+    test("shows all available languages", async ({ page }) => {
       await page.goto("/rooms");
 
       await page.getByTestId("navbar-locale").click();
@@ -29,7 +29,7 @@ test.describe("General", () => {
       );
     });
 
-    test("hide locale menu if only one locale is available", async ({
+    test("hides the language menu when only one language is available", async ({
       page,
       configResponse,
     }) => {
@@ -42,7 +42,7 @@ test.describe("General", () => {
       await expect(page.getByTestId("navbar-locale")).toBeHidden();
     });
 
-    test("changing selected locale", async ({
+    test("changes the selected language", async ({
       page,
       postLocaleApiMock,
       getLocaleDeApiMock,
@@ -61,10 +61,7 @@ test.describe("General", () => {
         "Deutsch",
       );
       await submenu.getByTestId("navbar-locale-de").click();
-
-      await test.step("shows loading overlay while changing the locale", async () => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-      });
+      await expect(page.getByTestId("overlay")).toBeVisible();
 
       await postLocaleApiMock.release();
       await expect(page.getByTestId("overlay")).toBeHidden();
@@ -331,7 +328,7 @@ test.describe("General", () => {
   });
 
   test.describe("dark mode", () => {
-    test("change to dark mode", async ({ page }) => {
+    test("changes to dark mode", async ({ page }) => {
       await page.goto("/");
 
       const toggle = page.getByTestId("navbar-dark-mode");
@@ -359,7 +356,7 @@ test.describe("General", () => {
     test.describe("system dark mode", () => {
       test.use({ colorScheme: "dark" });
 
-      test("change to light mode", async ({ page }) => {
+      test("changes to light mode", async ({ page }) => {
         await page.goto("/");
 
         const toggle = page.getByTestId("navbar-dark-mode");
@@ -472,7 +469,7 @@ test.describe("General", () => {
 
         await page.goto(path);
 
-        await expect(page).toHaveURL(/\/404/);
+        await expect(page).toHaveURL((url) => url.pathname === "/404");
         await expect(page.getByText("app.not_found")).toBeVisible();
         expect(resourceRequests).toEqual([]);
       });

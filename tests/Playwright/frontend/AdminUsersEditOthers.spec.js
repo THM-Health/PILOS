@@ -37,7 +37,7 @@ test.describe("Admin users edit others", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("view others tab and set the tab hash", async ({ page }) => {
+  test("opens the other settings and sets the tab hash", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
 
     await page.getByTestId("others-tab-button").click();
@@ -58,7 +58,7 @@ test.describe("Admin users edit others", () => {
       await page.locator("#bbb_skip_check_audio").click();
     });
 
-    test("save the user's other settings", async ({
+    test("saves the user's other settings", async ({
       page,
       userResponse,
       getUserApiMock,
@@ -77,7 +77,7 @@ test.describe("Admin users edit others", () => {
       ).toBeVisible();
       await expect(page.getByTestId("users-delete-button")).toBeVisible();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables user edit controls while saving preferences", async () => {
         for (const tab of ["base", "email", "security", "others"]) {
           await expect(page.getByTestId(`${tab}-tab-button`)).toBeDisabled();
         }

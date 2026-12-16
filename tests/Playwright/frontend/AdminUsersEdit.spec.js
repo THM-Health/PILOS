@@ -35,11 +35,11 @@ test.describe("Admin users edit", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/users/2/edit");
   });
 
-  test("visit with user without permission to edit users", async ({
+  test("redirects to the home page without permission to edit users", async ({
     page,
     currentUserResponse,
   }) => {
@@ -57,7 +57,7 @@ test.describe("Admin users edit", () => {
 
     // Check if welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/users\/2\/edit/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("superuser", () => {
@@ -71,7 +71,7 @@ test.describe("Admin users edit", () => {
       });
     });
 
-    test("edit page of a superuser is shown to a superuser", async ({
+    test("allows a superuser to open another superuser's editor", async ({
       page,
       currentUserResponse,
     }) => {
@@ -203,7 +203,7 @@ test.describe("Admin users edit", () => {
       );
     });
 
-    test("delete button is shown with delete permission", async ({
+    test("shows the delete button with delete permission", async ({
       page,
       currentUserResponse,
     }) => {

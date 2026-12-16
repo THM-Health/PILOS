@@ -437,10 +437,7 @@ test.describe("Rooms View access participant name", () => {
         await expect(page.getByTestId("room-access-overlay")).toBeVisible();
         const name = page.locator("#participant-name");
         await expect(name).toHaveValue("");
-
-        await test.step("checks disabled controls while loading", async () => {
-          await expect(name).toBeDisabled();
-        });
+        await expect(name).toBeDisabled();
 
         await postParticipantNameCheckApiMock.release();
 
@@ -766,99 +763,107 @@ test.describe("Rooms View access participant name", () => {
         page,
         postParticipantNameCheckApiMock,
       }) => {
-        await page.getByTestId("change-participant-name-button").click();
-
         const dialog = page.getByTestId("room-change-participant-name-dialog");
-        await dialog.locator("#remember-participant-name").check();
-        await dialog.getByTestId("dialog-save-button").click();
-        await postParticipantNameCheckApiMock.waitForRequest(2);
-        await expect(dialog).toBeHidden();
-        await expect
-          .poll(() =>
-            page.evaluate(() =>
-              window.localStorage.getItem("pilos_guest_name"),
-            ),
-          )
-          .toBe("Laura Rivera");
 
-        await page.getByTestId("change-participant-name-button").click();
-        await expect(
-          dialog.getByTestId("participant-name-field"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .getByText("rooms.first_and_lastname"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .locator("#participant-name"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .locator("#participant-name"),
-        ).toHaveValue("Laura Rivera");
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .getByText("rooms.remember_participant_name"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .locator("#remember-participant-name"),
-        ).toBeChecked();
+        await test.step("remembers the current participant name", async () => {
+          await page.getByTestId("change-participant-name-button").click();
+          await dialog.locator("#remember-participant-name").check();
+          await dialog.getByTestId("dialog-save-button").click();
+          await postParticipantNameCheckApiMock.waitForRequest(2);
+          await expect(dialog).toBeHidden();
+          await expect
+            .poll(() =>
+              page.evaluate(() =>
+                window.localStorage.getItem("pilos_guest_name"),
+              ),
+            )
+            .toBe("Laura Rivera");
+        });
 
-        await dialog.locator("#remember-participant-name").uncheck();
-        await dialog.getByTestId("dialog-save-button").click();
+        await test.step("reopens the dialog with the remembered name selected", async () => {
+          await page.getByTestId("change-participant-name-button").click();
+          await expect(
+            dialog.getByTestId("participant-name-field"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .getByText("rooms.first_and_lastname"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .locator("#participant-name"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .locator("#participant-name"),
+          ).toHaveValue("Laura Rivera");
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .getByText("rooms.remember_participant_name"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .locator("#remember-participant-name"),
+          ).toBeChecked();
+        });
 
-        await postParticipantNameCheckApiMock.waitForRequest(3);
-        await expect(dialog).toBeHidden();
+        await test.step("clears the stored name and keeps it in the current room", async () => {
+          await dialog.locator("#remember-participant-name").uncheck();
+          await dialog.getByTestId("dialog-save-button").click();
 
-        await expect
-          .poll(() =>
-            page.evaluate(() =>
-              window.localStorage.getItem("pilos_guest_name"),
-            ),
-          )
-          .toBe(null);
+          await postParticipantNameCheckApiMock.waitForRequest(3);
+          await expect(dialog).toBeHidden();
 
-        await expect(
-          page.getByText("rooms.name_in_video_conference"),
-        ).toBeVisible();
-        await expect(page.getByText("Laura Rivera")).toBeVisible();
+          await expect
+            .poll(() =>
+              page.evaluate(() =>
+                window.localStorage.getItem("pilos_guest_name"),
+              ),
+            )
+            .toBe(null);
 
-        await page.getByTestId("change-participant-name-button").click();
-        await expect(
-          dialog.getByTestId("participant-name-field"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .getByText("rooms.first_and_lastname"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .locator("#participant-name"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .locator("#participant-name"),
-        ).toHaveValue("Laura Rivera");
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .getByText("rooms.remember_participant_name"),
-        ).toBeVisible();
-        await expect(
-          dialog
-            .getByTestId("participant-name-field")
-            .locator("#remember-participant-name"),
-        ).not.toBeChecked();
+          await expect(
+            page.getByText("rooms.name_in_video_conference"),
+          ).toBeVisible();
+          await expect(page.getByText("Laura Rivera")).toBeVisible();
+        });
+
+        await test.step("reopens the dialog with the remember option cleared", async () => {
+          await page.getByTestId("change-participant-name-button").click();
+          await expect(
+            dialog.getByTestId("participant-name-field"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .getByText("rooms.first_and_lastname"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .locator("#participant-name"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .locator("#participant-name"),
+          ).toHaveValue("Laura Rivera");
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .getByText("rooms.remember_participant_name"),
+          ).toBeVisible();
+          await expect(
+            dialog
+              .getByTestId("participant-name-field")
+              .locator("#remember-participant-name"),
+          ).not.toBeChecked();
+        });
       });
     });
   });
@@ -869,6 +874,14 @@ test.describe("Rooms View access participant name", () => {
       roomResponse.data.allow_membership = true;
       roomResponse.data.current_user = null;
       await page.goto("/rooms/abc-def-123");
+      await expect(
+        page.getByTestId("change-participant-name-button"),
+      ).toBeVisible();
+    });
+
+    test("shows the room with the remembered participant name", async ({
+      page,
+    }) => {
       await expect(page.getByTestId("room-access-overlay")).toBeHidden();
       await expect(page.getByText("Meeting One")).toBeVisible();
       await expect(page.getByText("John Doe")).toBeVisible();
@@ -879,14 +892,6 @@ test.describe("Rooms View access participant name", () => {
         page.getByText("rooms.name_in_video_conference"),
       ).toBeVisible();
       await expect(page.getByText("Laura Rivera")).toBeVisible();
-      await expect(
-        page.getByTestId("change-participant-name-button"),
-      ).toBeVisible();
-    });
-
-    test("shows the room with the remembered participant name", async ({
-      page,
-    }) => {
       await expect(
         page.getByTestId("room-change-participant-name-dialog"),
       ).toHaveCount(0);
@@ -928,88 +933,99 @@ test.describe("Rooms View access participant name", () => {
     }) => {
       const postParticipantNameCheckRequestsAfterChange =
         postParticipantNameCheckApiMock.respondWith({ status: 204 });
-      await page.getByTestId("change-participant-name-button").click();
-
       const dialog = page.getByTestId("room-change-participant-name-dialog");
-      await expect(dialog.getByTestId("participant-name-field")).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .getByText("rooms.first_and_lastname"),
-      ).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .locator("#participant-name"),
-      ).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .locator("#participant-name"),
-      ).toHaveValue("Laura Rivera");
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .getByText("rooms.remember_participant_name"),
-      ).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .locator("#remember-participant-name"),
-      ).toBeChecked();
 
-      await dialog.locator("#participant-name").fill("Max Doe");
-      await dialog.getByTestId("dialog-save-button").click();
-
-      await expect(
-        postParticipantNameCheckRequestsAfterChange,
-      ).toHaveReceivedRequest({
-        json: {
-          name: "Max Doe",
-        },
+      await test.step("opens the dialog with the remembered name", async () => {
+        await page.getByTestId("change-participant-name-button").click();
+        await expect(
+          dialog.getByTestId("participant-name-field"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .getByText("rooms.first_and_lastname"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .locator("#participant-name"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .locator("#participant-name"),
+        ).toHaveValue("Laura Rivera");
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .getByText("rooms.remember_participant_name"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .locator("#remember-participant-name"),
+        ).toBeChecked();
       });
-      await expect(dialog).toBeHidden();
 
-      await expect
-        .poll(() =>
-          page.evaluate(() => window.localStorage.getItem("pilos_guest_name")),
-        )
-        .toBe("Max Doe");
+      await test.step("validates and stores the new participant name", async () => {
+        await dialog.locator("#participant-name").fill("Max Doe");
+        await dialog.getByTestId("dialog-save-button").click();
 
-      await expect(
-        page.getByText("rooms.name_in_video_conference"),
-      ).toBeVisible();
-      await expect(page.getByText("Max Doe")).toBeVisible();
-      await expect(page.getByText("Laura Rivera")).toHaveCount(0);
+        await expect(
+          postParticipantNameCheckRequestsAfterChange,
+        ).toHaveReceivedRequest({
+          json: {
+            name: "Max Doe",
+          },
+        });
+        await expect(dialog).toBeHidden();
 
-      // The dialog is prefilled with the current name
-      await page.getByTestId("change-participant-name-button").click();
-      await expect(dialog.getByTestId("participant-name-field")).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .getByText("rooms.first_and_lastname"),
-      ).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .locator("#participant-name"),
-      ).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .locator("#participant-name"),
-      ).toHaveValue("Max Doe");
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .getByText("rooms.remember_participant_name"),
-      ).toBeVisible();
-      await expect(
-        dialog
-          .getByTestId("participant-name-field")
-          .locator("#remember-participant-name"),
-      ).toBeChecked();
+        await expect
+          .poll(() =>
+            page.evaluate(() =>
+              window.localStorage.getItem("pilos_guest_name"),
+            ),
+          )
+          .toBe("Max Doe");
+
+        await expect(
+          page.getByText("rooms.name_in_video_conference"),
+        ).toBeVisible();
+        await expect(page.getByText("Max Doe")).toBeVisible();
+        await expect(page.getByText("Laura Rivera")).toHaveCount(0);
+      });
+
+      await test.step("prefills the reopened dialog with the new name", async () => {
+        await page.getByTestId("change-participant-name-button").click();
+        await expect(
+          dialog.getByTestId("participant-name-field"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .getByText("rooms.first_and_lastname"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .locator("#participant-name"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .locator("#participant-name"),
+        ).toHaveValue("Max Doe");
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .getByText("rooms.remember_participant_name"),
+        ).toBeVisible();
+        await expect(
+          dialog
+            .getByTestId("participant-name-field")
+            .locator("#remember-participant-name"),
+        ).toBeChecked();
+      });
     });
 
     test("forgets the remembered participant name", async ({

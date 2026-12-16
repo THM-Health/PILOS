@@ -95,7 +95,7 @@ test.describe("Rooms view settings", () => {
         await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
       });
 
-      test("show general settings", async ({ page }) => {
+      test("shows general settings", async ({ page }) => {
         await expect(
           page.getByText("rooms.settings.general.title"),
         ).toBeVisible();
@@ -212,7 +212,7 @@ test.describe("Rooms view settings", () => {
         });
       });
 
-      test("show video conference settings after activating expert mode", async ({
+      test("shows video conference settings after activating expert mode", async ({
         page,
       }) => {
         await page.getByTestId("room-settings-expert-mode-button").click();
@@ -285,7 +285,7 @@ test.describe("Rooms view settings", () => {
         await expect(welcome.locator("#room-setting-welcome")).toHaveValue("");
       });
 
-      test("show recording settings after activating expert mode", async ({
+      test("shows recording settings after activating expert mode", async ({
         page,
       }) => {
         await page.getByTestId("room-settings-expert-mode-button").click();
@@ -319,7 +319,7 @@ test.describe("Rooms view settings", () => {
         }
       });
 
-      test("show restriction settings after activating expert mode", async ({
+      test("shows restriction settings after activating expert mode", async ({
         page,
       }) => {
         await page.getByTestId("room-settings-expert-mode-button").click();
@@ -359,7 +359,7 @@ test.describe("Rooms view settings", () => {
         }
       });
 
-      test("show participant settings after activating expert mode", async ({
+      test("shows participant settings after activating expert mode", async ({
         page,
       }) => {
         await page.getByTestId("room-settings-expert-mode-button").click();
@@ -418,7 +418,7 @@ test.describe("Rooms view settings", () => {
         );
       });
 
-      test("show advanced settings after activating expert mode", async ({
+      test("shows advanced settings after activating expert mode", async ({
         page,
       }) => {
         await page.getByTestId("room-settings-expert-mode-button").click();
@@ -513,7 +513,7 @@ test.describe("Rooms view settings", () => {
       await expect(retryButton).toHaveText("app.reload");
     });
 
-    test("handle auth errors", async ({
+    test("handles room authentication errors", async ({
       page,
       getRoomApiMock,
       getRoomFilesApiMock,
@@ -877,7 +877,7 @@ test.describe("Rooms view settings", () => {
       ).data[0];
     });
 
-    test("show unsaved changes message after changing a setting", async ({
+    test("shows the unsaved changes message after changing a setting", async ({
       page,
     }) => {
       await page.goto("/rooms/abc-def-123#tab=settings");
@@ -896,7 +896,7 @@ test.describe("Rooms view settings", () => {
       await expect(message).toContainText("rooms.settings.unsaved_changes");
     });
 
-    test("show save button inside the unsaved changes message if the save button is out of view", async ({
+    test("shows a save button in the message when the main button is out of view", async ({
       page,
     }) => {
       await page.goto("/rooms/abc-def-123#tab=settings");
@@ -913,7 +913,7 @@ test.describe("Rooms view settings", () => {
       await expect(saveButton).toHaveText("app.save");
     });
 
-    test("change access code", async ({ page }) => {
+    test("changes the access code", async ({ page }) => {
       await page.goto("/rooms/abc-def-123#tab=settings");
       await expect(page.getByTestId("overlay")).toHaveCount(0);
       await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
@@ -939,149 +939,165 @@ test.describe("Rooms view settings", () => {
       await expect(page.getByTestId("overlay")).toHaveCount(0);
       await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
 
-      // Change general settings
-      await page.locator("#room-setting-name").fill("Meeting Two");
-      await page.getByTestId("clear-access-code-button").click();
-      await page.getByTestId("generate-access-code-button").click();
-      await expect(page.locator("#room-setting-access_code")).not.toHaveValue(
-        "",
-      );
-      const newAccessCode = await page
-        .locator("#room-setting-access_code")
-        .inputValue();
-      await page.locator("#room-setting-allow_guests").click();
-      await page
-        .locator("#room-setting-short_description")
-        .fill("Short description two");
-
-      // Change all expert settings that are not enforced by the room type
-      await page.locator("#room-setting-everyone_can_start").click();
-      await page.locator("#room-setting-mute_on_start").click();
-      await page.locator("#room-setting-lobby-0").click();
-      await page.locator("#room-setting-welcome").fill("Welcome message");
-      await page.locator("#room-setting-record_attendance").click();
-      await page.locator("#room-setting-record").click();
-      await page.locator("#room-setting-auto_start_recording").click();
-      await page.locator("#room-setting-lock_settings_disable_cam").click();
-      await page.locator("#room-setting-webcams_only_for_moderator").click();
-      await page.locator("#room-setting-lock_settings_disable_mic").click();
-      await page
-        .locator("#room-setting-lock_settings_disable_public_chat")
-        .click();
-      await page
-        .locator("#room-setting-lock_settings_disable_private_chat")
-        .click();
-      await page.locator("#room-setting-lock_settings_disable_note").click();
-      await page.locator("#room-setting-lock_settings_hide_user_list").click();
-      await page.locator("#room-setting-allow_membership").click();
-      await page.getByTestId("room-setting-default_role-button").nth(1).click();
-      await page.getByTestId("room-setting-visibility-button").nth(0).click();
-
-      // Deactivate expert mode and activate again
-      const expertModeDialog = page.getByTestId(
-        "room-settings-expert-mode-dialog",
-      );
-      await page.getByTestId("room-settings-expert-mode-button").click();
-      await expect(expertModeDialog).toBeVisible();
-      await expertModeDialog.getByTestId("dialog-continue-button").click();
-      await expect(expertModeDialog).toBeHidden();
-      await page.getByTestId("room-settings-expert-mode-button").click();
-      await expect(expertModeDialog).toBeVisible();
-      await expertModeDialog.getByTestId("dialog-continue-button").click();
-      await expect(expertModeDialog).toBeHidden();
-
-      // General settings are kept
-      await expect(page.locator("#room-setting-name")).toHaveValue(
-        "Meeting Two",
-      );
-      await expect(page.locator("#room-setting-access_code")).toHaveValue(
-        newAccessCode,
-      );
-      await expect(
-        page.locator("#room-setting-allow_guests"),
-      ).not.toBeChecked();
-      await expect(page.locator("#room-setting-short_description")).toHaveValue(
-        "Short description two",
-      );
-
-      // Expert settings are reset to the defaults
-      for (const [id, checked] of [
-        ["everyone_can_start", false],
-        ["mute_on_start", true],
-        ["record_attendance", false],
-        ["record", false],
-        ["auto_start_recording", false],
-        ["lock_settings_disable_cam", false],
-        ["webcams_only_for_moderator", true],
-        ["lock_settings_disable_mic", false],
-        ["lock_settings_disable_public_chat", true],
-        ["lock_settings_disable_private_chat", false],
-        ["lock_settings_disable_note", true],
-        ["lock_settings_hide_user_list", true],
-        ["allow_membership", false],
-      ]) {
-        await expect(page.locator(`#room-setting-${id}`)).toBeChecked({
-          checked,
+      const newAccessCode =
+        await test.step("changes the general settings", async () => {
+          await page.locator("#room-setting-name").fill("Meeting Two");
+          await page.getByTestId("clear-access-code-button").click();
+          await page.getByTestId("generate-access-code-button").click();
+          await expect(
+            page.locator("#room-setting-access_code"),
+          ).not.toHaveValue("");
+          await page.locator("#room-setting-allow_guests").click();
+          await page
+            .locator("#room-setting-short_description")
+            .fill("Short description two");
+          return page.locator("#room-setting-access_code").inputValue();
         });
-      }
-      await expect(page.locator("#room-setting-lobby-0")).not.toBeChecked();
-      await expect(page.locator("#room-setting-lobby-2")).toBeChecked();
-      await expect(page.locator("#room-setting-welcome")).toHaveValue("");
-      await expect(
-        page.getByTestId("room-setting-default_role-button").nth(0),
-      ).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        page.getByTestId("room-setting-default_role-button").nth(1),
-      ).toHaveAttribute("aria-pressed", "false");
-      await expect(
-        page.getByTestId("room-setting-visibility-button").nth(1),
-      ).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        page.getByTestId("room-setting-visibility-button").nth(0),
-      ).toHaveAttribute("aria-pressed", "false");
+
+      await test.step("changes the editable expert settings", async () => {
+        await page.locator("#room-setting-everyone_can_start").click();
+        await page.locator("#room-setting-mute_on_start").click();
+        await page.locator("#room-setting-lobby-0").click();
+        await page.locator("#room-setting-welcome").fill("Welcome message");
+        await page.locator("#room-setting-record_attendance").click();
+        await page.locator("#room-setting-record").click();
+        await page.locator("#room-setting-auto_start_recording").click();
+        await page.locator("#room-setting-lock_settings_disable_cam").click();
+        await page.locator("#room-setting-webcams_only_for_moderator").click();
+        await page.locator("#room-setting-lock_settings_disable_mic").click();
+        await page
+          .locator("#room-setting-lock_settings_disable_public_chat")
+          .click();
+        await page
+          .locator("#room-setting-lock_settings_disable_private_chat")
+          .click();
+        await page.locator("#room-setting-lock_settings_disable_note").click();
+        await page
+          .locator("#room-setting-lock_settings_hide_user_list")
+          .click();
+        await page.locator("#room-setting-allow_membership").click();
+        await page
+          .getByTestId("room-setting-default_role-button")
+          .nth(1)
+          .click();
+        await page.getByTestId("room-setting-visibility-button").nth(0).click();
+      });
+
+      await test.step("turns expert mode off and back on", async () => {
+        const expertModeDialog = page.getByTestId(
+          "room-settings-expert-mode-dialog",
+        );
+        await page.getByTestId("room-settings-expert-mode-button").click();
+        await expect(expertModeDialog).toBeVisible();
+        await expertModeDialog.getByTestId("dialog-continue-button").click();
+        await expect(expertModeDialog).toBeHidden();
+        await page.getByTestId("room-settings-expert-mode-button").click();
+        await expect(expertModeDialog).toBeVisible();
+        await expertModeDialog.getByTestId("dialog-continue-button").click();
+        await expect(expertModeDialog).toBeHidden();
+      });
+
+      await test.step("retains the general settings", async () => {
+        await expect(page.locator("#room-setting-name")).toHaveValue(
+          "Meeting Two",
+        );
+        await expect(page.locator("#room-setting-access_code")).toHaveValue(
+          newAccessCode,
+        );
+        await expect(
+          page.locator("#room-setting-allow_guests"),
+        ).not.toBeChecked();
+        await expect(
+          page.locator("#room-setting-short_description"),
+        ).toHaveValue("Short description two");
+      });
+
+      await test.step("restores the room type defaults for expert settings", async () => {
+        for (const [id, checked] of [
+          ["everyone_can_start", false],
+          ["mute_on_start", true],
+          ["record_attendance", false],
+          ["record", false],
+          ["auto_start_recording", false],
+          ["lock_settings_disable_cam", false],
+          ["webcams_only_for_moderator", true],
+          ["lock_settings_disable_mic", false],
+          ["lock_settings_disable_public_chat", true],
+          ["lock_settings_disable_private_chat", false],
+          ["lock_settings_disable_note", true],
+          ["lock_settings_hide_user_list", true],
+          ["allow_membership", false],
+        ]) {
+          await expect(page.locator(`#room-setting-${id}`)).toBeChecked({
+            checked,
+          });
+        }
+        await expect(page.locator("#room-setting-lobby-0")).not.toBeChecked();
+        await expect(page.locator("#room-setting-lobby-2")).toBeChecked();
+        await expect(page.locator("#room-setting-welcome")).toHaveValue("");
+        await expect(
+          page.getByTestId("room-setting-default_role-button").nth(0),
+        ).toHaveAttribute("aria-pressed", "true");
+        await expect(
+          page.getByTestId("room-setting-default_role-button").nth(1),
+        ).toHaveAttribute("aria-pressed", "false");
+        await expect(
+          page.getByTestId("room-setting-visibility-button").nth(1),
+        ).toHaveAttribute("aria-pressed", "true");
+        await expect(
+          page.getByTestId("room-setting-visibility-button").nth(0),
+        ).toHaveAttribute("aria-pressed", "false");
+      });
     });
 
-    test("save changed settings", async ({ page }) => {
+    test("saves the general and expert settings", async ({ page }) => {
       await page.goto("/rooms/abc-def-123#tab=settings");
       await expect(page.getByTestId("overlay")).toHaveCount(0);
       await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
 
-      await page.locator("#room-setting-name").fill("Meeting Two");
-      await page.getByTestId("clear-access-code-button").click();
-      await page.getByTestId("generate-access-code-button").click();
-      await expect(page.locator("#room-setting-access_code")).not.toHaveValue(
-        "",
-      );
-      const newAccessCode = await page
-        .locator("#room-setting-access_code")
-        .inputValue();
-      await page.locator("#room-setting-allow_guests").click();
-      await page
-        .locator("#room-setting-short_description")
-        .fill("Short description two");
+      const newAccessCode =
+        await test.step("changes the general settings", async () => {
+          await page.locator("#room-setting-name").fill("Meeting Two");
+          await page.getByTestId("clear-access-code-button").click();
+          await page.getByTestId("generate-access-code-button").click();
+          await expect(
+            page.locator("#room-setting-access_code"),
+          ).not.toHaveValue("");
+          await page.locator("#room-setting-allow_guests").click();
+          await page
+            .locator("#room-setting-short_description")
+            .fill("Short description two");
+          return page.locator("#room-setting-access_code").inputValue();
+        });
 
-      // Change all expert settings that are not enforced by the room type
-      await page.locator("#room-setting-everyone_can_start").click();
-      await page.locator("#room-setting-mute_on_start").click();
-      await page.locator("#room-setting-lobby-0").click();
-      await page.locator("#room-setting-welcome").fill("Welcome message");
-      await page.locator("#room-setting-record_attendance").click();
-      await page.locator("#room-setting-record").click();
-      await page.locator("#room-setting-auto_start_recording").click();
-      await page.locator("#room-setting-lock_settings_disable_cam").click();
-      await page.locator("#room-setting-webcams_only_for_moderator").click();
-      await page.locator("#room-setting-lock_settings_disable_mic").click();
-      await page
-        .locator("#room-setting-lock_settings_disable_public_chat")
-        .click();
-      await page
-        .locator("#room-setting-lock_settings_disable_private_chat")
-        .click();
-      await page.locator("#room-setting-lock_settings_disable_note").click();
-      await page.locator("#room-setting-lock_settings_hide_user_list").click();
-      await page.locator("#room-setting-allow_membership").click();
-      await page.getByTestId("room-setting-default_role-button").nth(1).click();
-      await page.getByTestId("room-setting-visibility-button").nth(0).click();
+      await test.step("changes the editable expert settings", async () => {
+        await page.locator("#room-setting-everyone_can_start").click();
+        await page.locator("#room-setting-mute_on_start").click();
+        await page.locator("#room-setting-lobby-0").click();
+        await page.locator("#room-setting-welcome").fill("Welcome message");
+        await page.locator("#room-setting-record_attendance").click();
+        await page.locator("#room-setting-record").click();
+        await page.locator("#room-setting-auto_start_recording").click();
+        await page.locator("#room-setting-lock_settings_disable_cam").click();
+        await page.locator("#room-setting-webcams_only_for_moderator").click();
+        await page.locator("#room-setting-lock_settings_disable_mic").click();
+        await page
+          .locator("#room-setting-lock_settings_disable_public_chat")
+          .click();
+        await page
+          .locator("#room-setting-lock_settings_disable_private_chat")
+          .click();
+        await page.locator("#room-setting-lock_settings_disable_note").click();
+        await page
+          .locator("#room-setting-lock_settings_hide_user_list")
+          .click();
+        await page.locator("#room-setting-allow_membership").click();
+        await page
+          .getByTestId("room-setting-default_role-button")
+          .nth(1)
+          .click();
+        await page.getByTestId("room-setting-visibility-button").nth(0).click();
+      });
 
       const savedSettings = readTestData("roomSettings.json");
       Object.assign(savedSettings.data, {
@@ -1116,84 +1132,87 @@ test.describe("Rooms view settings", () => {
         },
       );
 
-      await page.getByTestId("room-settings-save-button").click();
+      await test.step("sends the changed settings", async () => {
+        await page.getByTestId("room-settings-save-button").click();
 
-      await expect(putRoomApiMock).toHaveReceivedRequest({
-        json: {
-          name: "Meeting Two",
-          expert_mode: true,
-          access_code: newAccessCode,
-          allow_guests: false,
-          short_description: "Short description two",
-          everyone_can_start: true,
-          mute_on_start: false,
-          record_attendance: true,
-          record: true,
-          auto_start_recording: true,
-          lobby: 0,
-          lock_settings_disable_cam: true,
-          webcams_only_for_moderator: false,
-          lock_settings_disable_mic: true,
-          lock_settings_disable_public_chat: false,
-          lock_settings_disable_private_chat: true,
-          lock_settings_disable_note: false,
-          lock_settings_hide_user_list: false,
-          allow_membership: true,
-          default_role: 2,
-          visibility: 0,
-          room_type: 1,
-          welcome: "Welcome message",
-        },
+        await expect(putRoomApiMock).toHaveReceivedRequest({
+          json: {
+            name: "Meeting Two",
+            expert_mode: true,
+            access_code: newAccessCode,
+            allow_guests: false,
+            short_description: "Short description two",
+            everyone_can_start: true,
+            mute_on_start: false,
+            record_attendance: true,
+            record: true,
+            auto_start_recording: true,
+            lobby: 0,
+            lock_settings_disable_cam: true,
+            webcams_only_for_moderator: false,
+            lock_settings_disable_mic: true,
+            lock_settings_disable_public_chat: false,
+            lock_settings_disable_private_chat: true,
+            lock_settings_disable_note: false,
+            lock_settings_hide_user_list: false,
+            allow_membership: true,
+            default_role: 2,
+            visibility: 0,
+            room_type: 1,
+            welcome: "Welcome message",
+          },
+        });
       });
 
-      // Check that settings are shown correctly
-      await expect(
-        page.getByTestId("room-unsaved-changes-message"),
-      ).toHaveCount(0);
-      await expect(page.locator("#room-setting-name")).toHaveValue(
-        "Meeting Two",
-      );
-      await expect(page.locator("#room-setting-access_code")).toHaveValue(
-        newAccessCode,
-      );
-      await expect(
-        page.locator("#room-setting-allow_guests"),
-      ).not.toBeChecked();
-      await expect(page.locator("#room-setting-short_description")).toHaveValue(
-        "Short description two",
-      );
-      for (const [id, checked] of [
-        ["everyone_can_start", true],
-        ["mute_on_start", false],
-        ["record_attendance", true],
-        ["record", true],
-        ["auto_start_recording", true],
-        ["lock_settings_disable_cam", true],
-        ["webcams_only_for_moderator", false],
-        ["lock_settings_disable_mic", true],
-        ["lock_settings_disable_public_chat", false],
-        ["lock_settings_disable_private_chat", true],
-        ["lock_settings_disable_note", false],
-        ["lock_settings_hide_user_list", false],
-        ["allow_membership", true],
-      ]) {
-        await expect(page.locator(`#room-setting-${id}`)).toBeChecked({
-          checked,
-        });
-      }
-      await expect(page.locator("#room-setting-lobby-0")).toBeChecked();
-      await expect(page.locator("#room-setting-welcome")).toHaveValue(
-        "Welcome message",
-      );
-      await expect(
-        page.getByTestId("room-setting-default_role-button").nth(1),
-      ).toHaveAttribute("aria-pressed", "true");
-      await expect(
-        page.getByTestId("room-setting-visibility-button").nth(0),
-      ).toHaveAttribute("aria-pressed", "true");
+      await test.step("shows the saved room settings", async () => {
+        await expect(
+          page.getByTestId("room-unsaved-changes-message"),
+        ).toHaveCount(0);
+        await expect(page.locator("#room-setting-name")).toHaveValue(
+          "Meeting Two",
+        );
+        await expect(page.locator("#room-setting-access_code")).toHaveValue(
+          newAccessCode,
+        );
+        await expect(
+          page.locator("#room-setting-allow_guests"),
+        ).not.toBeChecked();
+        await expect(
+          page.locator("#room-setting-short_description"),
+        ).toHaveValue("Short description two");
+        for (const [id, checked] of [
+          ["everyone_can_start", true],
+          ["mute_on_start", false],
+          ["record_attendance", true],
+          ["record", true],
+          ["auto_start_recording", true],
+          ["lock_settings_disable_cam", true],
+          ["webcams_only_for_moderator", false],
+          ["lock_settings_disable_mic", true],
+          ["lock_settings_disable_public_chat", false],
+          ["lock_settings_disable_private_chat", true],
+          ["lock_settings_disable_note", false],
+          ["lock_settings_hide_user_list", false],
+          ["allow_membership", true],
+        ]) {
+          await expect(page.locator(`#room-setting-${id}`)).toBeChecked({
+            checked,
+          });
+        }
+        await expect(page.locator("#room-setting-lobby-0")).toBeChecked();
+        await expect(page.locator("#room-setting-welcome")).toHaveValue(
+          "Welcome message",
+        );
+        await expect(
+          page.getByTestId("room-setting-default_role-button").nth(1),
+        ).toHaveAttribute("aria-pressed", "true");
+        await expect(
+          page.getByTestId("room-setting-visibility-button").nth(0),
+        ).toHaveAttribute("aria-pressed", "true");
+      });
     });
 
-    test("show loading state while saving using the unsaved changes message", async ({
+    test("shows the loading state when saving from the unsaved changes message", async ({
       page,
     }) => {
       await page.goto("/rooms/abc-def-123#tab=settings");
@@ -1269,7 +1288,7 @@ test.describe("Rooms view settings", () => {
         await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
       });
 
-      test("hide save button inside the unsaved changes message if the save button is visible", async ({
+      test("hides the extra save button when the main button is visible", async ({
         page,
       }) => {
         await page.getByTestId("room-settings-expert-mode-button").click();
@@ -1289,20 +1308,24 @@ test.describe("Rooms view settings", () => {
         ).toHaveCount(0);
       });
 
-      test("save settings with deactivated expert mode", async ({ page }) => {
-        await page.getByTestId("room-settings-expert-mode-button").click();
-        const expertModeDialog = page.getByTestId(
-          "room-settings-expert-mode-dialog",
-        );
-        await expect(expertModeDialog).toBeVisible();
-        await expertModeDialog.getByTestId("dialog-continue-button").click();
-        await expect(expertModeDialog).toBeHidden();
+      test("saves settings with expert mode disabled", async ({ page }) => {
+        await test.step("turns expert mode off and changes the general settings", async () => {
+          await page.getByTestId("room-settings-expert-mode-button").click();
+          const expertModeDialog = page.getByTestId(
+            "room-settings-expert-mode-dialog",
+          );
+          await expect(expertModeDialog).toBeVisible();
+          await expertModeDialog.getByTestId("dialog-continue-button").click();
+          await expect(expertModeDialog).toBeHidden();
 
-        await page.locator("#room-setting-name").fill("Meeting Three");
-        await page.getByTestId("clear-access-code-button").click();
-        await expect(page.locator("#room-setting-access_code")).toHaveValue("");
-        await page.locator("#room-setting-allow_guests").click();
-        await page.locator("#room-setting-short_description").clear();
+          await page.locator("#room-setting-name").fill("Meeting Three");
+          await page.getByTestId("clear-access-code-button").click();
+          await expect(page.locator("#room-setting-access_code")).toHaveValue(
+            "",
+          );
+          await page.locator("#room-setting-allow_guests").click();
+          await page.locator("#room-setting-short_description").clear();
+        });
 
         const savedSettings = readTestData("roomSettings.json");
         Object.assign(savedSettings.data, {
@@ -1321,48 +1344,56 @@ test.describe("Rooms view settings", () => {
           { json: savedSettings },
         );
 
-        await page.getByTestId("room-settings-save-button").click();
+        await test.step("sends the changed settings and expert defaults", async () => {
+          await page.getByTestId("room-settings-save-button").click();
 
-        await expect(putRoomApiMock).toHaveReceivedRequest({
-          json: {
-            name: "Meeting Three",
-            expert_mode: false,
-            access_code: null,
-            allow_guests: true,
-            short_description: "",
-            everyone_can_start: false,
-            mute_on_start: true,
-            record_attendance: false,
-            record: false,
-            auto_start_recording: false,
-            lobby: 2,
-            lock_settings_disable_cam: false,
-            webcams_only_for_moderator: true,
-            lock_settings_disable_mic: false,
-            lock_settings_disable_public_chat: true,
-            lock_settings_disable_private_chat: false,
-            lock_settings_disable_note: true,
-            lock_settings_hide_user_list: true,
-            allow_membership: false,
-            default_role: 1,
-            visibility: 1,
-            room_type: 1,
-            welcome: "",
-          },
+          await expect(putRoomApiMock).toHaveReceivedRequest({
+            json: {
+              name: "Meeting Three",
+              expert_mode: false,
+              access_code: null,
+              allow_guests: true,
+              short_description: "",
+              everyone_can_start: false,
+              mute_on_start: true,
+              record_attendance: false,
+              record: false,
+              auto_start_recording: false,
+              lobby: 2,
+              lock_settings_disable_cam: false,
+              webcams_only_for_moderator: true,
+              lock_settings_disable_mic: false,
+              lock_settings_disable_public_chat: true,
+              lock_settings_disable_private_chat: false,
+              lock_settings_disable_note: true,
+              lock_settings_hide_user_list: true,
+              allow_membership: false,
+              default_role: 1,
+              visibility: 1,
+              room_type: 1,
+              welcome: "",
+            },
+          });
         });
 
-        await expect(page.locator("#room-setting-name")).toHaveValue(
-          "Meeting Three",
-        );
-        await expect(page.locator("#room-setting-access_code")).toHaveValue("");
-        await expect(page.locator("#room-setting-allow_guests")).toBeChecked();
-        await expect(
-          page.getByTestId("room-settings-expert-mode-button"),
-        ).toHaveText("rooms.settings.expert_mode.activate");
+        await test.step("shows the saved room settings", async () => {
+          await expect(page.locator("#room-setting-name")).toHaveValue(
+            "Meeting Three",
+          );
+          await expect(page.locator("#room-setting-access_code")).toHaveValue(
+            "",
+          );
+          await expect(
+            page.locator("#room-setting-allow_guests"),
+          ).toBeChecked();
+          await expect(
+            page.getByTestId("room-settings-expert-mode-button"),
+          ).toHaveText("rooms.settings.expert_mode.activate");
+        });
       });
     });
 
-    test("save settings with GL3 access code", async ({
+    test("saves settings with a GL3 access code", async ({
       page,
       roomSettingsResponse,
     }) => {
@@ -1442,7 +1473,7 @@ test.describe("Rooms view settings", () => {
       await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
     });
 
-    test("show access code as enforced", async ({ page }) => {
+    test("shows the enforced access code", async ({ page }) => {
       const accessCode = page.getByTestId("room-setting-access_code");
       await expect(accessCode).toBeVisible();
       await expect(accessCode).toContainText("rooms.access_code");
@@ -1783,37 +1814,25 @@ test.describe("Rooms view settings", () => {
       await page.goto("/rooms/abc-def-123#tab=settings");
       await expect(page.getByTestId("overlay")).toHaveCount(0);
       await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
-
-      await expect(page.getByTestId("room-delete-dialog")).toHaveCount(0);
-      await expect(page.getByTestId("room-delete-button")).toHaveText(
-        "rooms.modals.delete.title",
-      );
-      await page.getByTestId("room-delete-button").click();
-      await expect(page.getByTestId("room-delete-dialog")).toBeVisible();
-    });
-
-    test("cancels room deletion", async ({ page }) => {
-      const dialog = page.getByTestId("room-delete-dialog");
-
-      const cancelButton = dialog.getByTestId("dialog-cancel-button");
-      await expect(cancelButton).toHaveText("app.no");
-      await cancelButton.click();
-      await expect(dialog).toHaveCount(0);
     });
 
     test("shows the confirmation with the room name and deletes the room after confirmation", async ({
       page,
     }) => {
-      await test.step("show confirmation with room name", async () => {
-        const dialog = page.getByTestId("room-delete-dialog");
+      const dialog = page.getByTestId("room-delete-dialog");
+
+      await test.step("opens the confirmation for the selected room", async () => {
+        await expect(dialog).toHaveCount(0);
+        const deleteButton = page.getByTestId("room-delete-button");
+        await expect(deleteButton).toHaveText("rooms.modals.delete.title");
+        await deleteButton.click();
+        await expect(dialog).toBeVisible();
 
         await expect(dialog).toContainText("rooms.modals.delete.title");
         await expect(dialog).toContainText(
           'rooms.modals.delete.confirm_{"name":"Meeting One"}',
         );
       });
-
-      const dialog = page.getByTestId("room-delete-dialog");
 
       const deleteRoomApiMock = await mockApiRequest(
         page,
@@ -1825,49 +1844,67 @@ test.describe("Rooms view settings", () => {
       const continueButton = dialog.getByTestId("dialog-continue-button");
       await expect(continueButton).toHaveText("app.yes");
       await continueButton.click();
-
-      await test.step("checks the delete button while loading", async () => {
-        await expect(continueButton).toBeDisabled();
-      });
+      await expect(continueButton).toBeDisabled();
 
       await deleteRoomApiMock.release();
 
       await expect(page).toHaveURL((url) => url.pathname === "/rooms");
     });
 
-    test("404 error redirects to the room index", async ({ page }) => {
-      await mockApiRequest(
-        page,
-        "DELETE",
-        "rooms/abc-def-123",
-        modelNotFound("room", ["abc-def-123"]),
-      );
+    test.describe("with the confirmation dialog open", () => {
+      test.beforeEach(async ({ page }) => {
+        await page.getByTestId("room-delete-button").click();
+        await expect(page.getByTestId("room-delete-dialog")).toBeVisible();
+      });
 
-      await page
-        .getByTestId("room-delete-dialog")
-        .getByTestId("dialog-continue-button")
-        .click();
+      test("cancels room deletion", async ({ page }) => {
+        const dialog = page.getByTestId("room-delete-dialog");
 
-      await expect(page).toHaveURL((url) => url.pathname === "/rooms");
-      await expectToastAndClose(page, [
-        'app.flash.model_not_found.title_{"model":"app.model.room"}',
-        'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
-      ]);
-    });
+        const cancelButton = dialog.getByTestId("dialog-cancel-button");
+        await expect(cancelButton).toHaveText("app.no");
+        await cancelButton.click();
+        await expect(dialog).toHaveCount(0);
+      });
 
-    test("500 error keeps the dialog open", async ({ page }) => {
-      await mockApiRequest(page, "DELETE", "rooms/abc-def-123", serverError());
+      test("404 error redirects to the room index", async ({ page }) => {
+        await mockApiRequest(
+          page,
+          "DELETE",
+          "rooms/abc-def-123",
+          modelNotFound("room", ["abc-def-123"]),
+        );
 
-      await page
-        .getByTestId("room-delete-dialog")
-        .getByTestId("dialog-continue-button")
-        .click();
+        await page
+          .getByTestId("room-delete-dialog")
+          .getByTestId("dialog-continue-button")
+          .click();
 
-      await expectToastAndClose(page, [
-        'app.flash.server_error.message_{"message":"Test"}',
-        'app.flash.server_error.error_code_{"statusCode":500}',
-      ]);
-      await expect(page.getByTestId("room-delete-dialog")).toBeVisible();
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
+        await expectToastAndClose(page, [
+          'app.flash.model_not_found.title_{"model":"app.model.room"}',
+          'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
+        ]);
+      });
+
+      test("500 error keeps the dialog open", async ({ page }) => {
+        await mockApiRequest(
+          page,
+          "DELETE",
+          "rooms/abc-def-123",
+          serverError(),
+        );
+
+        await page
+          .getByTestId("room-delete-dialog")
+          .getByTestId("dialog-continue-button")
+          .click();
+
+        await expectToastAndClose(page, [
+          'app.flash.server_error.message_{"message":"Test"}',
+          'app.flash.server_error.error_code_{"statusCode":500}',
+        ]);
+        await expect(page.getByTestId("room-delete-dialog")).toBeVisible();
+      });
     });
 
     test("401 error redirects to login", async ({
@@ -1876,8 +1913,6 @@ test.describe("Rooms view settings", () => {
       getRoomFilesApiMock,
       postParticipantNameCheckApiMock,
     }) => {
-      await page.getByTestId("dialog-cancel-button").click();
-
       await checkRoomAuthErrors(page, {
         getRoomApiMock,
         getRoomFilesApiMock,
@@ -1906,6 +1941,12 @@ test.describe("Rooms view settings", () => {
       await page.goto("/rooms/abc-def-123#tab=settings");
       await expect(page.getByTestId("overlay")).toHaveCount(0);
       await expect(page.locator("#room-setting-name")).toHaveValue(/.+/);
+    });
+
+    test("opens and cancels the ownership transfer dialog", async ({
+      page,
+    }) => {
+      const dialog = page.getByTestId("room-transfer-ownership-dialog");
 
       await expect(
         page.getByTestId("room-transfer-ownership-dialog"),
@@ -1913,10 +1954,6 @@ test.describe("Rooms view settings", () => {
       await expect(
         page.getByTestId("room-transfer-ownership-button"),
       ).toHaveText("rooms.modals.transfer_ownership.title");
-    });
-
-    test("open and cancel dialog", async ({ page }) => {
-      const dialog = page.getByTestId("room-transfer-ownership-dialog");
 
       await page.getByTestId("room-transfer-ownership-button").click();
       await expect(dialog).toBeVisible();
@@ -1933,7 +1970,7 @@ test.describe("Rooms view settings", () => {
       await expect(dialog).toBeVisible();
     });
 
-    test("show too many results while searching", async ({
+    test("warns when the search returns too many results", async ({
       page,
       getUsersSearchApiMock,
     }) => {
@@ -1977,7 +2014,7 @@ test.describe("Rooms view settings", () => {
       await expect(options.nth(1)).toBeHidden();
     });
 
-    test("show search results", async ({ page, getUsersSearchApiMock }) => {
+    test("shows search results", async ({ page, getUsersSearchApiMock }) => {
       const dialog = page.getByTestId("room-transfer-ownership-dialog");
       const options = dialog.locator(".multiselect__option");
 
@@ -2013,7 +2050,7 @@ test.describe("Rooms view settings", () => {
       await expect(options.nth(4)).toBeHidden();
     });
 
-    test("show role selection after selecting a new owner", async ({
+    test("shows the role selection after choosing a new owner", async ({
       page,
       getUsersSearchApiMock,
     }) => {
@@ -2052,7 +2089,7 @@ test.describe("Rooms view settings", () => {
       ).toBeVisible();
     });
 
-    test("transfer ownership with a role", async ({
+    test("transfers ownership with a role", async ({
       page,
       roomResponse,
       getUsersSearchApiMock,
@@ -2083,7 +2120,7 @@ test.describe("Rooms view settings", () => {
       await dialog.getByTestId("dialog-continue-button").click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables ownership transfer controls while submitting", async () => {
         await expect(dropdown.locator("input")).toBeDisabled();
         await expect(page.locator("#participant-role")).toBeDisabled();
         await expect(page.locator("#moderator-role")).toBeDisabled();
@@ -2110,7 +2147,7 @@ test.describe("Rooms view settings", () => {
       );
     });
 
-    test("transfer ownership without a role", async ({
+    test("transfers ownership without a role", async ({
       page,
       roomResponse,
       getUsersSearchApiMock,
@@ -2152,7 +2189,7 @@ test.describe("Rooms view settings", () => {
       await expect(page.getByTestId("room-access-overlay")).toBeVisible();
     });
 
-    test("show email only hints if search by name is disabled", async ({
+    test("shows email search hints when name search is disabled", async ({
       page,
       configResponse,
     }) => {
@@ -2205,7 +2242,7 @@ test.describe("Rooms view settings", () => {
         await expect(dialog).toBeVisible();
       });
 
-      test("handle auth errors on user search", async ({
+      test("handles authentication errors during user search", async ({
         page,
         getRoomApiMock,
         getRoomFilesApiMock,

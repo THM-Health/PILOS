@@ -188,7 +188,7 @@ test.describe("Footer", () => {
         "privacy",
       ],
     ]) {
-      test(`open ${name} link`, async ({ page, configResponse }) => {
+      test(`opens ${name} link`, async ({ page, configResponse }) => {
         const url = `https://thm-health.github.io/PILOS-Redirect_Test_Pages/${path}?foo=a&bar=b`;
         configResponse.data.general[setting] = url;
 

@@ -32,11 +32,11 @@ test.describe("Admin users view", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/users/");
   });
 
-  test("visit with user without permission to view users", async ({
+  test("redirects to the home page without permission to view users", async ({
     page,
     currentUserResponse,
   }) => {
@@ -53,7 +53,7 @@ test.describe("Admin users view", () => {
 
     // Check if welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/users\/2/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("view user", () => {
@@ -494,7 +494,7 @@ test.describe("Admin users view", () => {
     });
   });
 
-  test("visit with invalid tab hash", async ({ page, currentUserResponse }) => {
+  test("removes invalid tab hashes", async ({ page, currentUserResponse }) => {
     currentUserResponse.data.permissions = [
       "admin.view",
       "users.viewAny",

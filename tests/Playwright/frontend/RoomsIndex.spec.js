@@ -21,7 +21,7 @@ const test = mergeTests(roomControllerTest, roomTypeControllerTest);
 test.use({ authenticated: true });
 
 test.describe("Rooms index", () => {
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/rooms");
   });
 
@@ -204,9 +204,7 @@ test.describe("Rooms index", () => {
       await expect(roomOne.getByTestId("room-info-button")).toBeVisible();
     });
 
-    test("open room info dialog and continue to room view", async ({
-      page,
-    }) => {
+    test("opens the room from the information dialog", async ({ page }) => {
       await page.goto("/rooms");
       await expect(page.getByTestId("room-card")).toHaveCount(3);
 
@@ -235,7 +233,7 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test("click on room card to open room view", async ({
+    test("opens the room when clicking its card", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -264,7 +262,7 @@ test.describe("Rooms index", () => {
       });
     });
 
-    test("initial request and sorting options", async ({
+    test("shows the sorting options and uses the default sorting", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -298,7 +296,7 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test("change sorting", async ({ page, getRoomsApiMock }) => {
+    test("sorts rooms alphabetically", async ({ page, getRoomsApiMock }) => {
       await page.goto("/rooms");
       await expect(page.getByTestId("room-card")).toHaveCount(1);
 
@@ -323,7 +321,7 @@ test.describe("Rooms index", () => {
       await expectActivePage(page, 0);
     });
 
-    test("keep sorting when changing the page", async ({
+    test("keeps the sorting when changing the page", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -353,7 +351,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-card")).toContainText("Meeting Two");
     });
 
-    test("reset page when changing sorting", async ({
+    test("resets the page when changing the sorting", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -386,7 +384,7 @@ test.describe("Rooms index", () => {
   });
 
   test.describe("search", () => {
-    test("initial request has no search query", async ({
+    test("requests the first page without a search query", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -397,7 +395,7 @@ test.describe("Rooms index", () => {
       expect(query).toMatchObject({ page: "1" });
     });
 
-    test("no rooms found for the search query", async ({
+    test("shows an empty result when no rooms match the search", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -417,7 +415,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-card")).toHaveCount(0);
     });
 
-    test("no rooms available, search with enter", async ({
+    test("shows an empty list when searching for rooms with Enter", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -438,7 +436,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-card")).toHaveCount(0);
     });
 
-    test.describe("with 2 rooms on 2 pages", () => {
+    test.describe("with paginated search results", () => {
       test.beforeEach(async ({ page, getRoomsApiMock }) => {
         await page.goto("/rooms");
         await expect(page.getByTestId("room-card")).toHaveCount(3);
@@ -449,24 +447,25 @@ test.describe("Rooms index", () => {
           meta: { total: 2 },
         });
         await page.getByTestId("room-search").locator("input").fill("Meeting");
-        const request = getRoomsApiMock.waitForNextRequest();
+
+        const request = getRoomsApiMock.waitForNextResponse();
         await page.getByTestId("room-search").locator("button").click();
         expect(getRequestQuery(await request)).toMatchObject({
           query: "Meeting",
           page: "1",
         });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
       });
 
-      test("show first page", async ({ page }) => {
+      test("shows the first page of matching rooms", async ({ page }) => {
         await expect(page.getByTestId("room-card")).toHaveCount(1);
         await expect(page.getByTestId("room-card")).toContainText(
           "Meeting One",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
-      test("keep search query when changing the page", async ({
+      test("keeps the search query when changing the page", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -492,7 +491,7 @@ test.describe("Rooms index", () => {
         );
       });
 
-      test("reset page when changing the search query", async ({
+      test("resets the page when changing the search query", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -526,8 +525,8 @@ test.describe("Rooms index", () => {
     });
   });
 
-  test.describe("filter room type", () => {
-    test("initial request and room type options", async ({
+  test.describe("filtering by room type", () => {
+    test("shows the available room types on initial load", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -599,25 +598,22 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-type-dropdown")).toHaveText("Exam");
     });
 
-    test.describe("with 3 rooms on 3 pages", () => {
+    test.describe("with the Seminar room type selected", () => {
       test.beforeEach(async ({ page, getRoomsApiMock }) => {
         await page.goto("/rooms");
-        await expect(page.getByTestId("room-card")).toHaveCount(3);
-
-        getRoomsApiMock.respondWithPage({
-          currentPage: 1,
-          lastPage: 3,
-        });
-        const request = getRoomsApiMock.waitForNextRequest();
+        await expect(page.getByTestId("room-card").first()).toBeVisible();
+        getRoomsApiMock.respondWithPage({ currentPage: 1, lastPage: 3 });
+        const request = getRoomsApiMock.waitForNextResponse();
         await page.getByTestId("room-type-dropdown").click();
         await page.getByTestId("room-type-dropdown-option").nth(4).click();
         expect(getRequestQuery(await request)).toMatchObject({
           room_type: "4",
           page: "1",
         });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
       });
 
-      test("show first page", async ({ page }) => {
+      test("shows the first page of Seminar rooms", async ({ page }) => {
         await expect(page.getByTestId("room-type-dropdown-items")).toHaveCount(
           0,
         );
@@ -628,11 +624,10 @@ test.describe("Rooms index", () => {
         await expect(page.getByTestId("room-card")).toContainText(
           "Meeting One",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         await expectActivePage(page, 0);
       });
 
-      test("keep room type when changing the page", async ({
+      test("keeps the room type when changing the page", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -657,7 +652,7 @@ test.describe("Rooms index", () => {
         );
       });
 
-      test("reset page when changing the room type", async ({
+      test("resets the page when changing the room type", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -685,7 +680,10 @@ test.describe("Rooms index", () => {
         await expectActivePage(page, 0);
       });
 
-      test("reset to all room types", async ({ page, getRoomsApiMock }) => {
+      test("resets the filter to all room types", async ({
+        page,
+        getRoomsApiMock,
+      }) => {
         getRoomsApiMock.respondWithDefault();
         const request = getRoomsApiMock.waitForNextRequest();
         await page.getByTestId("room-type-dropdown").click();
@@ -697,8 +695,11 @@ test.describe("Rooms index", () => {
     });
   });
 
-  test.describe("filter without viewAll permission", () => {
-    test("initial filters", async ({ page, getRoomsApiMock }) => {
+  test.describe("filtering without rooms.viewAll permission", () => {
+    test("selects own and shared rooms by default", async ({
+      page,
+      getRoomsApiMock,
+    }) => {
       const request = getRoomsApiMock.waitForNextRequest();
       await page.goto("/rooms");
       expect(getRequestQuery(await request)).toMatchObject({
@@ -780,42 +781,21 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test.describe("with 3 rooms on 3 pages", () => {
+    test.describe("with own and public rooms selected", () => {
       test.beforeEach(async ({ page, getRoomsApiMock }) => {
         await page.goto("/rooms");
+        await expect(page.getByTestId("room-card").first()).toBeVisible();
         const filterButtons = page.getByTestId("rooms-filter-button");
-        await expect(filterButtons).toHaveText([
-          "rooms.index.show_own",
-          "rooms.index.show_shared",
-          "rooms.index.show_public",
-        ]);
-        await expect(filterButtons.nth(0)).toHaveAttribute(
-          "aria-pressed",
-          "true",
-        );
         await expect(filterButtons.nth(1)).toHaveAttribute(
           "aria-pressed",
           "true",
         );
-        await expect(filterButtons.nth(2)).toHaveAttribute(
-          "aria-pressed",
-          "false",
-        );
-
-        getRoomsApiMock.respondWithDefault();
-        const sharedRequest = getRoomsApiMock.waitForNextRequest();
+        const sharedResponse = getRoomsApiMock.waitForNextResponse();
         await filterButtons.nth(1).click();
-        await sharedRequest;
-        await expect(filterButtons.nth(1)).toHaveAttribute(
-          "aria-pressed",
-          "false",
-        );
+        await sharedResponse;
 
-        getRoomsApiMock.respondWithPage({
-          currentPage: 1,
-          lastPage: 3,
-        });
-        const request = getRoomsApiMock.waitForNextRequest();
+        getRoomsApiMock.respondWithPage({ currentPage: 1, lastPage: 3 });
+        const request = getRoomsApiMock.waitForNextResponse();
         await filterButtons.nth(2).click();
         expect(getRequestQuery(await request)).toMatchObject({
           filter_own: "1",
@@ -824,14 +804,15 @@ test.describe("Rooms index", () => {
           filter_all: "0",
           page: "1",
         });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
       });
 
-      test("show first page", async ({ page }) => {
+      test("shows the first page of own and public rooms", async ({ page }) => {
+        const filterButtons = page.getByTestId("rooms-filter-button");
         await expect(page.getByTestId("room-card")).toHaveCount(1);
         await expect(page.getByTestId("room-card")).toContainText(
           "Meeting One",
         );
-        const filterButtons = page.getByTestId("rooms-filter-button");
         await expect(filterButtons.nth(0)).toHaveAttribute(
           "aria-pressed",
           "true",
@@ -844,11 +825,10 @@ test.describe("Rooms index", () => {
           "aria-pressed",
           "true",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         await expectActivePage(page, 0);
       });
 
-      test("keep filters when changing the page", async ({
+      test("keeps the filters when changing the page", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -886,7 +866,7 @@ test.describe("Rooms index", () => {
         );
       });
 
-      test("reset page when changing the filters", async ({
+      test("resets the page when changing the filters", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -934,12 +914,15 @@ test.describe("Rooms index", () => {
     });
   });
 
-  test.describe("filter with viewAll permission", () => {
+  test.describe("filtering with rooms.viewAll permission", () => {
     test.beforeEach(async ({ currentUserResponse }) => {
       currentUserResponse.data.permissions = ["rooms.viewAll"];
     });
 
-    test("initial filters", async ({ page, getRoomsApiMock }) => {
+    test("selects own and shared rooms by default", async ({
+      page,
+      getRoomsApiMock,
+    }) => {
       const request = getRoomsApiMock.waitForNextRequest();
       await page.goto("/rooms");
       expect(getRequestQuery(await request)).toMatchObject({
@@ -973,7 +956,7 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test("filter all hides the other filter buttons", async ({
+    test("hides individual filters when selecting all rooms", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -1015,7 +998,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("rooms-filter-button")).toHaveCount(0);
     });
 
-    test("trigger filter all again restores the other filter buttons", async ({
+    test("restores individual filters when deselecting all rooms", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -1078,7 +1061,10 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test("trigger filter button", async ({ page, getRoomsApiMock }) => {
+    test("includes public rooms alongside own and shared rooms", async ({
+      page,
+      getRoomsApiMock,
+    }) => {
       await page.goto("/rooms");
       const filterButtons = page.getByTestId("rooms-filter-button");
       await expect(filterButtons).toHaveText([
@@ -1110,37 +1096,21 @@ test.describe("Rooms index", () => {
       });
     });
 
-    test.describe("filter all with 3 rooms on 3 pages", () => {
+    test.describe("with all rooms selected", () => {
       test.beforeEach(async ({ page, getRoomsApiMock }) => {
         await page.goto("/rooms");
+        await expect(page.getByTestId("room-card").first()).toBeVisible();
         const filterButtons = page.getByTestId("rooms-filter-button");
-        await expect(filterButtons).toHaveText([
-          "rooms.index.show_own",
-          "rooms.index.show_shared",
-          "rooms.index.show_public",
-        ]);
-        await expect(filterButtons.nth(0)).toHaveAttribute(
-          "aria-pressed",
-          "true",
-        );
-        await expect(filterButtons.nth(1)).toHaveAttribute(
-          "aria-pressed",
-          "true",
-        );
         await expect(filterButtons.nth(2)).toHaveAttribute(
           "aria-pressed",
           "false",
         );
-
-        const publicRequest = getRoomsApiMock.waitForNextRequest();
+        const publicResponse = getRoomsApiMock.waitForNextResponse();
         await filterButtons.nth(2).click();
-        await publicRequest;
+        await publicResponse;
 
-        getRoomsApiMock.respondWithPage({
-          currentPage: 1,
-          lastPage: 3,
-        });
-        const request = getRoomsApiMock.waitForNextRequest();
+        getRoomsApiMock.respondWithPage({ currentPage: 1, lastPage: 3 });
+        const request = getRoomsApiMock.waitForNextResponse();
         await page.getByTestId("rooms-filter-all-button").click();
         expect(getRequestQuery(await request)).toMatchObject({
           filter_own: "1",
@@ -1149,9 +1119,10 @@ test.describe("Rooms index", () => {
           filter_all: "1",
           page: "1",
         });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
       });
 
-      test("show first page", async ({ page }) => {
+      test("shows the first page of all rooms", async ({ page }) => {
         await expect(page.getByTestId("room-card")).toHaveCount(1);
         await expect(page.getByTestId("room-card")).toContainText(
           "Meeting One",
@@ -1160,11 +1131,10 @@ test.describe("Rooms index", () => {
           page.getByTestId("rooms-filter-all-button"),
         ).toHaveAttribute("aria-pressed", "true");
         await expect(page.getByTestId("rooms-filter-button")).toHaveCount(0);
-        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         await expectActivePage(page, 0);
       });
 
-      test("keep filter all when changing the page", async ({
+      test("keeps all rooms selected when changing the page", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -1193,7 +1163,7 @@ test.describe("Rooms index", () => {
         await expect(page.getByTestId("rooms-filter-button")).toHaveCount(0);
       });
 
-      test("reset page and restore filter buttons when disabling filter all", async ({
+      test("resets the page and restores filters when deselecting all rooms", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -1256,7 +1226,7 @@ test.describe("Rooms index", () => {
       currentUserResponse.data.permissions = ["rooms.viewAll"];
     });
 
-    test("initial request and filter options", async ({
+    test("shows all filter options with the favorites filter off", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -1272,7 +1242,10 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-type-dropdown")).toBeVisible();
     });
 
-    test("no favorites", async ({ page, getRoomsApiMock }) => {
+    test("shows an empty list when there are no favorites", async ({
+      page,
+      getRoomsApiMock,
+    }) => {
       await page.goto("/rooms");
       await expect(page.getByTestId("rooms-filter-all-button")).toBeVisible();
       await expect(page.getByTestId("rooms-filter-button")).toHaveCount(3);
@@ -1295,7 +1268,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-type-dropdown")).toHaveCount(0);
     });
 
-    test("disable only favorites shows the filter options again", async ({
+    test("restores filter options when disabling the favorites filter", async ({
       page,
       getRoomsApiMock,
     }) => {
@@ -1326,7 +1299,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-type-dropdown")).toBeVisible();
     });
 
-    test.describe("with 3 rooms on 3 pages", () => {
+    test.describe("with paginated favorites", () => {
       test.beforeEach(async ({ page, getRoomsApiMock }) => {
         await page.goto("/rooms");
         await expect(page.getByTestId("rooms-filter-all-button")).toBeVisible();
@@ -1337,15 +1310,17 @@ test.describe("Rooms index", () => {
           currentPage: 1,
           lastPage: 3,
         });
-        const request = getRoomsApiMock.waitForNextRequest();
+
+        const request = getRoomsApiMock.waitForNextResponse();
         await page.getByTestId("only-favorites-button").click();
         expect(getRequestQuery(await request)).toMatchObject({
           only_favorites: "1",
           page: "1",
         });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
       });
 
-      test("show first page", async ({ page }) => {
+      test("shows only favorite rooms on the first page", async ({ page }) => {
         await expect(page.getByTestId("rooms-filter-all-button")).toHaveCount(
           0,
         );
@@ -1355,11 +1330,10 @@ test.describe("Rooms index", () => {
         await expect(page.getByTestId("room-card")).toContainText(
           "Meeting One",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
         await expectActivePage(page, 0);
       });
 
-      test("keep only favorites when changing the page", async ({
+      test("keeps the favorites filter when changing the page", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -1386,7 +1360,7 @@ test.describe("Rooms index", () => {
         );
       });
 
-      test("reset page when disabling only favorites", async ({
+      test("resets the page when disabling the favorites filter", async ({
         page,
         getRoomsApiMock,
       }) => {
@@ -1423,7 +1397,7 @@ test.describe("Rooms index", () => {
   });
 
   test.describe("trigger favorites button", () => {
-    test("add room to favorites from the room card", async ({
+    test("adds a room to favorites from the room card", async ({
       page,
       getRoomsApiMock,
       roomsResponse,
@@ -1457,10 +1431,7 @@ test.describe("Rooms index", () => {
 
       await favoritesButton.click();
       await postRoomFavoritesApiMock.waitForRequest();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(favoritesButton).toBeDisabled();
-      });
+      await expect(favoritesButton).toBeDisabled();
 
       const roomsRequest = getRoomsApiMock.waitForNextRequest();
       await postRoomFavoritesApiMock.release();
@@ -1472,7 +1443,7 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test("remove room from favorites from the room card", async ({
+    test("removes a room from favorites from the room card", async ({
       page,
       getRoomsApiMock,
       roomsResponse,
@@ -1517,10 +1488,7 @@ test.describe("Rooms index", () => {
 
       await favoritesButton.click();
       await deleteRoomFavoritesApiMock.waitForRequest();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(favoritesButton).toBeDisabled();
-      });
+      await expect(favoritesButton).toBeDisabled();
 
       const roomsRequest = getRoomsApiMock.waitForNextRequest();
       await deleteRoomFavoritesApiMock.release();
@@ -1533,7 +1501,7 @@ test.describe("Rooms index", () => {
       );
     });
 
-    test("add room to favorites from the room info dialog", async ({
+    test("adds a room to favorites from the room info dialog", async ({
       page,
       getRoomsApiMock,
       roomsResponse,
@@ -1592,7 +1560,7 @@ test.describe("Rooms index", () => {
       await expect(page.getByTestId("room-info-dialog")).toHaveCount(0);
     });
 
-    test("remove room from favorites from the room info dialog", async ({
+    test("removes a room from favorites from the room info dialog", async ({
       page,
       getRoomsApiMock,
       roomsResponse,
@@ -1687,16 +1655,16 @@ test.describe("Rooms index", () => {
           },
         });
         roomsResponse.data[0].is_favorite = true;
-        const request = getRoomsApiMock.waitForNextRequest();
+        const response = getRoomsApiMock.waitForNextResponse();
         await page.getByTestId("only-favorites-button").click();
-        expect(getRequestQuery(await request)).toMatchObject({
+        expect(getRequestQuery(await response)).toMatchObject({
           only_favorites: "1",
           page: "1",
         });
         await expect(page.getByTestId("room-card")).toHaveCount(2);
       });
 
-      test("remove first room from favorites stays on the page", async ({
+      test("stays on the current page when other favorites remain", async ({
         page,
         getRoomsApiMock,
         roomsResponse,
@@ -1764,7 +1732,7 @@ test.describe("Rooms index", () => {
         );
       });
 
-      test("reset page when the page is empty after removing a favorite", async ({
+      test("resets the page when removing the last favorite on it", async ({
         page,
         getRoomsApiMock,
         roomsResponse,
@@ -2011,7 +1979,7 @@ test.describe("Rooms index", () => {
     });
   });
 
-  test.describe("error loading rooms", () => {
+  test.describe("room list load errors", () => {
     test("500 error shows retry state on initial load and reloads successfully", async ({
       page,
       getRoomsApiMock,
@@ -2133,7 +2101,7 @@ test.describe("Rooms index", () => {
     });
   });
 
-  test.describe("error loading room types", () => {
+  test.describe("room type list load errors", () => {
     test("disables room type selection while loading", async ({
       page,
       getRoomTypesApiMock,
@@ -2192,10 +2160,7 @@ test.describe("Rooms index", () => {
 
       const reloadButton = inputGroup.getByRole("button");
       await reloadButton.click();
-
-      await test.step("checks the reload button while room types load", async () => {
-        await expect(reloadButton).toBeDisabled();
-      });
+      await expect(reloadButton).toBeDisabled();
 
       await getRoomTypesApiMock.release();
 

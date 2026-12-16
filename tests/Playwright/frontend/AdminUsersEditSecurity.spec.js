@@ -38,7 +38,7 @@ test.describe("Admin users edit security", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("open security tab sets the tab hash", async ({ page }) => {
+  test("sets the tab hash when opening the security tab", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
     await page.getByTestId("security-tab-button").click();
 
@@ -48,7 +48,7 @@ test.describe("Admin users edit security", () => {
     ).toBeVisible();
   });
 
-  test("view with local user", async ({ page }) => {
+  test("shows security settings for a local user", async ({ page }) => {
     await page.goto("/admin/users/2/edit#tab=security");
 
     const rolesField = page.getByTestId("roles-field");
@@ -83,7 +83,10 @@ test.describe("Admin users edit security", () => {
     await expect(page.getByTestId("session-panel")).toHaveCount(0);
   });
 
-  test("view with external user", async ({ page, userResponse }) => {
+  test("shows security settings for an external user", async ({
+    page,
+    userResponse,
+  }) => {
     userResponse.data.authenticator = "ldap";
     userResponse.data.external_id = "lwr";
 
@@ -216,7 +219,7 @@ test.describe("Admin users edit security", () => {
       await next.click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables role pagination and selection while loading the next page", async () => {
         await expect(previous).toBeDisabled();
         await expect(next).toBeDisabled();
         await expect(page.getByTestId("role-dropdown")).toHaveClass(
@@ -262,49 +265,54 @@ test.describe("Admin users edit security", () => {
       rolesSecondPageResponse,
       getRolesApiMock,
     }) => {
-      await page.getByTestId("role-dropdown").click();
-      const content = page.locator(".multiselect__content");
-      await expect(content).toBeVisible();
-      await content.locator(".multiselect__option").nth(0).click();
+      await test.step("selects and removes roles", async () => {
+        await page.getByTestId("role-dropdown").click();
+        const content = page.locator(".multiselect__content");
+        await expect(content).toBeVisible();
+        await content.locator(".multiselect__option").nth(0).click();
 
-      getRolesApiMock.respondWith({
-        json: rolesSecondPageResponse,
-      });
-      await content.getByTestId("next-page-button").click();
-      await expectMultiselectOptions(
-        content,
-        ["Dean", "Faculty", "Manager"],
-        "admin.roles.no_data",
-      );
+        getRolesApiMock.respondWith({
+          json: rolesSecondPageResponse,
+        });
+        await content.getByTestId("next-page-button").click();
+        await expectMultiselectOptions(
+          content,
+          ["Dean", "Faculty", "Manager"],
+          "admin.roles.no_data",
+        );
 
-      await content.locator(".multiselect__option").nth(0).click();
-      await content.locator(".multiselect__option").nth(2).click();
+        await content.locator(".multiselect__option").nth(0).click();
+        await content.locator(".multiselect__option").nth(2).click();
 
-      await expect(content).toBeVisible();
-      const chips = page.getByTestId("role-dropdown").getByTestId("role-chip");
-      await expect(chips).toHaveCount(5);
-      await expect(chips.nth(0)).toContainText("Students");
-      await expect(chips.nth(0).getByTestId("remove-role-button")).toHaveCount(
-        0,
-      );
-      for (const [index, name] of [
-        "Staff",
-        "Superuser",
-        "Dean",
-        "Manager",
-      ].entries()) {
-        await expect(chips.nth(index + 1)).toContainText(name);
+        await expect(content).toBeVisible();
+        const chips = page
+          .getByTestId("role-dropdown")
+          .getByTestId("role-chip");
+        await expect(chips).toHaveCount(5);
+        await expect(chips.nth(0)).toContainText("Students");
         await expect(
-          chips.nth(index + 1).getByTestId("remove-role-button"),
-        ).toBeVisible();
-      }
+          chips.nth(0).getByTestId("remove-role-button"),
+        ).toHaveCount(0);
+        for (const [index, name] of [
+          "Staff",
+          "Superuser",
+          "Dean",
+          "Manager",
+        ].entries()) {
+          await expect(chips.nth(index + 1)).toContainText(name);
+          await expect(
+            chips.nth(index + 1).getByTestId("remove-role-button"),
+          ).toBeVisible();
+        }
 
-      await chips.nth(1).getByTestId("remove-role-button").click();
+        await chips.nth(1).getByTestId("remove-role-button").click();
 
-      // Dropdown is closed
-      await expect(content).toHaveCount(0);
-      await expect(chips).toHaveCount(4);
-      await expect(chips.nth(1)).toContainText("Superuser");
+        // Dropdown is closed
+        await expect(content).toHaveCount(0);
+        await expect(chips).toHaveCount(4);
+        await expect(chips.nth(1)).toContainText("Superuser");
+      });
+
       userResponse.data.roles = [
         { id: 1, name: "Superuser", automatic: false, superuser: true },
         { id: 3, name: "Students", automatic: true, superuser: false },
@@ -321,8 +329,7 @@ test.describe("Admin users edit security", () => {
       );
       await page.getByTestId("users-roles-save-button").click();
 
-      // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables user edit controls while saving roles", async () => {
         await expect(page.getByTestId("base-tab-button")).toBeDisabled();
         await expect(page.getByTestId("email-tab-button")).toBeDisabled();
         await expect(page.getByTestId("security-tab-button")).toBeDisabled();
@@ -351,15 +358,18 @@ test.describe("Admin users edit security", () => {
 
       await putUserApiMock.release();
 
-      expect(
-        (await putUserApiMock.waitForRequest()).postDataJSON(),
-      ).toMatchObject({
-        roles: [3, 1, 4, 6],
+      await test.step("sends the selected roles", async () => {
+        expect(
+          (await putUserApiMock.waitForRequest()).postDataJSON(),
+        ).toMatchObject({
+          roles: [3, 1, 4, 6],
+        });
       });
 
-      // Redirect to user view
-      await expect(page).toHaveURL(/\/admin\/users\/2#tab=security/);
-      await expect(page).not.toHaveURL(/\/edit/);
+      await test.step("opens the user security view", async () => {
+        await expect(page).toHaveURL(/\/admin\/users\/2#tab=security/);
+        await expect(page).not.toHaveURL(/\/edit/);
+      });
     });
   });
 
@@ -486,7 +496,7 @@ test.describe("Admin users edit security", () => {
       await expect(page.getByTestId("role-chip")).toHaveCount(2);
     });
 
-    test("change password", async ({ page, userResponse }) => {
+    test("changes the password", async ({ page, userResponse }) => {
       await page.locator("#new_password").fill("secretPassword123#");
       await page
         .locator("#new_password_confirmation")
@@ -508,7 +518,7 @@ test.describe("Admin users edit security", () => {
       await page.getByTestId("change-password-save-button").click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables user edit controls while changing the password", async () => {
         await expect(page.getByTestId("base-tab-button")).toBeDisabled();
         await expect(page.getByTestId("email-tab-button")).toBeDisabled();
         await expect(page.getByTestId("security-tab-button")).toBeDisabled();

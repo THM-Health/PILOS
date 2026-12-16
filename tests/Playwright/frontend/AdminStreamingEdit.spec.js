@@ -32,7 +32,7 @@ test.describe("Admin streaming settings with edit permission", () => {
   });
 
   test.describe("general settings", () => {
-    test("show settings", async ({ page }) => {
+    test("shows settings", async ({ page }) => {
       await page.goto("/admin/streaming_settings");
       await expect(
         page.getByText("admin.streaming.general.title"),
@@ -78,7 +78,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       ).toBeEnabled();
     });
 
-    test("show saved settings", async ({ page, streamingResponse }) => {
+    test("shows saved settings", async ({ page, streamingResponse }) => {
       streamingResponse.data.default_pause_image =
         "https://example.com/image.png";
       streamingResponse.data.css_file = "https://example.com/streaming.css";
@@ -125,8 +125,8 @@ test.describe("Admin streaming settings with edit permission", () => {
       ).toBeEnabled();
     });
 
-    test.describe("save changes", () => {
-      test.beforeEach(async ({ page }) => {
+    test("saves uploaded files and join parameters", async ({ page }) => {
+      await test.step("selects the streaming files and sets the join parameters", async () => {
         await page.goto("/admin/streaming_settings");
         await expect(page.getByTestId("save-button")).toBeEnabled();
 
@@ -169,164 +169,157 @@ test.describe("Admin streaming settings with edit permission", () => {
           );
       });
 
-      test("saves uploaded files and join parameters with loading and saved states", async ({
+      const settings = readTestData("streaming.json");
+      settings.data.default_pause_image = "https://example.com/pause.jpg";
+      settings.data.css_file = "https://example.com/streaming.css";
+      settings.data.join_parameters =
+        "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
+
+      const postStreamingApiMock = await mockApiRequest(
         page,
-      }) => {
-        const settings = readTestData("streaming.json");
-        settings.data.default_pause_image = "https://example.com/pause.jpg";
-        settings.data.css_file = "https://example.com/streaming.css";
-        settings.data.join_parameters =
-          "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
+        "POST",
+        "streaming",
+        {
+          json: settings,
+          hold: true,
+        },
+      );
 
-        const postStreamingApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "streaming",
-          {
-            json: settings,
-            hold: true,
-          },
-        );
+      await expect(page.getByTestId("save-button")).toContainText("app.save");
+      await page.getByTestId("save-button").click();
 
-        await expect(page.getByTestId("save-button")).toContainText("app.save");
-        await page.getByTestId("save-button").click();
+      const editButtons = page
+        .getByTestId("room-type-item")
+        .getByTestId("streaming-room-type-settings-edit-button");
 
-        const editButtons = page
-          .getByTestId("room-type-item")
-          .getByTestId("streaming-room-type-settings-edit-button");
-
-        await test.step("checks disabled controls while loading", async () => {
-          await expect(page.getByTestId("overlay")).toBeVisible();
-          await expect(editButtons.nth(0)).toBeDisabled();
-          await expect(editButtons.nth(1)).toBeDisabled();
-          await expect(page.getByTestId("save-button")).toBeDisabled();
-        });
-
-        const requestFormData = await getRequestFormData(
-          await postStreamingApiMock.waitForRequest(),
-        );
-        const pauseImage = requestFormData.get("default_pause_image");
-        expect(pauseImage.name).toBe("pause.jpg");
-        expect(pauseImage.type).toBe("image/jpeg");
-        expect(Buffer.from(await pauseImage.arrayBuffer())).toEqual(
-          readFileSync("tests/Playwright/test-data/files/pause.jpg"),
-        );
-        const cssFile = requestFormData.get("css_file");
-        expect(cssFile.name).toBe("streaming.css");
-        expect(cssFile.type).toBe("text/css");
-        expect(Buffer.from(await cssFile.arrayBuffer())).toEqual(
-          readFileSync("tests/Playwright/test-data/files/streaming.css"),
-        );
-        expect(requestFormData.get("join_parameters")).toBe(
-          "userdata-bbb_hide_nav_bar=true\r\nuserdata-bbb_hide_notifications=true",
-        );
-        await postStreamingApiMock.release();
-        await expect(page.getByTestId("overlay")).toHaveCount(0);
-        await expect(page.getByTestId("save-button")).toBeEnabled();
-        await expect(editButtons.nth(0)).toBeEnabled();
-        await expect(editButtons.nth(1)).toBeEnabled();
-        const pauseImageField = page.getByTestId("default-pause-image-field");
-        await expect(
-          pauseImageField.getByTestId("file-input-button"),
-        ).toHaveText("app.browse");
-        await expect(
-          pauseImageField.getByTestId("settings-file-delete-button"),
-        ).toBeVisible();
-        const pauseImageView = pauseImageField.getByTestId(
-          "settings-file-download-button",
-        );
-        await expect(pauseImageView).toBeVisible();
-        await expect(pauseImageView).toContainText("app.download");
-        await expect(pauseImageView).toHaveAttribute(
-          "href",
-          "https://example.com/pause.jpg",
-        );
-
-        const cssField = page.getByTestId("css-file-field");
-        await expect(cssField.getByTestId("file-input-button")).toHaveText(
-          "app.browse",
-        );
-        await expect(
-          cssField.getByTestId("settings-file-delete-button"),
-        ).toBeVisible();
-        const cssView = cssField.getByTestId("settings-file-download-button");
-        await expect(cssView).toBeVisible();
-        await expect(cssView).toContainText("app.download");
-        await expect(cssView).toHaveAttribute(
-          "href",
-          "https://example.com/streaming.css",
-        );
+      await test.step("disables save and edit buttons while saving streaming settings", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        await expect(editButtons.nth(0)).toBeDisabled();
+        await expect(editButtons.nth(1)).toBeDisabled();
+        await expect(page.getByTestId("save-button")).toBeDisabled();
       });
+
+      const requestFormData = await getRequestFormData(
+        await postStreamingApiMock.waitForRequest(),
+      );
+      const pauseImage = requestFormData.get("default_pause_image");
+      expect(pauseImage.name).toBe("pause.jpg");
+      expect(pauseImage.type).toBe("image/jpeg");
+      expect(Buffer.from(await pauseImage.arrayBuffer())).toEqual(
+        readFileSync("tests/Playwright/test-data/files/pause.jpg"),
+      );
+      const cssFile = requestFormData.get("css_file");
+      expect(cssFile.name).toBe("streaming.css");
+      expect(cssFile.type).toBe("text/css");
+      expect(Buffer.from(await cssFile.arrayBuffer())).toEqual(
+        readFileSync("tests/Playwright/test-data/files/streaming.css"),
+      );
+      expect(requestFormData.get("join_parameters")).toBe(
+        "userdata-bbb_hide_nav_bar=true\r\nuserdata-bbb_hide_notifications=true",
+      );
+      await postStreamingApiMock.release();
+      await expect(page.getByTestId("overlay")).toHaveCount(0);
+      await expect(page.getByTestId("save-button")).toBeEnabled();
+      await expect(editButtons.nth(0)).toBeEnabled();
+      await expect(editButtons.nth(1)).toBeEnabled();
+      const pauseImageField = page.getByTestId("default-pause-image-field");
+      await expect(pauseImageField.getByTestId("file-input-button")).toHaveText(
+        "app.browse",
+      );
+      await expect(
+        pauseImageField.getByTestId("settings-file-delete-button"),
+      ).toBeVisible();
+      const pauseImageView = pauseImageField.getByTestId(
+        "settings-file-download-button",
+      );
+      await expect(pauseImageView).toBeVisible();
+      await expect(pauseImageView).toContainText("app.download");
+      await expect(pauseImageView).toHaveAttribute(
+        "href",
+        "https://example.com/pause.jpg",
+      );
+
+      const cssField = page.getByTestId("css-file-field");
+      await expect(cssField.getByTestId("file-input-button")).toHaveText(
+        "app.browse",
+      );
+      await expect(
+        cssField.getByTestId("settings-file-delete-button"),
+      ).toBeVisible();
+      const cssView = cssField.getByTestId("settings-file-download-button");
+      await expect(cssView).toBeVisible();
+      await expect(cssView).toContainText("app.download");
+      await expect(cssView).toHaveAttribute(
+        "href",
+        "https://example.com/streaming.css",
+      );
     });
 
-    test.describe("delete files", () => {
-      test.beforeEach(async ({ page, streamingResponse }) => {
-        streamingResponse.data.default_pause_image =
-          "https://example.com/pause.jpg";
-        streamingResponse.data.css_file = "https://example.com/streaming.css";
-        streamingResponse.data.join_parameters =
-          "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
-        await page.goto("/admin/streaming_settings");
-        await expect(page.getByTestId("save-button")).toBeEnabled();
-      });
+    test("saves deleted files and restores empty selectors", async ({
+      page,
+      streamingResponse,
+    }) => {
+      streamingResponse.data.default_pause_image =
+        "https://example.com/pause.jpg";
+      streamingResponse.data.css_file = "https://example.com/streaming.css";
+      streamingResponse.data.join_parameters =
+        "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
+      await page.goto("/admin/streaming_settings");
+      await expect(page.getByTestId("save-button")).toBeEnabled();
 
-      test("saves deleted files and restores empty selectors", async ({
+      await page
+        .getByTestId("default-pause-image-field")
+        .getByTestId("settings-file-delete-button")
+        .click();
+      await page
+        .getByTestId("css-file-field")
+        .getByTestId("settings-file-delete-button")
+        .click();
+
+      const settings = readTestData("streaming.json");
+      settings.data.join_parameters =
+        "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
+      const postStreamingApiMock = await mockApiRequest(
         page,
-      }) => {
-        await page
-          .getByTestId("default-pause-image-field")
-          .getByTestId("settings-file-delete-button")
-          .click();
-        await page
-          .getByTestId("css-file-field")
-          .getByTestId("settings-file-delete-button")
-          .click();
+        "POST",
+        "streaming",
+        {
+          json: settings,
+        },
+      );
 
-        const settings = readTestData("streaming.json");
-        settings.data.join_parameters =
-          "userdata-bbb_hide_nav_bar=true\nuserdata-bbb_hide_notifications=true";
-        const postStreamingApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "streaming",
-          {
-            json: settings,
-          },
-        );
+      await page.getByTestId("save-button").click();
 
-        await page.getByTestId("save-button").click();
+      const requestFormData = await getRequestFormData(
+        await postStreamingApiMock.waitForRequest(),
+      );
+      expect(requestFormData.get("default_pause_image")).toBe("");
+      expect(requestFormData.get("css_file")).toBe("");
+      await expect(page.getByTestId("overlay")).toHaveCount(0);
 
-        const requestFormData = await getRequestFormData(
-          await postStreamingApiMock.waitForRequest(),
-        );
-        expect(requestFormData.get("default_pause_image")).toBe("");
-        expect(requestFormData.get("css_file")).toBe("");
-        await expect(page.getByTestId("overlay")).toHaveCount(0);
+      const pauseImageField = page.getByTestId("default-pause-image-field");
+      await expect(pauseImageField).toBeVisible();
+      await expect(pauseImageField).toContainText(
+        "admin.streaming.default_pause_image",
+      );
+      await checkSettingsFileSelector(
+        page,
+        pauseImageField,
+        "",
+        "pause.jpg",
+        true,
+      );
 
-        const pauseImageField = page.getByTestId("default-pause-image-field");
-        await expect(pauseImageField).toBeVisible();
-        await expect(pauseImageField).toContainText(
-          "admin.streaming.default_pause_image",
-        );
-        await checkSettingsFileSelector(
-          page,
-          pauseImageField,
-          "",
-          "pause.jpg",
-          true,
-        );
-
-        const cssField = page.getByTestId("css-file-field");
-        await expect(cssField).toBeVisible();
-        await expect(cssField).toContainText("admin.streaming.css_file");
-        await checkSettingsFileSelector(
-          page,
-          cssField,
-          "",
-          "streaming.css",
-          true,
-        );
-      });
+      const cssField = page.getByTestId("css-file-field");
+      await expect(cssField).toBeVisible();
+      await expect(cssField).toContainText("admin.streaming.css_file");
+      await checkSettingsFileSelector(
+        page,
+        cssField,
+        "",
+        "streaming.css",
+        true,
+      );
     });
 
     test.describe("saving error", () => {
@@ -442,7 +435,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       });
     });
 
-    test.describe("loading error", () => {
+    test.describe("loading errors", () => {
       test.beforeEach(async ({ page, getStreamingApiMock }) => {
         getStreamingApiMock.respondWith({
           status: 500,
@@ -686,7 +679,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       await dialog.getByTestId("dialog-save-button").click();
 
       // Loading state
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the dialog controls while saving room type streaming settings", async () => {
         await expect(dialog.getByTestId("dialog-save-button")).toBeDisabled();
         await expect(dialog.locator("#streaming-enabled")).toBeDisabled();
         await expect(pauseImageField.locator("input")).toBeDisabled();
@@ -716,7 +709,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       await expect(cells.nth(2).locator(".fa-check")).toBeVisible();
     });
 
-    test("disable streaming and remove pause image", async ({
+    test("disables streaming and removes the pause image", async ({
       page,
       streamingResponse,
       roomTypeStreamingResponse,
@@ -873,7 +866,7 @@ test.describe("Admin streaming settings with edit permission", () => {
       });
     });
 
-    test.describe("loading error", () => {
+    test.describe("loading errors", () => {
       test.beforeEach(async ({ page, getRoomTypeStreamingApiMock }) => {
         getRoomTypeStreamingApiMock.respondWith({
           status: 500,

@@ -110,7 +110,7 @@ test.describe("User profile security", () => {
           .fill("newSecretPassword123#");
       });
 
-      test("change the password", async ({ page, profileUserResponse }) => {
+      test("changes the password", async ({ page, profileUserResponse }) => {
         const putUserPasswordApiMock = await mockApiRequest(
           page,
           "PUT",
@@ -124,7 +124,7 @@ test.describe("User profile security", () => {
         await page.getByTestId("change-password-save-button").click();
         await putUserPasswordApiMock.waitForRequest();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables profile tabs while changing the password", async () => {
           for (const tabButton of [
             "base-tab-button",
             "email-tab-button",
@@ -288,7 +288,7 @@ test.describe("User profile security", () => {
     });
 
     test.describe("logout all other sessions", () => {
-      test("log out of the other sessions", async ({
+      test("logs out of the other sessions", async ({
         page,
         sessionsResponse,
         getSessionsApiMock,
@@ -312,7 +312,7 @@ test.describe("User profile security", () => {
         await page.getByTestId("logout-all-sessions-button").click();
         await deleteSessionsApiMock.waitForRequest();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables profile tabs while signing out other sessions", async () => {
           for (const tabButton of [
             "base-tab-button",
             "email-tab-button",
@@ -371,7 +371,7 @@ test.describe("User profile security", () => {
     });
   });
 
-  test("view without password change allowed", async ({
+  test("shows security settings when password changes are disabled", async ({
     page,
     configResponse,
   }) => {
@@ -425,7 +425,10 @@ test.describe("User profile security", () => {
     await expect(page.getByTestId("logout-all-sessions-button")).toBeEnabled();
   });
 
-  test("view as external user", async ({ page, profileUserResponse }) => {
+  test("shows the available settings for an external user", async ({
+    page,
+    profileUserResponse,
+  }) => {
     profileUserResponse.data.authenticator = "ldap";
     profileUserResponse.data.external_id = "jdo";
 
@@ -477,27 +480,31 @@ test.describe("User profile security", () => {
     await expect(page.getByTestId("logout-all-sessions-button")).toBeEnabled();
   });
 
-  test("shows the overlay without sessions while loading", async ({
-    page,
-    sessionsResponse,
-    getSessionsApiMock,
-  }) => {
-    getSessionsApiMock.respondWith({ json: sessionsResponse, hold: true });
-    await page.goto("/profile#tab=security");
-    await getSessionsApiMock.waitForRequest();
+  test.describe("loading sessions", () => {
+    test("shows the overlay without sessions while loading", async ({
+      page,
+      sessionsResponse,
+      getSessionsApiMock,
+    }) => {
+      getSessionsApiMock.respondWith({ json: sessionsResponse, hold: true });
+      await page.goto("/profile#tab=security");
+      await getSessionsApiMock.waitForRequest();
 
-    await expect(page.getByTestId("overlay")).toBeVisible();
-    await expect(page.getByTestId("session-panel")).toHaveCount(0);
-    await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      await expect(page.getByTestId("session-panel")).toHaveCount(0);
+      await expect(page.getByTestId("loading-retry-button")).toHaveCount(0);
 
-    await getSessionsApiMock.release();
-    await expect(page.getByTestId("overlay")).toBeHidden();
-    await expect(page.getByTestId("logout-all-sessions-button")).toBeVisible();
-    await expect(page.getByTestId("logout-all-sessions-button")).toBeEnabled();
-  });
+      await getSessionsApiMock.release();
+      await expect(page.getByTestId("overlay")).toBeHidden();
+      await expect(
+        page.getByTestId("logout-all-sessions-button"),
+      ).toBeVisible();
+      await expect(
+        page.getByTestId("logout-all-sessions-button"),
+      ).toBeEnabled();
+    });
 
-  test.describe("load sessions error", () => {
-    test("500 error shows retry feedback and reloads sessions on retry", async ({
+    test("500 error offers a retry that reloads the sessions", async ({
       page,
       sessionsResponse,
       getSessionsApiMock,

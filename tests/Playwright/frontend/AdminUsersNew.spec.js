@@ -42,11 +42,11 @@ test.describe("Admin users new", () => {
     configResponse.data.auth.local = true;
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/users/new");
   });
 
-  test("visit with user without permission to add new users", async ({
+  test("redirects to the home page without permission to add new users", async ({
     page,
     currentUserResponse,
   }) => {
@@ -64,16 +64,18 @@ test.describe("Admin users new", () => {
 
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/users/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
-  test("visit with local auth disabled", async ({ page, configResponse }) => {
+  test("shows the not-found page when local authentication is disabled", async ({
+    page,
+    configResponse,
+  }) => {
     configResponse.data.auth = {};
 
     await page.goto("/admin/users/new");
 
-    await expect(page).toHaveURL(/\/404/);
-    await expect(page).not.toHaveURL(/\/admin\/users\/new/);
+    await expect(page).toHaveURL((url) => url.pathname === "/404");
   });
 
   test.describe("form", () => {
@@ -155,7 +157,7 @@ test.describe("Admin users new", () => {
       );
     });
 
-    test("change the new user's locale", async ({ page }) => {
+    test("changes the new user's locale", async ({ page }) => {
       await expect(page.getByTestId("locale-dropdown-items")).toHaveCount(0);
       await page.getByTestId("locale-dropdown").click();
 
@@ -171,7 +173,7 @@ test.describe("Admin users new", () => {
       await expect(page.getByTestId("locale-dropdown")).toHaveText("Deutsch");
     });
 
-    test("change the new user's timezone", async ({ page }) => {
+    test("changes the new user's timezone", async ({ page }) => {
       await expect(page.getByTestId("timezone-dropdown-items")).toHaveCount(0);
       await page.getByTestId("timezone-dropdown").click();
 
@@ -194,7 +196,7 @@ test.describe("Admin users new", () => {
       );
     });
 
-    test("select and remove roles", async ({ page }) => {
+    test("selects and removes roles", async ({ page }) => {
       await expect(page.locator(".multiselect__content")).toHaveCount(0);
       await page
         .getByTestId("role-dropdown")
@@ -241,7 +243,9 @@ test.describe("Admin users new", () => {
       await expect(chips.nth(0)).toContainText("Staff");
     });
 
-    test("generate password toggles the password fields", async ({ page }) => {
+    test("toggles the password fields when changing password generation", async ({
+      page,
+    }) => {
       await expect(page.getByTestId("new-password-field")).toBeVisible();
       await expect(
         page.getByTestId("new-password-confirmation-field"),
@@ -269,29 +273,31 @@ test.describe("Admin users new", () => {
       page,
       userResponse,
     }) => {
-      await page.locator("#firstname").fill("Max");
-      await page.locator("#lastname").fill("Doe");
-      await page.locator("#email").fill("maxdoe@domain.tld");
+      await test.step("fills in the user details, role and password", async () => {
+        await page.locator("#firstname").fill("Max");
+        await page.locator("#lastname").fill("Doe");
+        await page.locator("#email").fill("maxdoe@domain.tld");
 
-      await page.getByTestId("locale-dropdown").click();
-      await page.getByTestId("locale-dropdown-option").nth(0).click();
+        await page.getByTestId("locale-dropdown").click();
+        await page.getByTestId("locale-dropdown-option").nth(0).click();
 
-      await page.getByTestId("timezone-dropdown").click();
-      await page.getByTestId("timezone-dropdown-option").nth(2).click();
+        await page.getByTestId("timezone-dropdown").click();
+        await page.getByTestId("timezone-dropdown-option").nth(2).click();
 
-      await page
-        .getByTestId("role-dropdown")
-        .locator(".multiselect__tags")
-        .click();
-      await page.locator(".multiselect__option").nth(1).click();
-      await page
-        .getByTestId("role-dropdown")
-        .locator(".multiselect__select")
-        .click();
-      await expect(page.locator(".multiselect__content")).toHaveCount(0);
+        await page
+          .getByTestId("role-dropdown")
+          .locator(".multiselect__tags")
+          .click();
+        await page.locator(".multiselect__option").nth(1).click();
+        await page
+          .getByTestId("role-dropdown")
+          .locator(".multiselect__select")
+          .click();
+        await expect(page.locator(".multiselect__content")).toHaveCount(0);
 
-      await page.locator("#new_password").fill("Password!123");
-      await page.locator("#new_password_confirmation").fill("Password!123");
+        await page.locator("#new_password").fill("Password!123");
+        await page.locator("#new_password_confirmation").fill("Password!123");
+      });
 
       userResponse.data.id = 20;
       userResponse.data.firstname = "Max";
@@ -314,7 +320,7 @@ test.describe("Admin users new", () => {
       );
       await page.getByTestId("users-new-save-button").click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the form while creating the user", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(page.locator("#firstname")).toBeDisabled();
         await expect(page.locator("#lastname")).toBeDisabled();
@@ -336,81 +342,89 @@ test.describe("Admin users new", () => {
 
       await postUsersApiMock.release();
 
-      await expect(postUsersApiMock).toHaveReceivedRequest({
-        json: {
-          firstname: "Max",
-          lastname: "Doe",
-          email: "maxdoe@domain.tld",
-          user_locale: "de",
-          timezone: "Europe/Berlin",
-          roles: [2],
-          generate_password: false,
-          new_password: "Password!123",
-          new_password_confirmation: "Password!123",
-        },
+      await test.step("sends the new user details", async () => {
+        await expect(postUsersApiMock).toHaveReceivedRequest({
+          json: {
+            firstname: "Max",
+            lastname: "Doe",
+            email: "maxdoe@domain.tld",
+            user_locale: "de",
+            timezone: "Europe/Berlin",
+            roles: [2],
+            generate_password: false,
+            new_password: "Password!123",
+            new_password_confirmation: "Password!123",
+          },
+        });
       });
 
-      await expect(page).toHaveURL(/\/admin\/users\/20/);
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expectAdminBreadcrumbs(
-        page,
-        "admin.breadcrumbs.users.index",
-        'admin.breadcrumbs.users.view_{"firstname":"Max","lastname":"Doe"}',
-      );
+      await test.step("opens the newly created user", async () => {
+        await expect(page).toHaveURL(/\/admin\/users\/20/);
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expectAdminBreadcrumbs(
+          page,
+          "admin.breadcrumbs.users.index",
+          'admin.breadcrumbs.users.view_{"firstname":"Max","lastname":"Doe"}',
+        );
+      });
     });
 
-    test("add new user with generated password and several roles", async ({
+    test("creates a user with a generated password and multiple roles", async ({
       page,
       userResponse,
       rolesSecondPageResponse,
       getRolesApiMock,
     }) => {
-      await page.locator("#firstname").fill("Max");
-      await page.locator("#lastname").fill("Doe");
-      await page.locator("#email").fill("maxdoe@domain.tld");
+      await test.step("fills in the user details and selects roles and password generation", async () => {
+        await page.locator("#firstname").fill("Max");
+        await page.locator("#lastname").fill("Doe");
+        await page.locator("#email").fill("maxdoe@domain.tld");
 
-      await expect(page.getByTestId("locale-dropdown")).toHaveText("English");
-      await expect(page.getByTestId("timezone-dropdown")).toHaveText("UTC");
+        await expect(page.getByTestId("locale-dropdown")).toHaveText("English");
+        await expect(page.getByTestId("timezone-dropdown")).toHaveText("UTC");
 
-      await page
-        .getByTestId("role-dropdown")
-        .locator(".multiselect__tags")
-        .click();
-      const content = page.locator(".multiselect__content");
-      await expect(content).toBeVisible();
+        await page
+          .getByTestId("role-dropdown")
+          .locator(".multiselect__tags")
+          .click();
+        const content = page.locator(".multiselect__content");
+        await expect(content).toBeVisible();
 
-      // Switch to next page
-      getRolesApiMock.respondWith({
-        json: rolesSecondPageResponse,
+        // Switch to next page
+        getRolesApiMock.respondWith({
+          json: rolesSecondPageResponse,
+        });
+        await content.getByTestId("next-page-button").click();
+
+        await expectMultiselectOptions(
+          content,
+          ["Dean", "Faculty", "Manager"],
+          "admin.roles.no_data",
+        );
+
+        await content.locator(".multiselect__option").nth(0).click();
+        await content.locator(".multiselect__option").nth(2).click();
+
+        const chips = page
+          .getByTestId("role-dropdown")
+          .getByTestId("role-chip");
+        await expect(content).toBeVisible();
+        await expect(chips).toHaveCount(2);
+        await expect(chips.nth(0)).toContainText("Dean");
+        await expect(
+          chips.nth(0).getByTestId("remove-role-button"),
+        ).toBeVisible();
+        await expect(chips.nth(1)).toContainText("Manager");
+        await expect(
+          chips.nth(1).getByTestId("remove-role-button"),
+        ).toBeVisible();
+
+        // Close dialog
+        await page.locator(".multiselect__select").click();
+        await expect(content).toHaveCount(0);
+
+        await page.locator("#generate_password").click();
       });
-      await content.getByTestId("next-page-button").click();
-
-      await expectMultiselectOptions(
-        content,
-        ["Dean", "Faculty", "Manager"],
-        "admin.roles.no_data",
-      );
-
-      await content.locator(".multiselect__option").nth(0).click();
-      await content.locator(".multiselect__option").nth(2).click();
-
-      const chips = page.getByTestId("role-dropdown").getByTestId("role-chip");
-      await expect(content).toBeVisible();
-      await expect(chips).toHaveCount(2);
-      await expect(chips.nth(0)).toContainText("Dean");
-      await expect(
-        chips.nth(0).getByTestId("remove-role-button"),
-      ).toBeVisible();
-      await expect(chips.nth(1)).toContainText("Manager");
-      await expect(
-        chips.nth(1).getByTestId("remove-role-button"),
-      ).toBeVisible();
-
-      // Close dialog
-      await page.locator(".multiselect__select").click();
-      await expect(content).toHaveCount(0);
-
-      await page.locator("#generate_password").click();
 
       userResponse.data.id = 20;
       userResponse.data.roles = [
@@ -425,16 +439,18 @@ test.describe("Admin users new", () => {
 
       await page.getByTestId("users-new-save-button").click();
 
-      await expect(postUsersApiMock).toHaveReceivedRequest({
-        json: {
-          firstname: "Max",
-          lastname: "Doe",
-          email: "maxdoe@domain.tld",
-          user_locale: "en",
-          timezone: "UTC",
-          roles: [4, 6],
-          generate_password: true,
-        },
+      await test.step("sends the new user details", async () => {
+        await expect(postUsersApiMock).toHaveReceivedRequest({
+          json: {
+            firstname: "Max",
+            lastname: "Doe",
+            email: "maxdoe@domain.tld",
+            user_locale: "en",
+            timezone: "UTC",
+            roles: [4, 6],
+            generate_password: true,
+          },
+        });
       });
 
       await expect(page).toHaveURL(/\/admin\/users\/20/);
@@ -467,7 +483,7 @@ test.describe("Admin users new", () => {
       await next.click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables role pagination and selection while loading the next page", async () => {
         await expect(previous).toBeDisabled();
         await expect(next).toBeDisabled();
         await expect(page.getByTestId("role-dropdown")).toHaveClass(

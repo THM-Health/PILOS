@@ -312,7 +312,7 @@ test.describe("Rooms view members member actions", () => {
         );
         await page.getByTestId("dialog-save-button").click();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables member selection and role controls while adding the member", async () => {
           // Loading state
           await expect(
             page.getByTestId("select-user-dropdown").locator("input"),
@@ -568,35 +568,41 @@ test.describe("Rooms view members member actions", () => {
       page,
       roomMembersResponse,
     }) => {
-      await expect(page.getByTestId("room-member-item").first()).toContainText(
-        "rooms.roles.participant",
-      );
+      await test.step("opens the edit dialog and selects a new role", async () => {
+        await expect(
+          page.getByTestId("room-member-item").first(),
+        ).toContainText("rooms.roles.participant");
 
-      await expect(page.getByTestId("room-members-edit-dialog")).toHaveCount(0);
-      await page
-        .getByTestId("room-member-item")
-        .first()
-        .getByTestId("room-members-edit-button")
-        .click();
-      await expect(page.getByTestId("room-members-edit-dialog")).toBeVisible();
+        await expect(page.getByTestId("room-members-edit-dialog")).toHaveCount(
+          0,
+        );
+        await page
+          .getByTestId("room-member-item")
+          .first()
+          .getByTestId("room-members-edit-button")
+          .click();
+        await expect(
+          page.getByTestId("room-members-edit-dialog"),
+        ).toBeVisible();
 
-      for (const [name, label, input] of [
-        ["participant", "rooms.roles.participant", "#participant-role"],
-        ["moderator", "rooms.roles.moderator", "#moderator-role"],
-        ["co-owner", "rooms.roles.co_owner", "#co_owner-role"],
-      ]) {
-        const group = page.getByTestId(`${name}-role-group`);
-        await expect(group).toContainText(label);
-        if (name === "participant") {
-          await expect(group.locator(input)).toBeChecked();
-        } else {
-          await expect(group.locator(input)).not.toBeChecked();
+        for (const [name, label, input] of [
+          ["participant", "rooms.roles.participant", "#participant-role"],
+          ["moderator", "rooms.roles.moderator", "#moderator-role"],
+          ["co-owner", "rooms.roles.co_owner", "#co_owner-role"],
+        ]) {
+          const group = page.getByTestId(`${name}-role-group`);
+          await expect(group).toContainText(label);
+          if (name === "participant") {
+            await expect(group.locator(input)).toBeChecked();
+          } else {
+            await expect(group.locator(input)).not.toBeChecked();
+          }
         }
-      }
 
-      await page.locator("#moderator-role").click();
-      await expect(page.locator("#participant-role")).not.toBeChecked();
-      await expect(page.locator("#moderator-role")).toBeChecked();
+        await page.locator("#moderator-role").click();
+        await expect(page.locator("#participant-role")).not.toBeChecked();
+        await expect(page.locator("#moderator-role")).toBeChecked();
+      });
 
       const putRoomMemberApiMock = await mockApiRequest(
         page,
@@ -614,8 +620,7 @@ test.describe("Rooms view members member actions", () => {
       );
       await page.getByTestId("dialog-save-button").click();
 
-      await test.step("checks disabled controls while loading", async () => {
-        // Loading state
+      await test.step("disables the dialog buttons while saving the member role", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.cancel",
         );
@@ -626,15 +631,17 @@ test.describe("Rooms view members member actions", () => {
       await putRoomMemberApiMock.release();
 
       await expect(putRoomMemberApiMock).toHaveReceivedRequest({
-        json: {
-          role: 2,
-        },
+        json: { role: 2 },
       });
 
-      await expect(page.getByTestId("room-members-edit-dialog")).toHaveCount(0);
-      await expect(page.getByTestId("room-member-item").first()).toContainText(
-        "rooms.roles.moderator",
-      );
+      await test.step("shows the updated member role", async () => {
+        await expect(page.getByTestId("room-members-edit-dialog")).toHaveCount(
+          0,
+        );
+        await expect(
+          page.getByTestId("room-member-item").first(),
+        ).toContainText("rooms.roles.moderator");
+      });
     });
 
     test("404 error reloads the members if the member is gone", async ({
@@ -842,7 +849,7 @@ test.describe("Rooms view members member actions", () => {
         "app.no",
       );
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting the member", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
       });

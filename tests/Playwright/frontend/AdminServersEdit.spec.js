@@ -22,11 +22,11 @@ test.describe("Admin servers edit", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/servers/1/edit");
   });
 
-  test("visit with user without permission to edit servers", async ({
+  test("redirects to the home page without permission to edit servers", async ({
     page,
     currentUserResponse,
   }) => {
@@ -40,7 +40,7 @@ test.describe("Admin servers edit", () => {
 
     await expectToastAndClose(page, "app.flash.unauthorized");
 
-    await expect(page).not.toHaveURL(/\/admin\/servers\/1\/edit/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("h1")).toContainText("home.title");
   });
 
@@ -215,7 +215,7 @@ test.describe("Admin servers edit", () => {
     );
   });
 
-  test("change the strength", async ({ page, serverForm }) => {
+  test("changes the strength", async ({ page, serverForm }) => {
     await page.goto("/admin/servers/1/edit");
 
     await expect(serverForm.strengthOptions).toHaveCount(10);
@@ -237,7 +237,7 @@ test.describe("Admin servers edit", () => {
     }
   });
 
-  test("change the status", async ({ page, serverResponse, serverForm }) => {
+  test("changes the status", async ({ page, serverResponse, serverForm }) => {
     serverResponse.data.status = -1;
 
     await page.goto("/admin/servers/1/edit");
@@ -270,7 +270,7 @@ test.describe("Admin servers edit", () => {
     await expect(serverForm.statusDropdown).toHaveText("admin.servers.enabled");
   });
 
-  test("toggle connection status always online", async ({
+  test("toggles the always-online connection setting", async ({
     page,
     serverForm,
   }) => {
@@ -333,7 +333,7 @@ test.describe("Admin servers edit", () => {
         page.getByTestId("servers-cancel-edit-button"),
       ).toBeVisible();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the form while saving server changes", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         for (const field of [
           serverForm.name,
@@ -700,7 +700,7 @@ test.describe("Admin servers edit", () => {
     }
   });
 
-  test.describe("load server errors", () => {
+  test.describe("server load errors", () => {
     test("500 error shows an overlay and retry option", async ({
       page,
       serverResponse,

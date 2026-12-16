@@ -206,7 +206,7 @@ test.describe("Rooms view history", () => {
     });
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows the retry state and recovers after retry", async ({
       page,
       getRoomMeetingsApiMock,
@@ -636,7 +636,7 @@ test.describe("Rooms view history", () => {
       test.describe("with ascending direction", () => {
         test.beforeEach(async ({ page, getRoomMeetingsApiMock }) => {
           getRoomMeetingsApiMock.respondWithPage({ lastPage: 3 });
-          const historyRequest = getRoomMeetingsApiMock.waitForNextRequest();
+          const historyRequest = getRoomMeetingsApiMock.waitForNextResponse();
           await page
             .getByTestId("sorting-type-inputgroup")
             .locator("button")

@@ -38,7 +38,7 @@ test.describe("Admin roles index role actions", () => {
       await expect(page.getByTestId("roles-delete-dialog")).toBeVisible();
     });
 
-    test("confirm deletes the role and refreshes the list", async ({
+    test("deletes the role and refreshes the list after confirmation", async ({
       page,
       rolesResponse,
       getRolesApiMock,
@@ -94,7 +94,7 @@ test.describe("Admin roles index role actions", () => {
       });
     });
 
-    test("cancel keeps the role and reopening shows the selected role", async ({
+    test("keeps the role on cancel and shows the selected role on reopening", async ({
       page,
     }) => {
       const dialog = page.getByTestId("roles-delete-dialog");
@@ -200,12 +200,12 @@ test.describe("Admin roles index role actions", () => {
     });
   });
 
-  test("open add new role page", async ({ page }) => {
+  test("opens the role creation page", async ({ page }) => {
     await page.getByTestId("roles-add-button").click();
     await expect(page).toHaveURL(/\/admin\/roles\/new/);
   });
 
-  test("open edit role page", async ({ page }) => {
+  test("opens the role editor", async ({ page }) => {
     await page
       .getByTestId("role-item")
       .nth(1)
@@ -214,7 +214,7 @@ test.describe("Admin roles index role actions", () => {
     await expect(page).toHaveURL(/\/admin\/roles\/2\/edit/);
   });
 
-  test("open view role page", async ({ page }) => {
+  test("opens the role details", async ({ page }) => {
     await page
       .getByTestId("role-item")
       .nth(1)

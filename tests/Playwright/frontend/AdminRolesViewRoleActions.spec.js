@@ -35,7 +35,7 @@ test.describe("Admin roles view role actions", () => {
       await expect(page.getByTestId("roles-delete-dialog")).toBeVisible();
     });
 
-    test("confirm deletes the role and redirects to the index", async ({
+    test("deletes the role and returns to the index after confirmation", async ({
       page,
       rolesResponse,
     }) => {
@@ -184,83 +184,87 @@ test.describe("Admin roles view role actions", () => {
       ["serverPools.delete", false, false],
     ];
 
-    test("cancel edit discards changes and shows the view", async ({
+    test("discards changes and returns to the role view on cancel", async ({
       page,
     }) => {
       await page.goto("/admin/roles/2/edit");
 
-      // Check values and change them
-      await expect(page.locator("#name")).toHaveValue("Staff");
-      await page.locator("#name").fill("Staff 2");
+      await test.step("changes the role settings and permissions", async () => {
+        await expect(page.locator("#name")).toHaveValue("Staff");
+        await page.locator("#name").fill("Staff 2");
 
-      await expect(page.locator("#default")).toBeChecked();
-      await expect(page.locator("#unlimited")).not.toBeChecked();
-      await expect(page.locator("#room-limit")).toHaveCount(0);
-      await expect(page.locator("#custom")).not.toBeChecked();
-      await page.locator("#custom").click();
-      await expect(page.locator("#room-limit")).toHaveValue("0");
-      await page.locator("#room-limit").fill("10");
+        await expect(page.locator("#default")).toBeChecked();
+        await expect(page.locator("#unlimited")).not.toBeChecked();
+        await expect(page.locator("#room-limit")).toHaveCount(0);
+        await expect(page.locator("#custom")).not.toBeChecked();
+        await page.locator("#custom").click();
+        await expect(page.locator("#room-limit")).toHaveValue("0");
+        await page.locator("#room-limit").fill("10");
 
-      // Check each permission before it is toggled
-      for (const [index, [permission, explicit, included]] of [
-        ...pristinePermissions.entries(),
-      ]) {
-        let includedBefore = included;
-        if (permission === "users.updateOwnAttributes") {
-          includedBefore = true;
-        } else if (permission === "serverPools.viewAny") {
-          includedBefore = false;
+        // Check each permission before it is toggled
+        for (const [index, [permission, explicit, included]] of [
+          ...pristinePermissions.entries(),
+        ]) {
+          let includedBefore = included;
+          if (permission === "users.updateOwnAttributes") {
+            includedBefore = true;
+          } else if (permission === "serverPools.viewAny") {
+            includedBefore = false;
+          }
+          await checkPermissionGroup(
+            page,
+            index,
+            permission,
+            explicit,
+            includedBefore,
+            false,
+          );
+          const id = permission
+            .replace(/([a-z])([A-Z])/g, "$1_$2")
+            .toLowerCase();
+          await page.locator(`[id="${id}"]`).click();
         }
-        await checkPermissionGroup(
-          page,
-          index,
-          permission,
-          explicit,
-          includedBefore,
-          false,
-        );
-        const id = permission.replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase();
-        await page.locator(`[id="${id}"]`).click();
-      }
 
-      // Check that save button is shown
-      await expect(page.getByTestId("roles-save-button")).toBeVisible();
-      await expect(page.getByTestId("roles-save-button")).toBeEnabled();
+        // Check that save button is shown
+        await expect(page.getByTestId("roles-save-button")).toBeVisible();
+        await expect(page.getByTestId("roles-save-button")).toBeEnabled();
+      });
 
-      // Switch to view
-      await page.getByTestId("roles-cancel-edit-button").click();
+      await test.step("cancels editing and returns to the view", async () => {
+        await page.getByTestId("roles-cancel-edit-button").click();
 
-      // Check if redirect worked
-      await expect(page).toHaveURL(/\/admin\/roles\/2$/);
+        await expect(page).toHaveURL(/\/admin\/roles\/2$/);
+      });
 
-      // Check that changes were not saved
-      await expect(page.locator("#name")).toHaveValue("Staff");
-      await expect(page.locator("#name")).toBeDisabled();
-      await expect(page.locator("#default")).toBeChecked();
-      await expect(page.locator("#default")).toBeDisabled();
-      await expect(page.locator("#unlimited")).not.toBeChecked();
-      await expect(page.locator("#unlimited")).toBeDisabled();
-      await expect(page.locator("#custom")).not.toBeChecked();
-      await expect(page.locator("#custom")).toBeDisabled();
-      await expect(page.locator("#room-limit")).toHaveCount(0);
-      for (const [index, [permission, explicit, included]] of [
-        ...pristinePermissions.entries(),
-      ]) {
-        await checkPermissionGroup(
-          page,
-          index,
-          permission,
-          explicit,
-          included,
-          true,
-        );
-      }
+      await test.step("shows the original values read-only", async () => {
+        await expect(page.locator("#name")).toHaveValue("Staff");
+        await expect(page.locator("#name")).toBeDisabled();
+        await expect(page.locator("#default")).toBeChecked();
+        await expect(page.locator("#default")).toBeDisabled();
+        await expect(page.locator("#unlimited")).not.toBeChecked();
+        await expect(page.locator("#unlimited")).toBeDisabled();
+        await expect(page.locator("#custom")).not.toBeChecked();
+        await expect(page.locator("#custom")).toBeDisabled();
+        await expect(page.locator("#room-limit")).toHaveCount(0);
+        for (const [index, [permission, explicit, included]] of [
+          ...pristinePermissions.entries(),
+        ]) {
+          await checkPermissionGroup(
+            page,
+            index,
+            permission,
+            explicit,
+            included,
+            true,
+          );
+        }
 
-      // Check that save button is not visible
-      await expect(page.getByTestId("roles-save-button")).toHaveCount(0);
+        // Check that save button is not visible
+        await expect(page.getByTestId("roles-save-button")).toHaveCount(0);
+      });
     });
 
-    test("edit button switches from view to edit", async ({ page }) => {
+    test("opens the role editor from the role view", async ({ page }) => {
       await page.goto("/admin/roles/2");
 
       await expect(page.locator("#name")).toHaveValue("Staff");

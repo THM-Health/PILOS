@@ -121,7 +121,7 @@ test.describe("Rooms view members bulk actions", () => {
       await dialog.getByTestId("dialog-save-button").click();
 
       // Loading state
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables role selection and saving while updating members", async () => {
         await expect(dialog.locator("#participant-role")).toBeDisabled();
         await expect(dialog.locator("#moderator-role")).toBeDisabled();
         await expect(dialog.locator("#co_owner-role")).toBeDisabled();
@@ -443,7 +443,7 @@ test.describe("Rooms view members bulk actions", () => {
       await dialog.getByTestId("dialog-continue-button").click();
 
       // Loading state
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting members", async () => {
         await expect(dialog.getByTestId("dialog-cancel-button")).toBeDisabled();
         await expect(
           dialog.getByTestId("dialog-continue-button"),
@@ -659,6 +659,21 @@ test.describe("Rooms view members bulk actions", () => {
   });
 
   test.describe("bulk import", () => {
+    const anna = {
+      id: 9,
+      firstname: "Anna",
+      lastname: "Meyer",
+      email: "AnnaMeyer@domain.tld",
+      image: null,
+    };
+    const tom = {
+      id: 10,
+      firstname: "Tom",
+      lastname: "Walter",
+      email: "TomWalter@domain.tld",
+      image: null,
+    };
+
     test("opens the dialog from the add menu", async ({ page }) => {
       await expect(page.locator("#overlay_menu")).toHaveCount(0);
 
@@ -708,7 +723,7 @@ test.describe("Rooms view members bulk actions", () => {
 
       await dialog
         .locator("#user-emails")
-        .fill("LauraWRivera@domain.tld\nLauraMWalter@domain.tld");
+        .fill("AnnaMeyer@domain.tld\nTomWalter@domain.tld");
       await dialog.locator("#moderator-role").click();
 
       const postRoomMemberBulkApiMock = await mockApiRequest(
@@ -717,24 +732,15 @@ test.describe("Rooms view members bulk actions", () => {
         "rooms/abc-def-123/member/bulk",
         { status: 204, hold: true },
       );
-      roomMembersResponse.data = [
-        { ...roomMembersResponse.data[0], role: 2 },
-        {
-          id: 10,
-          firstname: "Laura",
-          lastname: "Walter",
-          email: "LauraMWalter@domain.tld",
-          role: 2,
-          image: null,
-        },
-      ];
-      roomMembersResponse.meta.total = 2;
-      roomMembersResponse.meta.total_no_filter = 2;
+      roomMembersResponse.data.push({ ...anna, role: 2 }, { ...tom, role: 2 });
+      roomMembersResponse.meta.per_page = 5;
+      roomMembersResponse.meta.total = 5;
+      roomMembersResponse.meta.total_no_filter = 5;
 
       await dialog.getByTestId("dialog-continue-button").click();
 
       // Loading state
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the import dialog controls while importing members", async () => {
         await expect(dialog.locator("#participant-role")).toBeDisabled();
         await expect(dialog.locator("#moderator-role")).toBeDisabled();
         await expect(dialog.locator("#co_owner-role")).toBeDisabled();
@@ -750,7 +756,7 @@ test.describe("Rooms view members bulk actions", () => {
       await expect(postRoomMemberBulkApiMock).toHaveReceivedRequest({
         json: {
           role: 2,
-          user_emails: ["laurawrivera@domain.tld", "lauramwalter@domain.tld"],
+          user_emails: ["annameyer@domain.tld", "tomwalter@domain.tld"],
         },
       });
 
@@ -762,9 +768,9 @@ test.describe("Rooms view members bulk actions", () => {
         "room-members-bulk-import-list-item",
       );
       await expect(listItems).toHaveCount(2);
-      await expect(listItems.nth(0)).toHaveText("laurawrivera@domain.tld");
+      await expect(listItems.nth(0)).toHaveText("annameyer@domain.tld");
       await expect(listItems.nth(0).locator("button")).toBeDisabled();
-      await expect(listItems.nth(1)).toHaveText("lauramwalter@domain.tld");
+      await expect(listItems.nth(1)).toHaveText("tomwalter@domain.tld");
       await expect(listItems.nth(1).locator("button")).toBeDisabled();
 
       await expect(
@@ -777,18 +783,25 @@ test.describe("Rooms view members bulk actions", () => {
       await dialog.getByTestId("dialog-close-button").click();
 
       await expect(dialog).toHaveCount(0);
-      await expect(page.getByTestId("room-member-item")).toHaveCount(2);
+      const members = page.getByTestId("room-member-item");
+      await expect(members).toHaveCount(5);
+      for (const email of [anna.email, tom.email]) {
+        await expect(members.filter({ hasText: email })).toContainText(
+          "rooms.roles.moderator",
+        );
+      }
     });
 
     test("clears the selected role and emails when the dialog is opened again", async ({
       page,
+      roomMembersResponse,
     }) => {
       await page.getByTestId("room-members-add-button").click();
       await page.locator("#overlay_menu_1").click();
       const dialog = page.getByTestId("room-members-bulk-import-dialog");
       await expect(dialog).toBeVisible();
 
-      await dialog.locator("#user-emails").fill("LauraWRivera@domain.tld");
+      await dialog.locator("#user-emails").fill(anna.email);
       await dialog.locator("#moderator-role").click();
 
       const postRoomMemberBulkApiMock = await mockApiRequest(
@@ -797,6 +810,10 @@ test.describe("Rooms view members bulk actions", () => {
         "rooms/abc-def-123/member/bulk",
         { status: 204 },
       );
+      roomMembersResponse.data.push({ ...anna, role: 2 });
+      roomMembersResponse.meta.per_page = 4;
+      roomMembersResponse.meta.total = 4;
+      roomMembersResponse.meta.total_no_filter = 4;
       await dialog.getByTestId("dialog-continue-button").click();
       await postRoomMemberBulkApiMock.waitForRequest();
       await dialog.getByTestId("dialog-close-button").click();
@@ -809,43 +826,49 @@ test.describe("Rooms view members bulk actions", () => {
       await expect(dialog.locator("#moderator-role")).not.toBeChecked();
     });
 
+    async function submitBulkImport(page, { emails, role, errors }) {
+      await page.getByTestId("room-members-add-button").click();
+      await page.locator("#overlay_menu_1").click();
+      const dialog = page.getByTestId("room-members-bulk-import-dialog");
+      await expect(dialog).toBeVisible();
+      await dialog.locator("#user-emails").fill(emails);
+      await dialog.locator(`#${role}-role`).click();
+
+      const postRoomMemberBulkApiMock = await mockApiRequest(
+        page,
+        "POST",
+        "rooms/abc-def-123/member/bulk",
+        validationErrors(errors),
+      );
+      await dialog.getByTestId("dialog-continue-button").click();
+      return postRoomMemberBulkApiMock;
+    }
+
     test.describe("valid and invalid users", () => {
-      let postRoomMemberBulkApiMock;
+      const mixedImport = {
+        emails:
+          "\n\n\nAnnaMeyer@domain.tld\ntomwalter@do  main  .tld\n\nnotAn\tE  ma il\ninvalidemail@domain.tld\n\n\n",
+        role: "co_owner",
+        errors: {
+          "user_emails.2": ["notanemail must be a valid email address."],
+          "user_emails.3": ["No user was found with this e-mail"],
+        },
+      };
 
-      test.beforeEach(async ({ page }) => {
-        await page.getByTestId("room-members-add-button").click();
-        await page.locator("#overlay_menu_1").click();
-        const dialog = page.getByTestId("room-members-bulk-import-dialog");
-        await expect(dialog).toBeVisible();
-
-        await dialog
-          .locator("#user-emails")
-          .fill(
-            "\n\n\nJuanMWalter@domain.tld\ntammyglaw@do  main  .tld\n\nnotAn\tE  ma il\ninvalidemail@domain.tld\n\n\n",
-          );
-        await dialog.locator("#co_owner-role").click();
-
-        postRoomMemberBulkApiMock = await mockApiRequest(
+      test("submits normalized email addresses with the co-owner role", async ({
+        page,
+      }) => {
+        const postRoomMemberBulkApiMock = await submitBulkImport(
           page,
-          "POST",
-          "rooms/abc-def-123/member/bulk",
-          validationErrors({
-            "user_emails.2": ["notanemail must be a valid email address."],
-            "user_emails.3": ["No user was found with this e-mail"],
-          }),
+          mixedImport,
         );
-
-        await dialog.getByTestId("dialog-continue-button").click();
-      });
-
-      test("add members by email", async ({ page }) => {
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         await expect(postRoomMemberBulkApiMock).toHaveReceivedRequest({
           json: {
             role: 3,
             user_emails: [
-              "juanmwalter@domain.tld",
-              "tammyglaw@domain.tld",
+              "annameyer@domain.tld",
+              "tomwalter@domain.tld",
               "notanemail",
               "invalidemail@domain.tld",
             ],
@@ -857,13 +880,15 @@ test.describe("Rooms view members bulk actions", () => {
         );
         await dialog.getByTestId("dialog-back-button").click();
         await expect(dialog.locator("#user-emails")).toHaveValue(
-          "\n\n\nJuanMWalter@domain.tld\ntammyglaw@do  main  .tld\n\nnotAn\tE  ma il\ninvalidemail@domain.tld\n\n\n",
+          "\n\n\nAnnaMeyer@domain.tld\ntomwalter@do  main  .tld\n\nnotAn\tE  ma il\ninvalidemail@domain.tld\n\n\n",
         );
       });
 
       test("shows the users that can and cannot be imported", async ({
         page,
       }) => {
+        await submitBulkImport(page, mixedImport);
+
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         const lists = dialog.getByTestId("room-members-bulk-import-list");
         await expect(lists).toHaveCount(2);
@@ -875,9 +900,9 @@ test.describe("Rooms view members bulk actions", () => {
           .nth(0)
           .getByTestId("room-members-bulk-import-list-item");
         await expect(importable).toHaveCount(2);
-        await expect(importable.nth(0)).toHaveText("juanmwalter@domain.tld");
+        await expect(importable.nth(0)).toHaveText("annameyer@domain.tld");
         await expect(importable.nth(0).locator("button")).toBeDisabled();
-        await expect(importable.nth(1)).toHaveText("tammyglaw@domain.tld");
+        await expect(importable.nth(1)).toHaveText("tomwalter@domain.tld");
         await expect(importable.nth(1).locator("button")).toBeDisabled();
 
         await expect(lists.nth(1)).toContainText(
@@ -916,47 +941,38 @@ test.describe("Rooms view members bulk actions", () => {
         );
       });
 
-      test.describe("import the importable users", () => {
+      test.describe("importing only valid users", () => {
         test.use({ permissions: ["clipboard-read", "clipboard-write"] });
 
-        test.beforeEach(async ({ page, roomMembersResponse }) => {
+        async function importValidUsers(page) {
+          const postRoomMemberBulkValidationApiMock = await submitBulkImport(
+            page,
+            mixedImport,
+          );
           const dialog = page.getByTestId("room-members-bulk-import-dialog");
           await expect(
             dialog.getByTestId("room-members-bulk-import-list"),
           ).toHaveCount(2);
 
-          postRoomMemberBulkApiMock = await mockApiRequest(
-            page,
-            "POST",
-            "rooms/abc-def-123/member/bulk",
-            { status: 204 },
-          );
-          roomMembersResponse.data[0].role = 2;
-          roomMembersResponse.data[1].role = 3;
-          roomMembersResponse.data.push({
-            id: 10,
-            firstname: "Laura",
-            lastname: "Walter",
-            email: "LauraMWalter@domain.tld",
-            role: 2,
-            image: null,
-          });
-          roomMembersResponse.meta.per_page = 4;
-          roomMembersResponse.meta.total = 4;
-          roomMembersResponse.meta.total_no_filter = 4;
+          const postRoomMemberBulkApiMock =
+            postRoomMemberBulkValidationApiMock.respondWith({ status: 204 });
 
           await expect(dialog.getByTestId("dialog-continue-button")).toHaveText(
             'rooms.members.modals.bulk_import.import_importable_button_{"count":2,"n":2}',
           );
           await dialog.getByTestId("dialog-continue-button").click();
-        });
+          return postRoomMemberBulkApiMock;
+        }
 
-        test("shows the imported and not imported users", async ({ page }) => {
+        test("shows which users were imported and which were rejected", async ({
+          page,
+        }) => {
+          const postRoomMemberBulkApiMock = await importValidUsers(page);
           const dialog = page.getByTestId("room-members-bulk-import-dialog");
           await expect(postRoomMemberBulkApiMock).toHaveReceivedRequest({
             json: {
               role: 3,
-              user_emails: ["juanmwalter@domain.tld", "tammyglaw@domain.tld"],
+              user_emails: ["annameyer@domain.tld", "tomwalter@domain.tld"],
             },
           });
 
@@ -970,9 +986,9 @@ test.describe("Rooms view members bulk actions", () => {
             .nth(0)
             .getByTestId("room-members-bulk-import-list-item");
           await expect(imported).toHaveCount(2);
-          await expect(imported.nth(0)).toHaveText("juanmwalter@domain.tld");
+          await expect(imported.nth(0)).toHaveText("annameyer@domain.tld");
           await expect(imported.nth(0).locator("button")).toBeDisabled();
-          await expect(imported.nth(1)).toHaveText("tammyglaw@domain.tld");
+          await expect(imported.nth(1)).toHaveText("tomwalter@domain.tld");
           await expect(imported.nth(1).locator("button")).toBeDisabled();
 
           await expect(lists.nth(1)).toContainText(
@@ -1018,7 +1034,17 @@ test.describe("Rooms view members bulk actions", () => {
 
         test("copies the invalid users and closes the dialog", async ({
           page,
+          roomMembersResponse,
         }) => {
+          roomMembersResponse.data.push(
+            { ...anna, role: 3 },
+            { ...tom, role: 3 },
+          );
+          roomMembersResponse.meta.per_page = 5;
+          roomMembersResponse.meta.total = 5;
+          roomMembersResponse.meta.total_no_filter = 5;
+
+          const postRoomMemberBulkApiMock = await importValidUsers(page);
           const dialog = page.getByTestId("room-members-bulk-import-dialog");
           await postRoomMemberBulkApiMock.waitForRequest();
 
@@ -1039,39 +1065,35 @@ test.describe("Rooms view members bulk actions", () => {
             page,
             'rooms.members.modals.bulk_import.copied_invalid_users_{"count":2,"n":2}',
           );
-          await expect(page.getByTestId("room-member-item")).toHaveCount(4);
+          const members = page.getByTestId("room-member-item");
+          await expect(members).toHaveCount(5);
+          for (const email of [anna.email, tom.email]) {
+            await expect(members.filter({ hasText: email })).toContainText(
+              "rooms.roles.co_owner",
+            );
+          }
         });
       });
     });
 
     test.describe("only invalid users", () => {
-      let postRoomMemberBulkApiMock;
+      const invalidImport = {
+        emails: "invalidEmail@domain.tld\nnotAnEmail",
+        role: "participant",
+        errors: {
+          "user_emails.0": ["No user was found with this e-mail"],
+          "user_emails.1": ["notanemail must be a valid email adress."],
+        },
+      };
 
-      test.beforeEach(async ({ page }) => {
-        await page.getByTestId("room-members-add-button").click();
-        await page.locator("#overlay_menu_1").click();
-        const dialog = page.getByTestId("room-members-bulk-import-dialog");
-        await expect(dialog).toBeVisible();
-
-        await dialog
-          .locator("#user-emails")
-          .fill("invalidEmail@domain.tld\nnotAnEmail");
-        await dialog.locator("#participant-role").click();
-
-        postRoomMemberBulkApiMock = await mockApiRequest(
+      test("submits normalized email addresses with the participant role", async ({
+        page,
+      }) => {
+        const postRoomMemberBulkApiMock = await submitBulkImport(
           page,
-          "POST",
-          "rooms/abc-def-123/member/bulk",
-          validationErrors({
-            "user_emails.0": ["No user was found with this e-mail"],
-            "user_emails.1": ["notanemail must be a valid email adress."],
-          }),
+          invalidImport,
         );
 
-        await dialog.getByTestId("dialog-continue-button").click();
-      });
-
-      test("add members by email", async ({ page }) => {
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         await expect(postRoomMemberBulkApiMock).toHaveReceivedRequest({
           json: {
@@ -1090,6 +1112,8 @@ test.describe("Rooms view members bulk actions", () => {
       });
 
       test("shows only the users that cannot be imported", async ({ page }) => {
+        await submitBulkImport(page, invalidImport);
+
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         const lists = dialog.getByTestId("room-members-bulk-import-list");
         await expect(lists).toHaveCount(1);
@@ -1134,6 +1158,11 @@ test.describe("Rooms view members bulk actions", () => {
         page,
         roomMembersResponse,
       }) => {
+        const postRoomMemberBulkValidationApiMock = await submitBulkImport(
+          page,
+          invalidImport,
+        );
+
         const dialog = page.getByTestId("room-members-bulk-import-dialog");
         await expect(
           dialog.getByTestId("room-members-bulk-import-list"),
@@ -1143,14 +1172,8 @@ test.describe("Rooms view members bulk actions", () => {
         await dialog.locator("#user-emails").clear();
         await dialog.locator("#user-emails").fill("maxdoe@domain.tld");
 
-        postRoomMemberBulkApiMock = await mockApiRequest(
-          page,
-          "POST",
-          "rooms/abc-def-123/member/bulk",
-          { status: 204 },
-        );
-        roomMembersResponse.data[0].role = 2;
-        roomMembersResponse.data[1].role = 3;
+        const postRoomMemberBulkApiMock =
+          postRoomMemberBulkValidationApiMock.respondWith({ status: 204 });
         roomMembersResponse.data.unshift({
           id: 2,
           firstname: "Max",
@@ -1159,17 +1182,9 @@ test.describe("Rooms view members bulk actions", () => {
           role: 1,
           image: null,
         });
-        roomMembersResponse.data.push({
-          id: 10,
-          firstname: "Laura",
-          lastname: "Walter",
-          email: "LauraMWalter@domain.tld",
-          role: 2,
-          image: null,
-        });
-        roomMembersResponse.meta.per_page = 5;
-        roomMembersResponse.meta.total = 5;
-        roomMembersResponse.meta.total_no_filter = 5;
+        roomMembersResponse.meta.per_page = 4;
+        roomMembersResponse.meta.total = 4;
+        roomMembersResponse.meta.total_no_filter = 4;
 
         await dialog.getByTestId("dialog-continue-button").click();
 
@@ -1198,7 +1213,11 @@ test.describe("Rooms view members bulk actions", () => {
         await dialog.getByTestId("dialog-close-button").click();
 
         await expect(dialog).toHaveCount(0);
-        await expect(page.getByTestId("room-member-item")).toHaveCount(5);
+        const members = page.getByTestId("room-member-item");
+        await expect(members).toHaveCount(4);
+        await expect(
+          members.filter({ hasText: "maxdoe@domain.tld" }),
+        ).toContainText("rooms.roles.participant");
       });
     });
 

@@ -98,11 +98,7 @@ test.describe("Banner", () => {
     });
   });
 
-  test("check banner link works correctly", async ({
-    page,
-    configResponse,
-    baseURL,
-  }) => {
+  test("opens the banner link", async ({ page, configResponse, baseURL }) => {
     Object.assign(configResponse.data.banner, {
       enabled: true,
       title: "Banner title",
@@ -138,7 +134,7 @@ test.describe("Banner", () => {
     await expect(link).toHaveText("Room link");
   });
 
-  test("check banner hidden if disabled", async ({ page, configResponse }) => {
+  test("hides the disabled banner", async ({ page, configResponse }) => {
     configResponse.data.banner.enabled = false;
     configResponse.data.banner.title = "Banner title";
 

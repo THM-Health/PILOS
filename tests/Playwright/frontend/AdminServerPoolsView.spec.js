@@ -23,11 +23,11 @@ test.describe("Admin server pools view", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/server_pools/1");
   });
 
-  test("visit with user without permission to view server pools", async ({
+  test("redirects to the home page without permission to view server pools", async ({
     page,
     currentUserResponse,
   }) => {
@@ -40,7 +40,7 @@ test.describe("Admin server pools view", () => {
 
     await expectToastAndClose(page, "app.flash.unauthorized");
 
-    await expect(page).not.toHaveURL(/\/admin\/server_pools\/1/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator("h1")).toContainText("home.title");
   });
@@ -197,7 +197,7 @@ test.describe("Admin server pools view", () => {
     await expect(page.getByTestId("server-pools-save-button")).toHaveCount(0);
   });
 
-  test.describe("open view errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows an overlay and can be retried", async ({
       page,
       serverPoolResponse,

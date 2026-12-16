@@ -293,7 +293,7 @@ test.describe("Rooms view recordings recording actions", () => {
       await postMessageToApp({ type: "guests_only" });
 
       await expectToastAndClose(page, "app.flash.guests_only");
-      await expect(page).not.toHaveURL(/\/rooms/);
+      await expect(page).toHaveURL((url) => url.pathname === "/");
     });
   });
 
@@ -687,11 +687,7 @@ test.describe("Rooms view recordings recording actions", () => {
         .getByTestId("dialog-continue-button")
         .click();
 
-      await expect(page).toHaveURL(
-        (url) =>
-          url.pathname.includes("/rooms") &&
-          !url.href.includes("rooms/abc-def-123"),
-      );
+      await expect(page).toHaveURL((url) => url.pathname === "/rooms");
       await expectToastAndClose(page, [
         'app.flash.model_not_found.title_{"model":"app.model.room"}',
         'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -805,7 +801,7 @@ test.describe("Rooms view recordings recording actions", () => {
       await expect(dialog).toBeHidden();
     });
 
-    test("edit the recording", async ({ page, roomRecordingsResponse }) => {
+    test("edits the recording", async ({ page, roomRecordingsResponse }) => {
       const putRoomRecordingApiMock = await mockApiRequest(
         page,
         "PUT",
@@ -826,50 +822,58 @@ test.describe("Rooms view recordings recording actions", () => {
         .click();
 
       const dialog = page.getByTestId("room-recordings-edit-dialog");
-      await dialog.locator("#description").pressSequentially(" Test");
-      await dialog.locator("#format-1").click();
-      await dialog.locator("#format-2").click();
-      await dialog.locator("#format-3").click();
-      await dialog.locator("#access-3").click();
-      await dialog.getByTestId("dialog-save-button").click();
 
-      const request = await putRoomRecordingApiMock.waitForRequest();
-      expect(request.postDataJSON()).toEqual({
-        description: "Recording 1 Test",
-        access: 3,
-        formats: [
-          { id: 1, disabled: true },
-          { id: 2, disabled: true },
-          { id: 3, disabled: true },
-          { id: 4, disabled: false },
-        ],
+      await test.step("changes the recording details and access", async () => {
+        await dialog.locator("#description").pressSequentially(" Test");
+        await dialog.locator("#format-1").click();
+        await dialog.locator("#format-2").click();
+        await dialog.locator("#format-3").click();
+        await dialog.locator("#access-3").click();
       });
 
-      await expect(dialog).toBeHidden();
+      await test.step("sends the updated recording settings", async () => {
+        await dialog.getByTestId("dialog-save-button").click();
 
-      const item = page.getByTestId("room-recording-item").first();
-      await expect(item).toContainText("Recording 1 Test");
-      await expect(item).toContainText("08/17/2022, 11:20");
-      await expect(item).toContainText("20 app.time_formats.minutes");
-      await expect(item).toContainText("rooms.recordings.access_types.owner");
+        const request = await putRoomRecordingApiMock.waitForRequest();
+        expect(request.postDataJSON()).toEqual({
+          description: "Recording 1 Test",
+          access: 3,
+          formats: [
+            { id: 1, disabled: true },
+            { id: 2, disabled: true },
+            { id: 3, disabled: true },
+            { id: 4, disabled: false },
+          ],
+        });
+      });
 
-      const disabledFormats = item.getByTestId("recording-format-disabled");
-      await expect(disabledFormats).toHaveCount(3);
-      await expect(disabledFormats.nth(0)).toContainText(
-        "rooms.recordings.format_types.notes",
-      );
-      await expect(disabledFormats.nth(1)).toContainText(
-        "rooms.recordings.format_types.podcast",
-      );
-      await expect(disabledFormats.nth(2)).toContainText(
-        "rooms.recordings.format_types.presentation",
-      );
+      await test.step("shows the updated recording and its available formats", async () => {
+        await expect(dialog).toBeHidden();
 
-      const enabledFormats = item.getByTestId("recording-format-enabled");
-      await expect(enabledFormats).toHaveCount(1);
-      await expect(enabledFormats.first()).toContainText(
-        "rooms.recordings.format_types.screenshare",
-      );
+        const item = page.getByTestId("room-recording-item").first();
+        await expect(item).toContainText("Recording 1 Test");
+        await expect(item).toContainText("08/17/2022, 11:20");
+        await expect(item).toContainText("20 app.time_formats.minutes");
+        await expect(item).toContainText("rooms.recordings.access_types.owner");
+
+        const disabledFormats = item.getByTestId("recording-format-disabled");
+        await expect(disabledFormats).toHaveCount(3);
+        await expect(disabledFormats.nth(0)).toContainText(
+          "rooms.recordings.format_types.notes",
+        );
+        await expect(disabledFormats.nth(1)).toContainText(
+          "rooms.recordings.format_types.podcast",
+        );
+        await expect(disabledFormats.nth(2)).toContainText(
+          "rooms.recordings.format_types.presentation",
+        );
+
+        const enabledFormats = item.getByTestId("recording-format-enabled");
+        await expect(enabledFormats).toHaveCount(1);
+        await expect(enabledFormats.first()).toContainText(
+          "rooms.recordings.format_types.screenshare",
+        );
+      });
     });
 
     test("404 error reloads the list after recording deletion", async ({
@@ -1022,11 +1026,7 @@ test.describe("Rooms view recordings recording actions", () => {
         .getByTestId("dialog-save-button")
         .click();
 
-      await expect(page).toHaveURL(
-        (url) =>
-          url.pathname.includes("/rooms") &&
-          !url.href.includes("rooms/abc-def-123"),
-      );
+      await expect(page).toHaveURL((url) => url.pathname === "/rooms");
       await expectToastAndClose(page, [
         'app.flash.model_not_found.title_{"model":"app.model.room"}',
         'app.flash.model_not_found.details_{"ids":"abc-def-123"}',

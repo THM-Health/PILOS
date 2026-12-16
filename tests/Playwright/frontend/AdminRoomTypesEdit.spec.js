@@ -37,11 +37,11 @@ test.describe("Admin room types edit", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/room_types/3/edit");
   });
 
-  test("visit with user without permission to edit room types", async ({
+  test("redirects to the home page without permission to edit room types", async ({
     page,
     currentUserResponse,
   }) => {
@@ -53,10 +53,10 @@ test.describe("Admin room types edit", () => {
 
     // Check if welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/room_types\/3\/edit/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
-  test("check button visibility without delete permission", async ({
+  test("hides the delete button without delete permission", async ({
     page,
     currentUserResponse,
   }) => {
@@ -590,7 +590,11 @@ test.describe("Admin room types edit", () => {
       });
     });
 
-    test.describe("saving", () => {
+    test("saves changed data and opens the view", async ({
+      page,
+      roomTypeResponse,
+      roomTypeFieldsAfterEditingEverySetting,
+    }) => {
       const settingFields = [
         "has-access-code",
         "allow-guests",
@@ -609,11 +613,10 @@ test.describe("Admin room types edit", () => {
         "allow-membership",
       ];
 
-      test.beforeEach(async ({ page }) => {
+      await test.step("changes the room type settings", async () => {
         await page.goto("/admin/room_types/3/edit");
         await expect(page.locator("#room-type-name")).toHaveValue("Exam");
 
-        // Change all settings
         await page.locator("#room-type-name").fill("Exam 01");
         await page
           .locator("#description")
@@ -648,108 +651,102 @@ test.describe("Admin room types edit", () => {
           .fill("enforceLayout=PRESENTATION_ONLY");
       });
 
-      test("saves changed data and opens the view", async ({
-        page,
-        roomTypeResponse,
+      Object.assign(
+        roomTypeResponse.data,
         roomTypeFieldsAfterEditingEverySetting,
-      }) => {
-        Object.assign(
-          roomTypeResponse.data,
-          roomTypeFieldsAfterEditingEverySetting,
-        );
-        const putRoomTypeApiMock = await mockApiRequest(
-          page,
-          "PUT",
-          "roomTypes/3",
-          {
-            status: 201,
-            json: roomTypeResponse,
-            hold: true,
+      );
+      const putRoomTypeApiMock = await mockApiRequest(
+        page,
+        "PUT",
+        "roomTypes/3",
+        {
+          status: 201,
+          json: roomTypeResponse,
+          hold: true,
+        },
+      );
+      await page.getByTestId("room-types-save-button").click();
+
+      await test.step("sends the changed data", async () => {
+        await expect(putRoomTypeApiMock).toHaveReceivedRequest({
+          json: {
+            ...roomTypeResponse.data,
+            server_pool: roomTypeResponse.data.server_pool.id,
+            roles: roomTypeResponse.data.roles.map((role) => role.id),
           },
+        });
+      });
+
+      await test.step("disables the form while saving", async () => {
+        await expect(page.getByTestId("overlay")).toBeVisible();
+        const inputs = [
+          page.locator("#room-type-name"),
+          page.locator("#description"),
+          page.locator("#custom-color"),
+          page.locator("#restrict"),
+          page.locator("#max-participants"),
+          page.getByTestId("clear-max-participants-button"),
+          page.locator("#max-duration"),
+          page.getByTestId("clear-max-duration-button"),
+          ...settingFields.flatMap((field) => [
+            page.locator(`#${field}-default`),
+            page.getByTestId(`${field}-enforced`),
+          ]),
+          page.locator("#lobby-disabled"),
+          page.locator("#lobby-enabled"),
+          page.locator("#lobby-only-for-guests"),
+          page.getByTestId("lobby-enforced"),
+          page.getByTestId("default-role-default-button"),
+          page.getByTestId("default-role-enforced"),
+          page.getByTestId("visibility-default-button"),
+          page.getByTestId("visibility-enforced"),
+        ];
+        for (const input of inputs) {
+          await expect(input.first()).toBeDisabled();
+        }
+        await expect(
+          page.getByTestId("default-role-default-button"),
+        ).toHaveCount(2);
+        for (const index of [0, 1]) {
+          await expect(
+            page.getByTestId("default-role-default-button").nth(index),
+          ).toBeDisabled();
+          await expect(
+            page.getByTestId("visibility-default-button").nth(index),
+          ).toBeDisabled();
+        }
+        await expect(page.getByTestId("visibility-default-button")).toHaveCount(
+          2,
         );
-        await page.getByTestId("room-types-save-button").click();
 
-        await test.step("sends the changed data", async () => {
-          await expect(putRoomTypeApiMock).toHaveReceivedRequest({
-            json: {
-              ...roomTypeResponse.data,
-              server_pool: roomTypeResponse.data.server_pool.id,
-              roles: roomTypeResponse.data.roles.map((role) => role.id),
-            },
-          });
-        });
-
-        await test.step("disables the form while saving", async () => {
-          await expect(page.getByTestId("overlay")).toBeVisible();
-          const inputs = [
-            page.locator("#room-type-name"),
-            page.locator("#description"),
-            page.locator("#custom-color"),
-            page.locator("#restrict"),
-            page.locator("#max-participants"),
-            page.getByTestId("clear-max-participants-button"),
-            page.locator("#max-duration"),
-            page.getByTestId("clear-max-duration-button"),
-            ...settingFields.flatMap((field) => [
-              page.locator(`#${field}-default`),
-              page.getByTestId(`${field}-enforced`),
-            ]),
-            page.locator("#lobby-disabled"),
-            page.locator("#lobby-enabled"),
-            page.locator("#lobby-only-for-guests"),
-            page.getByTestId("lobby-enforced"),
-            page.getByTestId("default-role-default-button"),
-            page.getByTestId("default-role-enforced"),
-            page.getByTestId("visibility-default-button"),
-            page.getByTestId("visibility-enforced"),
-          ];
-          for (const input of inputs) {
-            await expect(input.first()).toBeDisabled();
-          }
-          await expect(
-            page.getByTestId("default-role-default-button"),
-          ).toHaveCount(2);
-          for (const index of [0, 1]) {
-            await expect(
-              page.getByTestId("default-role-default-button").nth(index),
-            ).toBeDisabled();
-            await expect(
-              page.getByTestId("visibility-default-button").nth(index),
-            ).toBeDisabled();
-          }
-          await expect(
-            page.getByTestId("visibility-default-button"),
-          ).toHaveCount(2);
-
-          const colorButtons = page.getByTestId("color-button");
-          await expect(colorButtons).toHaveCount(10);
-          for (let i = 0; i < 10; i++) {
-            await expect(colorButtons.nth(i)).toHaveAttribute("role", "button");
-            await expect(colorButtons.nth(i)).toHaveClass(
-              /pointer-events-none opacity-80/,
-            );
-            await expect(colorButtons.nth(i)).not.toHaveClass(/cursor-pointer/);
-          }
-          await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
-            /multiselect--disabled/,
+        const colorButtons = page.getByTestId("color-button");
+        await expect(colorButtons).toHaveCount(10);
+        for (let i = 0; i < 10; i++) {
+          await expect(colorButtons.nth(i)).toHaveAttribute("role", "button");
+          await expect(colorButtons.nth(i)).toHaveClass(
+            /pointer-events-none opacity-80/,
           );
+          await expect(colorButtons.nth(i)).not.toHaveClass(/cursor-pointer/);
+        }
+        await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
+          /multiselect--disabled/,
+        );
 
-          const cancelButton = page.locator(
-            'button[data-test="room-types-cancel-edit-button"]',
-          );
-          await expect(cancelButton).toBeVisible();
-          await expect(cancelButton).toBeDisabled();
-          await expect(
-            page.getByTestId("room-types-delete-button"),
-          ).toBeVisible();
-          await expect(
-            page.getByTestId("room-types-delete-button"),
-          ).toBeDisabled();
-          await expect(
-            page.getByTestId("room-types-save-button"),
-          ).toBeDisabled();
-        });
+        const cancelButton = page.locator(
+          'button[data-test="room-types-cancel-edit-button"]',
+        );
+        await expect(cancelButton).toBeVisible();
+        await expect(cancelButton).toBeDisabled();
+        await expect(
+          page.getByTestId("room-types-delete-button"),
+        ).toBeVisible();
+        await expect(
+          page.getByTestId("room-types-delete-button"),
+        ).toBeDisabled();
+        await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
+      });
 
+      await test.step("opens the saved room type", async () => {
         await putRoomTypeApiMock.release();
         await expect(page).toHaveURL(/\/admin\/room_types\/3$/);
         await expectAdminBreadcrumbs(
@@ -841,7 +838,7 @@ test.describe("Admin room types edit", () => {
       await content.getByTestId("next-page-button").click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables role pagination and selection while loading the next page", async () => {
         await expect(
           content.getByTestId("previous-page-button"),
         ).toBeDisabled();
@@ -906,7 +903,7 @@ test.describe("Admin room types edit", () => {
       await page.getByTestId("room-types-save-button").click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables role selection while saving the room type", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(page.locator("#restrict")).toBeDisabled();
         await expect(page.getByTestId("role-dropdown")).toHaveClass(

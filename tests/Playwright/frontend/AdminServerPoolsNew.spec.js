@@ -35,11 +35,11 @@ test.describe("Admin server pools new", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/server_pools/new");
   });
 
-  test("visit with user without permission to add new server pools", async ({
+  test("redirects to the home page without permission to add new server pools", async ({
     page,
     currentUserResponse,
   }) => {
@@ -55,7 +55,7 @@ test.describe("Admin server pools new", () => {
 
     await expectToastAndClose(page, "app.flash.unauthorized");
 
-    await expect(page).not.toHaveURL(/\/admin\/users/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("h1")).toContainText("home.title");
   });
 
@@ -132,7 +132,7 @@ test.describe("Admin server pools new", () => {
       );
     });
 
-    test("select servers and remove one", async ({ serverSelect }) => {
+    test("selects servers and removes one", async ({ serverSelect }) => {
       await serverSelect.open();
       await expect(serverSelect.content).toBeVisible();
 
@@ -154,7 +154,7 @@ test.describe("Admin server pools new", () => {
       await expect(serverSelect.content).toHaveCount(0);
     });
 
-    test("add new server pool with 1 server", async ({
+    test("creates a pool with one server", async ({
       page,
       createdServerPoolResponse,
       serverSelect,
@@ -192,7 +192,7 @@ test.describe("Admin server pools new", () => {
         servers: [2],
       });
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the form while creating the server pool", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(page.locator("#name")).toBeDisabled();
         await expect(page.locator("#description")).toBeDisabled();
@@ -292,7 +292,7 @@ test.describe("Admin server pools new", () => {
       );
     });
 
-    test("add new server pool with servers of several pages", async ({
+    test("creates a pool with servers from multiple pages", async ({
       page,
       createdServerPoolResponse,
       serverSelect,
@@ -484,7 +484,7 @@ test.describe("Admin server pools new", () => {
     );
   });
 
-  test.describe("load servers errors", () => {
+  test.describe("server list load errors", () => {
     test.describe("500 error when loading", () => {
       test.beforeEach(async ({ page, getServersApiMock }) => {
         getServersApiMock.respondWith(serverError());

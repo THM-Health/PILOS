@@ -25,7 +25,7 @@ test.describe("Admin room types index", () => {
     currentUserResponse.data.permissions = ["admin.view"];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/room_types");
   });
 
@@ -194,7 +194,7 @@ test.describe("Admin room types index", () => {
       ]);
     });
 
-    test("search without results", async ({ page }) => {
+    test("shows an empty result for an unmatched search", async ({ page }) => {
       const search = page.getByTestId("room-type-search");
       await search.locator("input").fill("Search without results");
       await search.locator("button").click();
@@ -205,7 +205,9 @@ test.describe("Admin room types index", () => {
       ).toBeVisible();
     });
 
-    test("search by clicking the button resets the page", async ({ page }) => {
+    test("resets the page when submitting a search with the button", async ({
+      page,
+    }) => {
       await page.getByTestId("paginator-next-button").nth(1).click();
       await expectActivePage(page, 1);
 
@@ -218,7 +220,7 @@ test.describe("Admin room types index", () => {
       await expectActivePage(page, 0);
     });
 
-    test("search by pressing enter", async ({ page }) => {
+    test("submits the search with Enter", async ({ page }) => {
       const search = page.getByTestId("room-type-search");
       await search.locator("input").fill("e");
       await search.locator("input").press("Enter");
@@ -239,7 +241,7 @@ test.describe("Admin room types index", () => {
       ]);
     });
 
-    test("change sort order resets the page", async ({ page }) => {
+    test("resets the page when changing the sort order", async ({ page }) => {
       await page.getByTestId("paginator-next-button").nth(1).click();
       await expectActivePage(page, 1);
       await expect(page.getByTestId("room-type-item")).toContainText([
@@ -368,63 +370,57 @@ test.describe("Admin room types index", () => {
     }
   });
 
-  test.describe("loading state during reload", () => {
-    let deleteRoomTypeApiMock;
-
-    test.beforeEach(
-      async ({ page, currentUserResponse, getRoomTypesApiMock }) => {
-        currentUserResponse.data.permissions = [
-          "admin.view",
-          "roles.viewAny",
-          "serverPools.viewAny",
-          "roomTypes.view",
-          "roomTypes.update",
-          "roomTypes.create",
-          "roomTypes.delete",
-        ];
-        deleteRoomTypeApiMock = await mockApiRequest(
-          page,
-          "DELETE",
-          "roomTypes/3",
-          {
-            status: 204,
-          },
-        );
-
-        await page.goto("/admin/room_types");
-        await expect(page.getByTestId("room-type-item")).toContainText([
-          "Exam",
-          "Lecture",
-        ]);
-
-        // Trigger reload by deleting a room type
-        const replacementRequest = getRoomTypesApiMock.waitForNextRequest();
-        await page
-          .getByTestId("room-type-item")
-          .nth(0)
-          .getByTestId("room-types-delete-button")
-          .click();
-        await replacementRequest;
+  test("disables controls while room types reload after deletion", async ({
+    page,
+    currentUserResponse,
+    getRoomTypesApiMock,
+  }) => {
+    currentUserResponse.data.permissions = [
+      "admin.view",
+      "roles.viewAny",
+      "serverPools.viewAny",
+      "roomTypes.view",
+      "roomTypes.update",
+      "roomTypes.create",
+      "roomTypes.delete",
+    ];
+    const deleteRoomTypeApiMock = await mockApiRequest(
+      page,
+      "DELETE",
+      "roomTypes/3",
+      {
+        status: 204,
       },
     );
 
-    test("shows disabled controls while room types reload", async ({
-      page,
-      getRoomTypesApiMock,
-    }) => {
-      getRoomTypesApiMock.respondWith({
-        json: getRoomTypesApiMock.json,
-        hold: true,
-      });
+    await page.goto("/admin/room_types");
+    await expect(page.getByTestId("room-type-item")).toContainText([
+      "Exam",
+      "Lecture",
+    ]);
 
-      await page
-        .getByTestId("room-types-delete-dialog")
-        .getByTestId("dialog-continue-button")
-        .click();
+    const replacementRequest = getRoomTypesApiMock.waitForNextRequest();
+    await page
+      .getByTestId("room-type-item")
+      .nth(0)
+      .getByTestId("room-types-delete-button")
+      .click();
+    await replacementRequest;
 
-      await deleteRoomTypeApiMock.waitForRequest();
-      const search = page.getByTestId("room-type-search");
+    getRoomTypesApiMock.respondWith({
+      json: getRoomTypesApiMock.json,
+      hold: true,
+    });
 
+    await page
+      .getByTestId("room-types-delete-dialog")
+      .getByTestId("dialog-continue-button")
+      .click();
+
+    await deleteRoomTypeApiMock.waitForRequest();
+    const search = page.getByTestId("room-type-search");
+
+    await test.step("disables the list controls while reloading", async () => {
       await expect(page.getByTestId("overlay")).toBeVisible();
       await expect(search.locator("input")).toBeVisible();
       await expect(search.locator("button")).toBeVisible();
@@ -440,7 +436,9 @@ test.describe("Admin room types index", () => {
         item.locator('button[data-test="room-types-edit-button"]'),
       ).toBeDisabled();
       await expect(item.getByTestId("room-types-delete-button")).toBeDisabled();
+    });
 
+    await test.step("restores the list controls after reloading", async () => {
       await getRoomTypesApiMock.release();
 
       await expect(page.getByTestId("overlay")).toBeHidden();

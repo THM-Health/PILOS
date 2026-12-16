@@ -23,7 +23,7 @@ test.describe("Admin server pools view server pool actions", () => {
     ];
   });
 
-  test.describe("delete", () => {
+  test.describe("delete server pool", () => {
     test.beforeEach(async ({ page }) => {
       await page.goto("/admin/server_pools/1");
       await expect(
@@ -73,7 +73,7 @@ test.describe("Admin server pools view server pool actions", () => {
       );
       await page.getByTestId("dialog-continue-button").click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting the server pool", async () => {
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
         );
@@ -199,7 +199,7 @@ test.describe("Admin server pools view server pool actions", () => {
   });
 
   test.describe("switch between edit and view", () => {
-    test("edit changes are discarded when switching to view", async ({
+    test("discards changes when switching to the read-only view", async ({
       page,
       serverSelect,
     }) => {
@@ -260,7 +260,7 @@ test.describe("Admin server pools view server pool actions", () => {
       await expect(page.getByTestId("server-pools-save-button")).toHaveCount(0);
     });
 
-    test("switch from view back to edit shows the original values", async ({
+    test("restores the original values when reopening the editor", async ({
       page,
       serverSelect,
     }) => {

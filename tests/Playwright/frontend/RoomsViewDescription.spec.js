@@ -129,7 +129,7 @@ test.describe("Rooms view description", () => {
       ).toHaveText("Room description");
     });
 
-    test("open editor with current description", async ({ page }) => {
+    test("opens the editor with the current description", async ({ page }) => {
       await expect(page.getByTestId("tip-tap-editor")).toHaveCount(0);
       await page.getByTestId("room-description-edit-button").click();
 
@@ -141,7 +141,7 @@ test.describe("Rooms view description", () => {
       await expect(page.locator(".tiptap p")).toHaveText("Room description");
     });
 
-    test("cancel editing discards changes", async ({ page }) => {
+    test("discards changes when editing is cancelled", async ({ page }) => {
       await page.getByTestId("room-description-edit-button").click();
       await expect(page.locator(".tiptap")).toBeFocused();
       await clearRoomDescriptionContent(page);
@@ -166,7 +166,7 @@ test.describe("Rooms view description", () => {
       await expect(page.locator(".tiptap p")).toHaveText("Room description");
     });
 
-    test("save description", async ({ page, roomResponse }) => {
+    test("saves the room description", async ({ page, roomResponse }) => {
       await page.getByTestId("room-description-edit-button").click();
       await expect(page.locator(".tiptap")).toBeFocused();
       await clearRoomDescriptionContent(page);
@@ -183,7 +183,7 @@ test.describe("Rooms view description", () => {
       await page.getByTestId("room-description-save-button").click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the editor actions while saving the description", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(
           page.getByTestId("room-description-cancel-edit-button"),
@@ -251,7 +251,7 @@ test.describe("Rooms view description", () => {
       await expect(items).toHaveCount(0);
     });
 
-    test("change text type to heading", async ({ page }) => {
+    test("changes the text type to a heading", async ({ page }) => {
       await page.getByTestId("tip-tap-text-type-dropdown").click();
       await page
         .getByTestId("tip-tap-menu-dropdown-item-button")
@@ -303,7 +303,10 @@ test.describe("Rooms view description", () => {
       );
     });
 
-    test("save formatted description", async ({ page, roomResponse }) => {
+    test("saves the formatted room description", async ({
+      page,
+      roomResponse,
+    }) => {
       await page.getByTestId("tip-tap-text-type-dropdown").click();
       await page
         .getByTestId("tip-tap-menu-dropdown-item-button")
@@ -498,7 +501,7 @@ test.describe("Rooms view description", () => {
       await expect(page.getByTestId("tip-tap-editor")).toHaveCount(0);
     });
 
-    test("reload room shows changed description", async ({
+    test("shows the updated description after reloading the room", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -515,7 +518,7 @@ test.describe("Rooms view description", () => {
       await expect(page.getByTestId("tip-tap-editor")).toHaveCount(0);
     });
 
-    test("reload room keeps the editor content while editing", async ({
+    test("keeps the editor content when reloading the room", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -573,7 +576,7 @@ test.describe("Rooms view description", () => {
       await viewer.getByRole("link", { name: "Test Link" }).click();
     });
 
-    test("cancel opening the link", async ({ page }) => {
+    test("cancels opening the link", async ({ page }) => {
       const dialog = page.getByTestId("room-description-viewer-confirm-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText(
@@ -591,7 +594,7 @@ test.describe("Rooms view description", () => {
       expect(await page.evaluate(() => window.__openCalls)).toEqual([]);
     });
 
-    test("confirm opening the link", async ({ page }) => {
+    test("opens the link after confirmation", async ({ page }) => {
       const dialog = page.getByTestId("room-description-viewer-confirm-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog).toContainText(

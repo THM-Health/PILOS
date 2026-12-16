@@ -159,7 +159,7 @@ test.describe("Admin users edit base", () => {
       await expect(page.getByTestId("dialog-save-button")).toBeEnabled();
     });
 
-    test("save crop shows the preview", async ({ page }) => {
+    test("shows the cropped image after saving", async ({ page }) => {
       await expect(page.getByTestId("crop-image-dialog")).toBeVisible();
       await page.getByTestId("dialog-save-button").click();
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
@@ -185,7 +185,9 @@ test.describe("Admin users edit base", () => {
       ).toBeVisible();
     });
 
-    test("reset the upload and upload again", async ({ page }) => {
+    test("allows another upload after resetting the image", async ({
+      page,
+    }) => {
       await page.locator("#firstname").fill("Juan");
       await page.locator("#lastname").fill("Walter");
       await page.getByTestId("dialog-save-button").click();
@@ -238,7 +240,7 @@ test.describe("Admin users edit base", () => {
     });
   });
 
-  test("change user locale", async ({ page }) => {
+  test("changes the user's language", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
 
     await expect(page.getByTestId("locale-dropdown-items")).toHaveCount(0);
@@ -263,7 +265,7 @@ test.describe("Admin users edit base", () => {
     await expect(page.getByTestId("locale-dropdown")).toHaveText("Deutsch");
   });
 
-  test("change user timezone", async ({ page }) => {
+  test("changes the user's time zone", async ({ page }) => {
     await page.goto("/admin/users/2/edit");
 
     await expect(page.getByTestId("timezone-dropdown-items")).toHaveCount(0);
@@ -312,7 +314,7 @@ test.describe("Admin users edit base", () => {
       await expect(page.getByTestId("crop-image-dialog")).toHaveCount(0);
     });
 
-    test("save user changes", async ({ page, userResponse, baseURL }) => {
+    test("saves user changes", async ({ page, userResponse, baseURL }) => {
       Object.assign(userResponse.data, {
         firstname: "Juan",
         lastname: "Walter",
@@ -331,7 +333,7 @@ test.describe("Admin users edit base", () => {
       await saveButton.click();
       await postUserApiMock.waitForRequest();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables user edit controls while saving profile details", async () => {
         for (const tab of ["base", "email", "security", "others"]) {
           await expect(page.getByTestId(`${tab}-tab-button`)).toBeDisabled();
         }
@@ -411,7 +413,7 @@ test.describe("Admin users edit base", () => {
       await expect(page.locator("#firstname")).toHaveValue("Juan");
     });
 
-    test("edit page shows the saved changes", async ({ page, baseURL }) => {
+    test("shows the saved changes in the editor", async ({ page, baseURL }) => {
       await expect(page.locator("#firstname")).toBeEnabled();
       await expect(page.locator("#lastname")).toHaveValue("Walter");
       await expect(page.locator("#lastname")).toBeEnabled();
@@ -444,7 +446,7 @@ test.describe("Admin users edit base", () => {
       }
     });
 
-    test("delete and undo delete of the profile image", async ({
+    test("restores the profile image after undoing deletion", async ({
       page,
       baseURL,
     }) => {
@@ -475,7 +477,10 @@ test.describe("Admin users edit base", () => {
       ).toHaveAttribute("src", baseURL + "/test.jpg");
     });
 
-    test("save with deleted profile image", async ({ page, userResponse }) => {
+    test("saves the user without the deleted profile image", async ({
+      page,
+      userResponse,
+    }) => {
       await page.getByTestId("delete-image-button").click();
 
       userResponse.data.image = null;
@@ -674,7 +679,10 @@ test.describe("Admin users edit base", () => {
     });
   });
 
-  test("view as external user", async ({ page, userResponse }) => {
+  test("shows the available settings for an external user", async ({
+    page,
+    userResponse,
+  }) => {
     userResponse.data.authenticator = "ldap";
     userResponse.data.external_id = "lwr";
 
@@ -741,7 +749,7 @@ test.describe("Admin users edit base", () => {
     ).toBeEnabled();
   });
 
-  test.describe("load timezones error", () => {
+  test.describe("timezone load errors", () => {
     test("500 error shows retry feedback for timezone options", async ({
       page,
       getTimezonesApiMock,

@@ -26,8 +26,7 @@ test.describe("Forgot password", () => {
 
     await page.goto("/forgot_password");
 
-    await expect(page).toHaveURL(/\/404/);
-    await expect(page).not.toHaveURL(/forgot_password/);
+    await expect(page).toHaveURL((url) => url.pathname === "/404");
   });
 
   test("404 page is shown when password changes are forbidden", async ({
@@ -38,8 +37,7 @@ test.describe("Forgot password", () => {
 
     await page.goto("/forgot_password");
 
-    await expect(page).toHaveURL(/\/404/);
-    await expect(page).not.toHaveURL(/forgot_password/);
+    await expect(page).toHaveURL((url) => url.pathname === "/404");
   });
 
   test.describe("logged in user", () => {
@@ -49,7 +47,7 @@ test.describe("Forgot password", () => {
       await page.goto("/forgot_password");
 
       await expectToastAndClose(page, "app.flash.guests_only");
-      await expect(page).not.toHaveURL(/forgot_password/);
+      await expect(page).toHaveURL((url) => url.pathname === "/");
       await expect(page.locator("h1")).toContainText("home.title");
     });
   });
@@ -69,7 +67,7 @@ test.describe("Forgot password", () => {
       );
     });
 
-    test("request a password reset", async ({
+    test("requests a password reset", async ({
       page,
       postPasswordEmailApiMock,
     }) => {
@@ -81,7 +79,7 @@ test.describe("Forgot password", () => {
       await page.locator("#email").fill("JohnDoe@domain.tld");
       await page.getByTestId("send-reset-link-button").click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the email field and reset link button while submitting", async () => {
         await expect(page.locator("#email")).toBeDisabled();
         await expect(page.getByTestId("send-reset-link-button")).toBeDisabled();
       });
@@ -97,7 +95,7 @@ test.describe("Forgot password", () => {
 
       await postPasswordEmailApiMock.release();
       await expectToastAndClose(page, "Success!");
-      await expect(page).not.toHaveURL(/forgot_password/);
+      await expect(page).toHaveURL((url) => url.pathname === "/");
       await expect(page.locator("h1")).toContainText("home.title");
     });
 

@@ -87,7 +87,7 @@ test.describe("Admin servers index server actions", () => {
       );
       await page.getByTestId("dialog-continue-button").click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting the server", async () => {
         await expect(page.getByTestId("dialog-continue-button")).toBeDisabled();
         await expect(page.getByTestId("dialog-cancel-button")).toHaveText(
           "app.no",
@@ -240,7 +240,7 @@ test.describe("Admin servers index server actions", () => {
       await expect(cells.nth(6)).toHaveText("5");
     });
 
-    test("reload with usage shows the loading state and the new usage", async ({
+    test("shows the loading state and updated usage on reload", async ({
       page,
       serversResponse,
       getServersApiMock,
@@ -304,41 +304,69 @@ test.describe("Admin servers index server actions", () => {
       await expect(cells.nth(6)).toHaveText("6");
     });
 
-    test.describe("on page 2", () => {
+    test.describe("with paginated servers", () => {
       test.beforeEach(async ({ page, getServersApiMock }) => {
         getServersApiMock.respondWithPage({ currentPage: 1, lastPage: 5 });
         await page.goto("/admin/servers");
+        await expect(page.getByTestId("server-item")).toHaveCount(1);
+      });
+
+      test("changes pages and reloads without updating usage", async ({
+        page,
+        getServersApiMock,
+      }) => {
         const cells = page
           .getByTestId("server-item")
           .first()
           .getByTestId("server-item-cell");
-        await expect(cells.nth(4)).toHaveText("2");
-        await expect(cells.nth(5)).toHaveText("10");
-        await expect(cells.nth(6)).toHaveText("5");
 
-        getServersApiMock.respondWithPage({ currentPage: 2, lastPage: 5 });
-        const request = getServersApiMock.waitForNextRequest();
-        // there are two paginator components (first one for small devices, second one for larger devices)
-        await page.getByTestId("paginator-next-button").nth(1).click();
+        await test.step("changes to page 2 without updating usage", async () => {
+          await expect(cells.nth(4)).toHaveText("2");
+          await expect(cells.nth(5)).toHaveText("10");
+          await expect(cells.nth(6)).toHaveText("5");
 
-        // Changing the page does not update the usage
-        expect(getRequestQuery(await request)).toMatchObject({
-          update_usage: "0",
-          page: "2",
+          getServersApiMock.respondWithPage({ currentPage: 2, lastPage: 5 });
+          const request = getServersApiMock.waitForNextRequest();
+          // there are two paginator components (first one for small devices, second one for larger devices)
+          await page.getByTestId("paginator-next-button").nth(1).click();
+          expect(getRequestQuery(await request)).toMatchObject({
+            update_usage: "0",
+            page: "2",
+          });
+          await expect(cells.nth(4)).toHaveText("10");
+          await expect(cells.nth(5)).toHaveText("50");
+          await expect(cells.nth(6)).toHaveText("5");
+          await expect(page.getByTestId("paginator-page")).toHaveCount(5);
+          await expectActivePage(page, 1);
         });
-        await expect(cells.nth(4)).toHaveText("10");
-        await expect(cells.nth(5)).toHaveText("50");
-        await expect(cells.nth(6)).toHaveText("5");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(5);
-        await expectActivePage(page, 1);
+
+        await test.step("reloads page 2 without updating usage", async () => {
+          const request = getServersApiMock.waitForNextRequest();
+          await page.getByTestId("servers-reload-no-usage-button").click();
+
+          expect(getRequestQuery(await request)).toMatchObject({
+            update_usage: "0",
+            page: "2",
+          });
+          await expect(cells.nth(4)).toHaveText("10");
+          await expect(cells.nth(5)).toHaveText("50");
+          await expect(cells.nth(6)).toHaveText("5");
+          await expect(page.getByTestId("paginator-page")).toHaveCount(5);
+          await expectActivePage(page, 1);
+        });
       });
 
-      test("reload with usage keeps the page", async ({
+      test("keeps the page when reloading with usage", async ({
         page,
         serversResponse,
         getServersApiMock,
       }) => {
         getServersApiMock.respondWithPage({ currentPage: 2, lastPage: 5 });
+        const response = getServersApiMock.waitForNextResponse();
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await response;
+        await expectActivePage(page, 1);
+
         Object.assign(serversResponse.data[0], {
           meeting_count: 6,
           participant_count: 60,
@@ -362,28 +390,6 @@ test.describe("Admin servers index server actions", () => {
         await expect(page.getByTestId("paginator-page")).toHaveCount(5);
         await expectActivePage(page, 1);
       });
-
-      test("reload without usage keeps the page", async ({
-        page,
-        getServersApiMock,
-      }) => {
-        const request = getServersApiMock.waitForNextRequest();
-        await page.getByTestId("servers-reload-no-usage-button").click();
-
-        expect(getRequestQuery(await request)).toMatchObject({
-          update_usage: "0",
-          page: "2",
-        });
-        const cells = page
-          .getByTestId("server-item")
-          .first()
-          .getByTestId("server-item-cell");
-        await expect(cells.nth(4)).toHaveText("10");
-        await expect(cells.nth(5)).toHaveText("50");
-        await expect(cells.nth(6)).toHaveText("5");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(5);
-        await expectActivePage(page, 1);
-      });
     });
   });
 
@@ -393,13 +399,13 @@ test.describe("Admin servers index server actions", () => {
       await expect(page.getByTestId("server-item")).toHaveCount(5);
     });
 
-    test("open add new server page", async ({ page }) => {
+    test("opens the server creation page", async ({ page }) => {
       await page.getByTestId("servers-add-button").click();
 
       await expect(page).toHaveURL(/\/admin\/servers\/new/);
     });
 
-    test("open edit server page", async ({ page }) => {
+    test("opens the server editor", async ({ page }) => {
       await page
         .getByTestId("server-item")
         .first()
@@ -409,7 +415,7 @@ test.describe("Admin servers index server actions", () => {
       await expect(page).toHaveURL(/\/admin\/servers\/1\/edit/);
     });
 
-    test("open view server page", async ({ page }) => {
+    test("opens the server details", async ({ page }) => {
       await page
         .getByTestId("server-item")
         .first()

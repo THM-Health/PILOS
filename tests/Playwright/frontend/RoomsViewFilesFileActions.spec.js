@@ -465,11 +465,7 @@ test.describe("Rooms view files file actions", () => {
           .locator("#file")
           .setInputFiles("tests/Playwright/test-data/files/testFile.txt");
 
-        await expect(page).toHaveURL(
-          (url) =>
-            url.pathname.startsWith("/rooms") &&
-            !url.href.includes("abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -484,7 +480,7 @@ test.describe("Rooms view files file actions", () => {
       await expect(page.getByTestId("room-file-item")).toHaveCount(3);
     });
 
-    test("delete a file", async ({
+    test("deletes a file", async ({
       page,
       roomFilesResponse,
       getRoomFilesApiMock,
@@ -525,7 +521,7 @@ test.describe("Rooms view files file actions", () => {
       );
       await dialog.getByTestId("dialog-continue-button").click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the confirmation buttons while deleting the file", async () => {
         await expect(
           dialog.getByTestId("dialog-continue-button"),
         ).toBeDisabled();
@@ -662,11 +658,7 @@ test.describe("Rooms view files file actions", () => {
           .getByTestId("dialog-continue-button")
           .click();
 
-        await expect(page).toHaveURL(
-          (url) =>
-            url.pathname.startsWith("/rooms") &&
-            !url.href.includes("abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -951,11 +943,7 @@ test.describe("Rooms view files file actions", () => {
           .getByTestId("dialog-save-button")
           .click();
 
-        await expect(page).toHaveURL(
-          (url) =>
-            url.pathname.startsWith("/rooms") &&
-            !url.href.includes("abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1016,12 +1004,9 @@ test.describe("Rooms view files file actions", () => {
 
       const first = page.getByTestId("room-file-item").nth(0);
       await first.getByTestId("room-files-start-file-button").click();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(
-          first.getByTestId("room-files-start-file-button"),
-        ).toBeDisabled();
-      });
+      await expect(
+        first.getByTestId("room-files-start-file-button"),
+      ).toBeDisabled();
 
       const request = await patchRoomFileApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ is_start_file: true });
@@ -1140,11 +1125,7 @@ test.describe("Rooms view files file actions", () => {
           .getByTestId("room-files-start-file-button")
           .click();
 
-        await expect(page).toHaveURL(
-          (url) =>
-            url.pathname.startsWith("/rooms") &&
-            !url.href.includes("abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1198,10 +1179,7 @@ test.describe("Rooms view files file actions", () => {
         "room-files-start-file-button",
       );
       await systemDefaultButton.click();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(systemDefaultButton).toBeDisabled();
-      });
+      await expect(systemDefaultButton).toBeDisabled();
 
       const request = await patchRoomFilesSystemDefaultApiMock.waitForRequest();
       expect(request.postDataJSON()).toEqual({ prefer_as_start: true });
@@ -1320,11 +1298,7 @@ test.describe("Rooms view files file actions", () => {
           .getByTestId("room-files-start-file-button")
           .click();
 
-        await expect(page).toHaveURL(
-          (url) =>
-            url.pathname.startsWith("/rooms") &&
-            !url.href.includes("abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1603,7 +1577,7 @@ test.describe("Rooms view files file actions", () => {
       await expectToastAndClose(page, "app.flash.guests_only");
 
       // Check that redirected to home page
-      await expect(page).not.toHaveURL(/\/rooms/);
+      await expect(page).toHaveURL((url) => url.pathname === "/");
     });
   });
 

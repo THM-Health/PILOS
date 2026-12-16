@@ -26,11 +26,11 @@ test.describe("Admin roles view", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/roles/2");
   });
 
-  test("visit with user without permission to view roles", async ({
+  test("redirects to the home page without permission to view roles", async ({
     page,
     currentUserResponse,
   }) => {
@@ -42,7 +42,7 @@ test.describe("Admin roles view", () => {
 
     // Check if welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/roles\/2/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("loading and display", () => {
@@ -562,7 +562,7 @@ test.describe("Admin roles view", () => {
     });
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows a retry option for role data", async ({
       page,
       roleResponse,

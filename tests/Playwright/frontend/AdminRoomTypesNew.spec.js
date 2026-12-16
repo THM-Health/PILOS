@@ -37,11 +37,11 @@ test.describe("Admin room types new", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/room_types/new");
   });
 
-  test("visit with user without permission to add new room types", async ({
+  test("redirects to the home page without permission to add new room types", async ({
     page,
     currentUserResponse,
   }) => {
@@ -57,7 +57,7 @@ test.describe("Admin room types new", () => {
 
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/room_types/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expectToastAndClose(page, "app.flash.unauthorized");
   });
 
@@ -512,19 +512,38 @@ test.describe("Admin room types new", () => {
     });
   });
 
-  test.describe("save new room type", () => {
-    test.beforeEach(async ({ page, roomTypeResponse, serverPoolsResponse }) => {
-      Object.assign(roomTypeResponse.data, {
-        id: 30,
-        name: "Exam 01",
-        description: "Room type description for room type Exam 01",
-        color: "#ef4444",
-        server_pool: serverPoolsResponse.data[1],
-      });
-      await mockApiRequest(page, "GET", "roomTypes/30", {
-        json: roomTypeResponse,
-      });
+  test("saves the new room type and opens its view", async ({
+    page,
+    roomTypeResponse,
+    serverPoolsResponse,
+  }) => {
+    Object.assign(roomTypeResponse.data, {
+      id: 30,
+      name: "Exam 01",
+      description: "Room type description for room type Exam 01",
+      color: "#ef4444",
+      server_pool: serverPoolsResponse.data[1],
+    });
 
+    const getCreatedRoomTypeApiMock = await mockApiRequest(
+      page,
+      "GET",
+      "roomTypes/30",
+      { json: roomTypeResponse },
+    );
+
+    const postRoomTypesApiMock = await mockApiRequest(
+      page,
+      "POST",
+      "roomTypes",
+      {
+        status: 201,
+        json: roomTypeResponse,
+        hold: true,
+      },
+    );
+
+    await test.step("fills in the room type and its default settings", async () => {
       await page.goto("/admin/room_types/new");
       await expect(page.locator("#room-type-name")).toBeVisible();
 
@@ -567,30 +586,9 @@ test.describe("Admin room types new", () => {
         );
     });
 
-    test("saves the new room type and shows its saved values", async ({
-      page,
-      roomTypeResponse,
-    }) => {
-      const getCreatedRoomTypeApiMock = await mockApiRequest(
-        page,
-        "GET",
-        "roomTypes/30",
-        { json: roomTypeResponse },
-      );
+    await page.getByTestId("room-types-save-button").click();
 
-      const postRoomTypesApiMock = await mockApiRequest(
-        page,
-        "POST",
-        "roomTypes",
-        {
-          status: 201,
-          json: roomTypeResponse,
-          hold: true,
-        },
-      );
-
-      await page.getByTestId("room-types-save-button").click();
-
+    await test.step("disables the form while saving", async () => {
       const settingFields = [
         "has-access-code",
         "allow-guests",
@@ -652,27 +650,27 @@ test.describe("Admin room types new", () => {
         2,
       );
 
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(page.getByTestId("overlay")).toBeVisible();
-        for (const input of inputs) {
-          const elements = await input.all();
-          for (const element of elements) {
-            await expect(element).toBeDisabled();
-          }
+      await expect(page.getByTestId("overlay")).toBeVisible();
+      for (const input of inputs) {
+        const elements = await input.all();
+        for (const element of elements) {
+          await expect(element).toBeDisabled();
         }
+      }
 
-        await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
-          /multiselect--disabled/,
-        );
+      await expect(page.getByTestId("server-pool-dropdown")).toHaveClass(
+        /multiselect--disabled/,
+      );
 
-        await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
-      });
+      await expect(page.getByTestId("room-types-save-button")).toBeDisabled();
 
       await expect(
         page.getByTestId("clear-max-participants-button"),
       ).toBeVisible();
       await expect(page.getByTestId("clear-max-duration-button")).toBeVisible();
+    });
 
+    await test.step("sends the configured room type", async () => {
       const expectedRequestBody = {
         ...roomTypeResponse.data,
         server_pool: roomTypeResponse.data.server_pool.id,
@@ -683,12 +681,11 @@ test.describe("Admin room types new", () => {
       await expect(postRoomTypesApiMock).toHaveReceivedRequest({
         json: expectedRequestBody,
       });
+    });
 
+    await test.step("opens the newly created room type", async () => {
       await postRoomTypesApiMock.release();
-      await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
-      await expect(page.getByTestId("overlay")).toBeHidden();
       await getCreatedRoomTypeApiMock.waitForRequest();
-
       await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
       await expect(page.getByTestId("overlay")).toBeHidden();
       await expectAdminBreadcrumbs(
@@ -735,7 +732,7 @@ test.describe("Admin room types new", () => {
       await content.getByTestId("next-page-button").click();
 
       // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables role pagination and selection while loading the next page", async () => {
         await expect(
           content.getByTestId("previous-page-button"),
         ).toBeDisabled();
@@ -846,24 +843,28 @@ test.describe("Admin room types new", () => {
         json: roomTypeResponse,
       });
 
-      await page.locator("#room-type-name").fill("Exam");
-      await page.getByTestId("server-pool-dropdown").click();
-      await page.locator(".multiselect__option").nth(0).click();
-      await expect(
-        page.getByTestId("server-pool-dropdown").locator(".multiselect__tags"),
-      ).toContainText("Test");
+      await test.step("selects the room type settings and roles", async () => {
+        await page.locator("#room-type-name").fill("Exam");
+        await page.getByTestId("server-pool-dropdown").click();
+        await page.locator(".multiselect__option").nth(0).click();
+        await expect(
+          page
+            .getByTestId("server-pool-dropdown")
+            .locator(".multiselect__tags"),
+        ).toContainText("Test");
 
-      getRolesApiMock.respondWith({
-        json: rolesSecondPageResponse,
+        getRolesApiMock.respondWith({
+          json: rolesSecondPageResponse,
+        });
+        await page.getByTestId("role-dropdown").click();
+        const content = page.locator(".multiselect__content");
+        await content.getByTestId("next-page-button").click();
+        await content.locator(".multiselect__option").nth(0).click();
+        await content.locator(".multiselect__option").nth(2).click();
+        await expectRoleChips(page, ["Dean", "Manager"]);
+        await page.locator(".multiselect__select").nth(1).click();
+        await expect(content).toBeHidden();
       });
-      await page.getByTestId("role-dropdown").click();
-      const content = page.locator(".multiselect__content");
-      await content.getByTestId("next-page-button").click();
-      await content.locator(".multiselect__option").nth(0).click();
-      await content.locator(".multiselect__option").nth(2).click();
-      await expectRoleChips(page, ["Dean", "Manager"]);
-      await page.locator(".multiselect__select").nth(1).click();
-      await expect(content).toBeHidden();
 
       const postRoomTypesApiMock = await mockApiRequest(
         page,
@@ -879,8 +880,7 @@ test.describe("Admin room types new", () => {
       await expect(page.getByTestId("overlay")).toBeHidden();
       await page.getByTestId("room-types-save-button").click();
 
-      // Check loading
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables role selection while creating the room type", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(page.locator("#restrict")).toBeDisabled();
         await expect(page.getByTestId("role-dropdown")).toHaveClass(
@@ -891,21 +891,25 @@ test.describe("Admin room types new", () => {
 
       await postRoomTypesApiMock.release();
 
-      const expectedRequestBody = {
-        ...roomTypeResponse.data,
-        server_pool: roomTypeResponse.data.server_pool.id,
-        roles: roomTypeResponse.data.roles.map((role) => role.id),
-      };
-      delete expectedRequestBody.id;
-      delete expectedRequestBody.model_name;
-      delete expectedRequestBody.description;
-      expectedRequestBody.name = "Exam";
-      await expect(postRoomTypesApiMock).toHaveReceivedRequest({
-        json: expectedRequestBody,
+      await test.step("sends the configured room type and selected roles", async () => {
+        const expectedRequestBody = {
+          ...roomTypeResponse.data,
+          server_pool: roomTypeResponse.data.server_pool.id,
+          roles: roomTypeResponse.data.roles.map((role) => role.id),
+        };
+        delete expectedRequestBody.id;
+        delete expectedRequestBody.model_name;
+        delete expectedRequestBody.description;
+        expectedRequestBody.name = "Exam";
+        await expect(postRoomTypesApiMock).toHaveReceivedRequest({
+          json: expectedRequestBody,
+        });
       });
 
-      await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
-      await expect(page.getByTestId("overlay")).toBeHidden();
+      await test.step("opens the newly created room type", async () => {
+        await expect(page).toHaveURL(/\/admin\/room_types\/30$/);
+        await expect(page.getByTestId("overlay")).toBeHidden();
+      });
     });
   });
 

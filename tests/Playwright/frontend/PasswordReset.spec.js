@@ -30,8 +30,7 @@ test.describe("Password reset", () => {
 
     await page.goto("/reset_password");
 
-    await expect(page).toHaveURL(/\/404/);
-    await expect(page).not.toHaveURL(/forgot_password/);
+    await expect(page).toHaveURL((url) => url.pathname === "/404");
   });
 
   test.describe("logged in user", () => {
@@ -42,7 +41,7 @@ test.describe("Password reset", () => {
 
       await expectToastAndClose(page, "app.flash.guests_only");
 
-      await expect(page).not.toHaveURL(/reset_password/);
+      await expect(page).toHaveURL((url) => url.pathname === "/");
       await expect(page.locator("h1")).toContainText("home.title");
     });
   });
@@ -102,7 +101,7 @@ test.describe("Password reset", () => {
         },
       );
 
-      test("reset the password with a valid token", async ({
+      test("resets the password with a valid token", async ({
         page,
         postPasswordResetApiMock,
         getCurrentUserApiMock,
@@ -110,7 +109,7 @@ test.describe("Password reset", () => {
         const currentUserRequest = getCurrentUserApiMock.waitForNextRequest();
         await page.getByTestId("reset-password-button").click();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables password fields and the reset button while submitting", async () => {
           await expect(page.locator("#new_password")).toBeDisabled();
           await expect(page.locator("#password_confirmation")).toBeDisabled();
           await expect(
@@ -130,7 +129,7 @@ test.describe("Password reset", () => {
         await postPasswordResetApiMock.release();
         await currentUserRequest;
         await expectToastAndClose(page, "Success!");
-        await expect(page).not.toHaveURL(/reset_password/);
+        await expect(page).toHaveURL((url) => url.pathname === "/");
         await expect(page.locator("h1")).toContainText("home.title");
       });
     });

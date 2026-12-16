@@ -22,7 +22,7 @@ const test = mergeTests(
 test.use({ authenticated: true });
 
 test.describe("User profile others", () => {
-  test("view others tab", async ({ page }) => {
+  test("shows the other profile settings", async ({ page }) => {
     await page.goto("/profile");
 
     await page.getByTestId("others-tab-button").click();
@@ -36,7 +36,7 @@ test.describe("User profile others", () => {
     await expect(field.locator("#bbb_skip_check_audio")).not.toBeChecked();
   });
 
-  test("save profile preferences", async ({ page, profileUserResponse }) => {
+  test("saves profile preferences", async ({ page, profileUserResponse }) => {
     const user = structuredClone(profileUserResponse);
     user.data.bbb_skip_check_audio = true;
     const postUserApiMock = await mockApiRequest(page, "POST", "users/1", {
@@ -50,7 +50,7 @@ test.describe("User profile others", () => {
     await page.getByTestId("user-tab-others-save-button").click();
 
     // Check loading
-    await test.step("checks disabled controls while loading", async () => {
+    await test.step("disables preference controls while saving", async () => {
       await expect(page.locator("#bbb_skip_check_audio")).toBeDisabled();
       await expect(
         page.getByTestId("user-tab-others-save-button"),

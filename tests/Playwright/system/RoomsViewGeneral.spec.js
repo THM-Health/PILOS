@@ -1,7 +1,7 @@
 import { test, expect, loginAs } from "../support/system.js";
 
 test.describe("Rooms view general", () => {
-  test("open room as owner", async ({ page }) => {
+  test("opens the room as its owner", async ({ page }) => {
     await loginAs(page, "daniel");
     await page.goto("/rooms/abc-def-123");
 
@@ -17,7 +17,7 @@ test.describe("Rooms view general", () => {
       await expect(page.getByTestId("room-access-overlay")).toBeVisible();
     });
 
-    test("wrong access code keeps the access overlay, correct code grants access afterwards", async ({
+    test("keeps the overlay open until the correct access code is entered", async ({
       page,
     }) => {
       const accessCode = page.getByTestId("access-code-field").locator("input");
@@ -31,7 +31,7 @@ test.describe("Rooms view general", () => {
       await expect(page.getByTestId("room-access-overlay")).toHaveCount(0);
     });
 
-    test("correct access code grants access", async ({ page }) => {
+    test("grants access with the correct code", async ({ page }) => {
       await page
         .getByTestId("access-code-field")
         .locator("input")
@@ -42,7 +42,7 @@ test.describe("Rooms view general", () => {
     });
   });
 
-  test("guest forbidden", async ({ page }) => {
+  test("shows the sign-in requirement to guests", async ({ page }) => {
     await page.goto("/rooms/abc-def-123");
 
     await expect(
@@ -62,7 +62,7 @@ test.describe("Rooms view general", () => {
         .fill("John Doe");
     });
 
-    test("wrong access code keeps the access overlay, correct code grants access afterwards", async ({
+    test("keeps the overlay open until the correct access code is entered", async ({
       page,
     }) => {
       const accessCode = page.getByTestId("access-code-field").locator("input");
@@ -76,7 +76,7 @@ test.describe("Rooms view general", () => {
       await expect(page.getByTestId("room-access-overlay")).toHaveCount(0);
     });
 
-    test("correct access code grants access", async ({ page }) => {
+    test("grants access with the correct code", async ({ page }) => {
       await page
         .getByTestId("access-code-field")
         .locator("input")
@@ -87,7 +87,7 @@ test.describe("Rooms view general", () => {
     });
   });
 
-  test("room not found", async ({ page }) => {
+  test("shows the not-found page for a missing room", async ({ page }) => {
     await page.goto("/rooms/123-456-789");
 
     await expect(

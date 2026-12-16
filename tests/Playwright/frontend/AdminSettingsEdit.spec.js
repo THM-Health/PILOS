@@ -236,29 +236,31 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      await page.locator("#application-name").fill("PILOS test application");
-      await page.locator("#help-url").fill("http://www.pilos.com/help");
-      await page
-        .locator("#legal-notice-url")
-        .fill("http://www.pilos.com/legal_notice");
-      await page
-        .locator("#privacy-policy-url")
-        .fill("http://www.pilos.com/privacy_policy");
-      await page
-        .locator("#accessibility-statement-url")
-        .fill("http://www.pilos.com/accessibility");
-      await page.locator("#pagination-page-size").fill("3");
+      await test.step("changes the application settings", async () => {
+        await page.locator("#application-name").fill("PILOS test application");
+        await page.locator("#help-url").fill("http://www.pilos.com/help");
+        await page
+          .locator("#legal-notice-url")
+          .fill("http://www.pilos.com/legal_notice");
+        await page
+          .locator("#privacy-policy-url")
+          .fill("http://www.pilos.com/privacy_policy");
+        await page
+          .locator("#accessibility-statement-url")
+          .fill("http://www.pilos.com/accessibility");
+        await page.locator("#pagination-page-size").fill("3");
 
-      await page.locator("#toast-lifetime-mode-custom").click();
-      await page.getByTestId("toast-lifetime-custom-input").fill("10");
+        await page.locator("#toast-lifetime-mode-custom").click();
+        await page.getByTestId("toast-lifetime-custom-input").fill("10");
 
-      await page.getByTestId("timezone-dropdown").click();
-      await page.getByTestId("timezone-dropdown-option").nth(2).click();
-      await expect(page.getByTestId("timezone-dropdown")).toHaveText(
-        "Europe/Berlin",
-      );
+        await page.getByTestId("timezone-dropdown").click();
+        await page.getByTestId("timezone-dropdown-option").nth(2).click();
+        await expect(page.getByTestId("timezone-dropdown")).toHaveText(
+          "Europe/Berlin",
+        );
 
-      await page.locator("#no-welcome-page").click();
+        await page.locator("#no-welcome-page").click();
+      });
 
       settingsResponse.data.general_name = "PILOS test application";
       settingsResponse.data.general_help_url = "http://www.pilos.com/help";
@@ -285,73 +287,77 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the save button while saving application settings", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(saveButton).toBeDisabled();
       });
 
       await postSettingsApiMock.release();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("general_name")).toBe(
-        "PILOS test application",
-      );
-      expect(requestFormData.get("general_help_url")).toBe(
-        "http://www.pilos.com/help",
-      );
-      expect(requestFormData.get("general_legal_notice_url")).toBe(
-        "http://www.pilos.com/legal_notice",
-      );
-      expect(requestFormData.get("general_privacy_policy_url")).toBe(
-        "http://www.pilos.com/privacy_policy",
-      );
-      expect(requestFormData.get("general_accessibility_statement_url")).toBe(
-        "http://www.pilos.com/accessibility",
-      );
-      expect(requestFormData.get("general_pagination_page_size")).toBe("3");
-      expect(requestFormData.get("general_toast_lifetime")).toBe("10");
-      expect(requestFormData.get("general_default_timezone")).toBe(
-        "Europe/Berlin",
-      );
-      expect(requestFormData.get("general_no_welcome_page")).toBe("0");
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
+        );
+        expect(requestFormData.get("general_name")).toBe(
+          "PILOS test application",
+        );
+        expect(requestFormData.get("general_help_url")).toBe(
+          "http://www.pilos.com/help",
+        );
+        expect(requestFormData.get("general_legal_notice_url")).toBe(
+          "http://www.pilos.com/legal_notice",
+        );
+        expect(requestFormData.get("general_privacy_policy_url")).toBe(
+          "http://www.pilos.com/privacy_policy",
+        );
+        expect(requestFormData.get("general_accessibility_statement_url")).toBe(
+          "http://www.pilos.com/accessibility",
+        );
+        expect(requestFormData.get("general_pagination_page_size")).toBe("3");
+        expect(requestFormData.get("general_toast_lifetime")).toBe("10");
+        expect(requestFormData.get("general_default_timezone")).toBe(
+          "Europe/Berlin",
+        );
+        expect(requestFormData.get("general_no_welcome_page")).toBe("0");
+      });
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("shows the saved application settings", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
 
-      await expect(page.locator("#application-name")).toHaveValue(
-        "PILOS test application",
-      );
-      await expect(page.locator("#help-url")).toHaveValue(
-        "http://www.pilos.com/help",
-      );
-      await expect(page.locator("#legal-notice-url")).toHaveValue(
-        "http://www.pilos.com/legal_notice",
-      );
-      await expect(page.locator("#privacy-policy-url")).toHaveValue(
-        "http://www.pilos.com/privacy_policy",
-      );
-      await expect(page.locator("#accessibility-statement-url")).toHaveValue(
-        "http://www.pilos.com/accessibility",
-      );
-      await expect(page.locator("#pagination-page-size")).toHaveValue("3");
-      await expect(
-        page.locator("#toast-lifetime-mode-unlimited"),
-      ).not.toBeChecked();
-      await expect(
-        page.locator("#toast-lifetime-mode-unlimited"),
-      ).toBeEnabled();
-      await expect(page.locator("#toast-lifetime-mode-custom")).toBeChecked();
-      await expect(page.locator("#toast-lifetime-mode-custom")).toBeEnabled();
-      await expect(page.getByTestId("toast-lifetime-custom-input")).toHaveValue(
-        "10",
-      );
-      await expect(page.getByTestId("timezone-dropdown")).toHaveText(
-        "Europe/Berlin",
-      );
-      await expect(page.locator("#no-welcome-page")).not.toBeChecked();
+        await expect(page.locator("#application-name")).toHaveValue(
+          "PILOS test application",
+        );
+        await expect(page.locator("#help-url")).toHaveValue(
+          "http://www.pilos.com/help",
+        );
+        await expect(page.locator("#legal-notice-url")).toHaveValue(
+          "http://www.pilos.com/legal_notice",
+        );
+        await expect(page.locator("#privacy-policy-url")).toHaveValue(
+          "http://www.pilos.com/privacy_policy",
+        );
+        await expect(page.locator("#accessibility-statement-url")).toHaveValue(
+          "http://www.pilos.com/accessibility",
+        );
+        await expect(page.locator("#pagination-page-size")).toHaveValue("3");
+        await expect(
+          page.locator("#toast-lifetime-mode-unlimited"),
+        ).not.toBeChecked();
+        await expect(
+          page.locator("#toast-lifetime-mode-unlimited"),
+        ).toBeEnabled();
+        await expect(page.locator("#toast-lifetime-mode-custom")).toBeChecked();
+        await expect(page.locator("#toast-lifetime-mode-custom")).toBeEnabled();
+        await expect(
+          page.getByTestId("toast-lifetime-custom-input"),
+        ).toHaveValue("10");
+        await expect(page.getByTestId("timezone-dropdown")).toHaveText(
+          "Europe/Berlin",
+        );
+        await expect(page.locator("#no-welcome-page")).not.toBeChecked();
+      });
     });
 
     test("saves cleared url fields and unlimited toast lifetime", async ({
@@ -375,15 +381,17 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      await page.locator("#help-url").fill("");
-      await page.locator("#legal-notice-url").fill("");
-      await page.locator("#privacy-policy-url").fill("");
-      await page.locator("#accessibility-statement-url").fill("");
+      await test.step("clears the URLs and removes the toast time limit", async () => {
+        await page.locator("#help-url").fill("");
+        await page.locator("#legal-notice-url").fill("");
+        await page.locator("#privacy-policy-url").fill("");
+        await page.locator("#accessibility-statement-url").fill("");
 
-      await page.locator("#toast-lifetime-mode-unlimited").click();
-      await expect(page.getByTestId("toast-lifetime-custom-input")).toHaveCount(
-        0,
-      );
+        await page.locator("#toast-lifetime-mode-unlimited").click();
+        await expect(
+          page.getByTestId("toast-lifetime-custom-input"),
+        ).toHaveCount(0);
+      });
 
       settingsResponse.data.general_help_url = null;
       settingsResponse.data.general_legal_notice_url = null;
@@ -402,56 +410,60 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("general_name")).toBe(
-        "PILOS test application",
-      );
-      expect(requestFormData.get("general_help_url")).toBe("");
-      expect(requestFormData.get("general_legal_notice_url")).toBe("");
-      expect(requestFormData.get("general_privacy_policy_url")).toBe("");
-      expect(requestFormData.get("general_accessibility_statement_url")).toBe(
-        "",
-      );
-      expect(requestFormData.get("general_pagination_page_size")).toBe("3");
-      expect(requestFormData.get("general_toast_lifetime")).toBe("0");
-      expect(requestFormData.get("general_default_timezone")).toBe(
-        "Europe/Berlin",
-      );
-      expect(requestFormData.get("general_no_welcome_page")).toBe("0");
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
+        );
+        expect(requestFormData.get("general_name")).toBe(
+          "PILOS test application",
+        );
+        expect(requestFormData.get("general_help_url")).toBe("");
+        expect(requestFormData.get("general_legal_notice_url")).toBe("");
+        expect(requestFormData.get("general_privacy_policy_url")).toBe("");
+        expect(requestFormData.get("general_accessibility_statement_url")).toBe(
+          "",
+        );
+        expect(requestFormData.get("general_pagination_page_size")).toBe("3");
+        expect(requestFormData.get("general_toast_lifetime")).toBe("0");
+        expect(requestFormData.get("general_default_timezone")).toBe(
+          "Europe/Berlin",
+        );
+        expect(requestFormData.get("general_no_welcome_page")).toBe("0");
+      });
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("shows the cleared URL fields and unlimited toast lifetime", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
 
-      await expect(page.locator("#application-name")).toHaveValue(
-        "PILOS test application",
-      );
-      await expect(page.locator("#help-url")).toHaveValue("");
-      await expect(page.locator("#legal-notice-url")).toHaveValue("");
-      await expect(page.locator("#privacy-policy-url")).toHaveValue("");
-      await expect(page.locator("#accessibility-statement-url")).toHaveValue(
-        "",
-      );
-      await expect(page.locator("#pagination-page-size")).toHaveValue("3");
-      await expect(
-        page.locator("#toast-lifetime-mode-unlimited"),
-      ).toBeChecked();
-      await expect(
-        page.locator("#toast-lifetime-mode-unlimited"),
-      ).toBeEnabled();
-      await expect(
-        page.locator("#toast-lifetime-mode-custom"),
-      ).not.toBeChecked();
-      await expect(page.locator("#toast-lifetime-mode-custom")).toBeEnabled();
-      await expect(page.getByTestId("toast-lifetime-custom-input")).toHaveCount(
-        0,
-      );
-      await expect(page.getByTestId("timezone-dropdown")).toHaveText(
-        "Europe/Berlin",
-      );
-      await expect(page.locator("#no-welcome-page")).not.toBeChecked();
+        await expect(page.locator("#application-name")).toHaveValue(
+          "PILOS test application",
+        );
+        await expect(page.locator("#help-url")).toHaveValue("");
+        await expect(page.locator("#legal-notice-url")).toHaveValue("");
+        await expect(page.locator("#privacy-policy-url")).toHaveValue("");
+        await expect(page.locator("#accessibility-statement-url")).toHaveValue(
+          "",
+        );
+        await expect(page.locator("#pagination-page-size")).toHaveValue("3");
+        await expect(
+          page.locator("#toast-lifetime-mode-unlimited"),
+        ).toBeChecked();
+        await expect(
+          page.locator("#toast-lifetime-mode-unlimited"),
+        ).toBeEnabled();
+        await expect(
+          page.locator("#toast-lifetime-mode-custom"),
+        ).not.toBeChecked();
+        await expect(page.locator("#toast-lifetime-mode-custom")).toBeEnabled();
+        await expect(
+          page.getByTestId("toast-lifetime-custom-input"),
+        ).toHaveCount(0);
+        await expect(page.getByTestId("timezone-dropdown")).toHaveText(
+          "Europe/Berlin",
+        );
+        await expect(page.locator("#no-welcome-page")).not.toBeChecked();
+      });
     });
   });
 
@@ -542,67 +554,76 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      await page
-        .getByTestId("logo-field")
-        .getByTestId("file-input-input")
-        .setInputFiles({
-          name: "logo.svg",
-          mimeType: "image/svg+xml",
-          buffer: readFileSync("tests/Playwright/test-data/files/logo.svg"),
-        });
-      await page
-        .getByTestId("logo-dark-field")
-        .getByTestId("file-input-input")
-        .setInputFiles({
-          name: "logo-dark.svg",
-          mimeType: "image/svg+xml",
-          buffer: readFileSync(
-            "tests/Playwright/test-data/files/logo-dark.svg",
-          ),
-        });
-
       const colorField = page.getByTestId("primary-color-field");
-      await colorField.locator("#theme-primary-color").fill("#14b8a6");
 
-      const roundedField = page.getByTestId("theme-rounded-field");
-      await expect(roundedField).toBeVisible();
-      await expect(roundedField).toContainText("admin.settings.theme.rounded");
-      await expect(roundedField.locator("#theme-rounded")).toBeChecked();
-      await roundedField.locator("#theme-rounded").click();
+      await test.step("selects logos for light and dark mode", async () => {
+        await page
+          .getByTestId("logo-field")
+          .getByTestId("file-input-input")
+          .setInputFiles({
+            name: "logo.svg",
+            mimeType: "image/svg+xml",
+            buffer: readFileSync("tests/Playwright/test-data/files/logo.svg"),
+          });
+        await page
+          .getByTestId("logo-dark-field")
+          .getByTestId("file-input-input")
+          .setInputFiles({
+            name: "logo-dark.svg",
+            mimeType: "image/svg+xml",
+            buffer: readFileSync(
+              "tests/Playwright/test-data/files/logo-dark.svg",
+            ),
+          });
+      });
 
-      const colorModeField = page.getByTestId(
-        "theme-enforced-color-mode-field",
-      );
-      const colorModeDropdown = page.getByTestId(
-        "theme-enforced-color-mode-dropdown",
-      );
-      await expect(
-        page.getByTestId("theme-enforced-color-mode-dropdown-items"),
-      ).toHaveCount(0);
-      await expect(colorModeField).toBeVisible();
-      await expect(colorModeField).toContainText(
-        "admin.settings.theme.enforced_color_mode.title",
-      );
-      await expect(colorModeDropdown).toHaveText(
-        "admin.settings.theme.enforced_color_mode.null",
-      );
-      await colorModeDropdown.click();
+      await test.step("changes the primary color and disables rounded corners", async () => {
+        await colorField.locator("#theme-primary-color").fill("#14b8a6");
 
-      const colorModeItems = page.getByTestId(
-        "theme-enforced-color-mode-dropdown-items",
-      );
-      await expect(colorModeItems).toBeVisible();
-      const colorModeOptions = colorModeItems.getByTestId(
-        "theme-enforced-color-mode-dropdown-option",
-      );
-      await expect(colorModeOptions).toHaveCount(3);
-      await expect(colorModeOptions.nth(2)).toHaveText(
-        "admin.settings.theme.enforced_color_mode.dark",
-      );
-      await colorModeOptions.nth(2).click();
-      await expect(colorModeDropdown).toHaveText(
-        "admin.settings.theme.enforced_color_mode.dark",
-      );
+        const roundedField = page.getByTestId("theme-rounded-field");
+        await expect(roundedField).toBeVisible();
+        await expect(roundedField).toContainText(
+          "admin.settings.theme.rounded",
+        );
+        await expect(roundedField.locator("#theme-rounded")).toBeChecked();
+        await roundedField.locator("#theme-rounded").click();
+      });
+
+      await test.step("enforces dark mode", async () => {
+        const colorModeField = page.getByTestId(
+          "theme-enforced-color-mode-field",
+        );
+        const colorModeDropdown = page.getByTestId(
+          "theme-enforced-color-mode-dropdown",
+        );
+        await expect(
+          page.getByTestId("theme-enforced-color-mode-dropdown-items"),
+        ).toHaveCount(0);
+        await expect(colorModeField).toBeVisible();
+        await expect(colorModeField).toContainText(
+          "admin.settings.theme.enforced_color_mode.title",
+        );
+        await expect(colorModeDropdown).toHaveText(
+          "admin.settings.theme.enforced_color_mode.null",
+        );
+        await colorModeDropdown.click();
+
+        const colorModeItems = page.getByTestId(
+          "theme-enforced-color-mode-dropdown-items",
+        );
+        await expect(colorModeItems).toBeVisible();
+        const colorModeOptions = colorModeItems.getByTestId(
+          "theme-enforced-color-mode-dropdown-option",
+        );
+        await expect(colorModeOptions).toHaveCount(3);
+        await expect(colorModeOptions.nth(2)).toHaveText(
+          "admin.settings.theme.enforced_color_mode.dark",
+        );
+        await colorModeOptions.nth(2).click();
+        await expect(colorModeDropdown).toHaveText(
+          "admin.settings.theme.enforced_color_mode.dark",
+        );
+      });
 
       settingsResponse.data.theme_logo = "/images/logo2.svg";
       settingsResponse.data.theme_logo_dark = "/images/logo-dark2.svg";
@@ -625,70 +646,76 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the save button while saving the theme", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(saveButton).toBeDisabled();
       });
 
       await postSettingsApiMock.release();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("theme_favicon_file")).toBeNull();
-      expect(requestFormData.get("theme_favicon")).toBe("/images/favicon.ico");
-      expect(requestFormData.get("theme_favicon_dark_file")).toBeNull();
-      expect(requestFormData.get("theme_favicon_dark")).toBe(
-        "/images/favicon-dark.ico",
-      );
-      const logoFile = requestFormData.get("theme_logo_file");
-      expect(logoFile.name).toBe("logo.svg");
-      expect(logoFile.type).toBe("image/svg+xml");
-      expect(Buffer.from(await logoFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/test-data/files/logo.svg"),
-      );
-      expect(requestFormData.get("theme_logo")).toBeNull();
-      const logoDarkFile = requestFormData.get("theme_logo_dark_file");
-      expect(logoDarkFile.name).toBe("logo-dark.svg");
-      expect(logoDarkFile.type).toBe("image/svg+xml");
-      expect(Buffer.from(await logoDarkFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/test-data/files/logo-dark.svg"),
-      );
-      expect(requestFormData.get("theme_logo_dark")).toBeNull();
-      expect(requestFormData.get("theme_primary_color")).toBe("#14b8a6");
-      expect(requestFormData.get("theme_rounded")).toBe("0");
-      expect(requestFormData.get("theme_enforced_color_mode")).toBe("dark");
-      expect(requestFormData.get("theme_custom_css")).toBeNull();
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
+        );
+        expect(requestFormData.get("theme_favicon_file")).toBeNull();
+        expect(requestFormData.get("theme_favicon")).toBe(
+          "/images/favicon.ico",
+        );
+        expect(requestFormData.get("theme_favicon_dark_file")).toBeNull();
+        expect(requestFormData.get("theme_favicon_dark")).toBe(
+          "/images/favicon-dark.ico",
+        );
+        const logoFile = requestFormData.get("theme_logo_file");
+        expect(logoFile.name).toBe("logo.svg");
+        expect(logoFile.type).toBe("image/svg+xml");
+        expect(Buffer.from(await logoFile.arrayBuffer())).toEqual(
+          readFileSync("tests/Playwright/test-data/files/logo.svg"),
+        );
+        expect(requestFormData.get("theme_logo")).toBeNull();
+        const logoDarkFile = requestFormData.get("theme_logo_dark_file");
+        expect(logoDarkFile.name).toBe("logo-dark.svg");
+        expect(logoDarkFile.type).toBe("image/svg+xml");
+        expect(Buffer.from(await logoDarkFile.arrayBuffer())).toEqual(
+          readFileSync("tests/Playwright/test-data/files/logo-dark.svg"),
+        );
+        expect(requestFormData.get("theme_logo_dark")).toBeNull();
+        expect(requestFormData.get("theme_primary_color")).toBe("#14b8a6");
+        expect(requestFormData.get("theme_rounded")).toBe("0");
+        expect(requestFormData.get("theme_enforced_color_mode")).toBe("dark");
+        expect(requestFormData.get("theme_custom_css")).toBeNull();
+      });
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("shows the saved theme without reloading the page", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
 
-      await expect(
-        page.getByTestId("logo-field").getByTestId("settings-image-preview"),
-      ).toHaveAttribute("src", /\/images\/logo2\.svg/);
-      await expect(
-        page
-          .getByTestId("logo-dark-field")
-          .getByTestId("settings-image-preview"),
-      ).toHaveAttribute("src", /\/images\/logo-dark2\.svg/);
-      const buttons = colorField.getByTestId("color-button");
-      await expect(buttons).toHaveCount(10);
-      await expect(buttons.nth(3)).toHaveClass(/(^|\s)selected(\s|$)/);
-      await expect(buttons.and(page.locator(".selected"))).toHaveCount(1);
-      await expect(colorField.locator("#theme-primary-color")).toHaveValue(
-        "#14b8a6",
-      );
-      await expect(page.locator("#theme-rounded")).not.toBeChecked();
-      await expect(
-        page.getByTestId("theme-enforced-color-mode-dropdown"),
-      ).toHaveText("admin.settings.theme.enforced_color_mode.dark");
+        await expect(
+          page.getByTestId("logo-field").getByTestId("settings-image-preview"),
+        ).toHaveAttribute("src", /\/images\/logo2\.svg/);
+        await expect(
+          page
+            .getByTestId("logo-dark-field")
+            .getByTestId("settings-image-preview"),
+        ).toHaveAttribute("src", /\/images\/logo-dark2\.svg/);
+        const buttons = colorField.getByTestId("color-button");
+        await expect(buttons).toHaveCount(10);
+        await expect(buttons.nth(3)).toHaveClass(/(^|\s)selected(\s|$)/);
+        await expect(buttons.and(page.locator(".selected"))).toHaveCount(1);
+        await expect(colorField.locator("#theme-primary-color")).toHaveValue(
+          "#14b8a6",
+        );
+        await expect(page.locator("#theme-rounded")).not.toBeChecked();
+        await expect(
+          page.getByTestId("theme-enforced-color-mode-dropdown"),
+        ).toHaveText("admin.settings.theme.enforced_color_mode.dark");
 
-      // Check that page was not reloaded
-      expect(getSettingsApiMock.requests).toHaveLength(1);
+        // Check that page was not reloaded
+        expect(getSettingsApiMock.requests).toHaveLength(1);
+      });
     });
 
-    test("saves without changes and does not send the unchanged custom css", async ({
+    test("omits unchanged custom CSS when saving the theme again", async ({
       page,
       settingsResponse,
       getSettingsApiMock,
@@ -703,84 +730,90 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      // First save responds with a custom css that was not set by the user
-      settingsResponse.data.theme_custom_css =
-        "/storage/styles/theme_custom_css.css";
-      const postSettingsApiMock = await mockApiRequest(
-        page,
-        "POST",
-        "settings",
-        {
-          json: settingsResponse,
-        },
-      );
-      const firstConfigRequest = getConfigApiMock.waitForNextRequest();
-      await expect(saveButton).toContainText("app.save");
-      await saveButton.click();
-      await postSettingsApiMock.waitForRequest();
-      await firstConfigRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("receives custom CSS after the first save", async () => {
+        settingsResponse.data.theme_custom_css =
+          "/storage/styles/theme_custom_css.css";
+        const postSettingsApiMock = await mockApiRequest(
+          page,
+          "POST",
+          "settings",
+          {
+            json: settingsResponse,
+          },
+        );
+        const firstConfigRequest = getConfigApiMock.waitForNextRequest();
+        await expect(saveButton).toContainText("app.save");
+        await saveButton.click();
+        await postSettingsApiMock.waitForRequest();
+        await firstConfigRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
+      });
 
-      settingsResponse.data.theme_custom_css = null;
-      const postSettingsApiMock2 = await mockApiRequest(
-        page,
-        "POST",
-        "settings",
-        {
-          json: settingsResponse,
-        },
-      );
-      const configRequest = getConfigApiMock.waitForNextRequest();
-      await expect(saveButton).toContainText("app.save");
-      await saveButton.click();
+      await test.step("omits unchanged custom CSS on the second save", async () => {
+        settingsResponse.data.theme_custom_css = null;
+        const postSettingsApiMock2 = await mockApiRequest(
+          page,
+          "POST",
+          "settings",
+          {
+            json: settingsResponse,
+          },
+        );
+        const configRequest = getConfigApiMock.waitForNextRequest();
+        await expect(saveButton).toContainText("app.save");
+        await saveButton.click();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock2.waitForRequest(),
-      );
-      expect(requestFormData.get("theme_favicon_file")).toBeNull();
-      expect(requestFormData.get("theme_favicon")).toBe("/images/favicon.ico");
-      expect(requestFormData.get("theme_favicon_dark_file")).toBeNull();
-      expect(requestFormData.get("theme_favicon_dark")).toBe(
-        "/images/favicon-dark.ico",
-      );
-      expect(requestFormData.get("theme_logo_file")).toBeNull();
-      expect(requestFormData.get("theme_logo")).toBe("/images/logo2.svg");
-      expect(requestFormData.get("theme_logo_dark_file")).toBeNull();
-      expect(requestFormData.get("theme_logo_dark")).toBe(
-        "/images/logo-dark2.svg",
-      );
-      expect(requestFormData.get("theme_primary_color")).toBe("#14b8a6");
-      expect(requestFormData.get("theme_rounded")).toBe("0");
-      expect(requestFormData.get("theme_enforced_color_mode")).toBe("dark");
-      // Make sure that custom css is null, even though it is set (not changed by the user)
-      expect(requestFormData.get("theme_custom_css")).toBeNull();
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock2.waitForRequest(),
+        );
+        expect(requestFormData.get("theme_favicon_file")).toBeNull();
+        expect(requestFormData.get("theme_favicon")).toBe(
+          "/images/favicon.ico",
+        );
+        expect(requestFormData.get("theme_favicon_dark_file")).toBeNull();
+        expect(requestFormData.get("theme_favicon_dark")).toBe(
+          "/images/favicon-dark.ico",
+        );
+        expect(requestFormData.get("theme_logo_file")).toBeNull();
+        expect(requestFormData.get("theme_logo")).toBe("/images/logo2.svg");
+        expect(requestFormData.get("theme_logo_dark_file")).toBeNull();
+        expect(requestFormData.get("theme_logo_dark")).toBe(
+          "/images/logo-dark2.svg",
+        );
+        expect(requestFormData.get("theme_primary_color")).toBe("#14b8a6");
+        expect(requestFormData.get("theme_rounded")).toBe("0");
+        expect(requestFormData.get("theme_enforced_color_mode")).toBe("dark");
+        expect(requestFormData.get("theme_custom_css")).toBeNull();
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
+      });
 
-      await expect(
-        page.getByTestId("logo-field").getByTestId("settings-image-preview"),
-      ).toHaveAttribute("src", /\/images\/logo2\.svg/);
-      await expect(
-        page
-          .getByTestId("logo-dark-field")
-          .getByTestId("settings-image-preview"),
-      ).toHaveAttribute("src", /\/images\/logo-dark2\.svg/);
-      const colorField = page.getByTestId("primary-color-field");
-      const buttons = colorField.getByTestId("color-button");
-      await expect(buttons).toHaveCount(10);
-      await expect(buttons.nth(3)).toHaveClass(/(^|\s)selected(\s|$)/);
-      await expect(buttons.and(page.locator(".selected"))).toHaveCount(1);
-      await expect(colorField.locator("#theme-primary-color")).toHaveValue(
-        "#14b8a6",
-      );
-      await expect(page.locator("#theme-rounded")).not.toBeChecked();
-      expect(getSettingsApiMock.requests).toHaveLength(1);
+      await test.step("preserves the theme without reloading the settings", async () => {
+        await expect(
+          page.getByTestId("logo-field").getByTestId("settings-image-preview"),
+        ).toHaveAttribute("src", /\/images\/logo2\.svg/);
+        await expect(
+          page
+            .getByTestId("logo-dark-field")
+            .getByTestId("settings-image-preview"),
+        ).toHaveAttribute("src", /\/images\/logo-dark2\.svg/);
+        const colorField = page.getByTestId("primary-color-field");
+        const buttons = colorField.getByTestId("color-button");
+        await expect(buttons).toHaveCount(10);
+        await expect(buttons.nth(3)).toHaveClass(/(^|\s)selected(\s|$)/);
+        await expect(buttons.and(page.locator(".selected"))).toHaveCount(1);
+        await expect(colorField.locator("#theme-primary-color")).toHaveValue(
+          "#14b8a6",
+        );
+        await expect(page.locator("#theme-rounded")).not.toBeChecked();
+        expect(getSettingsApiMock.requests).toHaveLength(1);
+      });
     });
 
-    test("saves changed logo urls without reload", async ({
+    test("saves changed logo URLs without reloading the page", async ({
       page,
       settingsResponse,
       getSettingsApiMock,
@@ -1679,28 +1712,30 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      await page.locator("#banner-enabled").click();
-      await page.locator("#banner-title").fill("Banner title");
-      await page.locator("#banner-icon").fill("fa-solid fa-door-open");
-      await page.locator("#banner-message").fill("Banner text message");
-      await page.locator("#banner-link").fill("/rooms");
-      await page.locator("#banner-link-text").fill("Rooms");
-      await page.getByTestId("banner-link-style-dropdown").click();
-      await page
-        .getByTestId("banner-link-style-dropdown-option")
-        .nth(2)
-        .click();
-      await page.getByTestId("banner-link-target-dropdown").click();
-      await page
-        .getByTestId("banner-link-target-dropdown-option")
-        .nth(1)
-        .click();
-      await page.locator("#banner-color").fill("#FFFFFF");
-      await page
-        .getByTestId("banner-background-field")
-        .getByTestId("color-button")
-        .nth(7)
-        .click();
+      await test.step("changes the banner settings", async () => {
+        await page.locator("#banner-enabled").click();
+        await page.locator("#banner-title").fill("Banner title");
+        await page.locator("#banner-icon").fill("fa-solid fa-door-open");
+        await page.locator("#banner-message").fill("Banner text message");
+        await page.locator("#banner-link").fill("/rooms");
+        await page.locator("#banner-link-text").fill("Rooms");
+        await page.getByTestId("banner-link-style-dropdown").click();
+        await page
+          .getByTestId("banner-link-style-dropdown-option")
+          .nth(2)
+          .click();
+        await page.getByTestId("banner-link-target-dropdown").click();
+        await page
+          .getByTestId("banner-link-target-dropdown-option")
+          .nth(1)
+          .click();
+        await page.locator("#banner-color").fill("#FFFFFF");
+        await page
+          .getByTestId("banner-background-field")
+          .getByTestId("color-button")
+          .nth(7)
+          .click();
+      });
 
       settingsResponse.data.banner_enabled = true;
       settingsResponse.data.banner_title = "Banner title";
@@ -1725,97 +1760,109 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the save button while saving banner settings", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(saveButton).toBeDisabled();
       });
 
       await postSettingsApiMock.release();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("banner_enabled")).toBe("1");
-      expect(requestFormData.get("banner_title")).toBe("Banner title");
-      expect(requestFormData.get("banner_icon")).toBe("fa-solid fa-door-open");
-      expect(requestFormData.get("banner_message")).toBe("Banner text message");
-      expect(requestFormData.get("banner_link")).toBe("/rooms");
-      expect(requestFormData.get("banner_link_text")).toBe("Rooms");
-      expect(requestFormData.get("banner_link_style")).toBe("link");
-      expect(requestFormData.get("banner_link_target")).toBe("self");
-      expect(requestFormData.get("banner_color")).toBe("#FFFFFF");
-      expect(requestFormData.get("banner_background")).toBe("#ef4444");
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
+        );
+        expect(requestFormData.get("banner_enabled")).toBe("1");
+        expect(requestFormData.get("banner_title")).toBe("Banner title");
+        expect(requestFormData.get("banner_icon")).toBe(
+          "fa-solid fa-door-open",
+        );
+        expect(requestFormData.get("banner_message")).toBe(
+          "Banner text message",
+        );
+        expect(requestFormData.get("banner_link")).toBe("/rooms");
+        expect(requestFormData.get("banner_link_text")).toBe("Rooms");
+        expect(requestFormData.get("banner_link_style")).toBe("link");
+        expect(requestFormData.get("banner_link_target")).toBe("self");
+        expect(requestFormData.get("banner_color")).toBe("#FFFFFF");
+        expect(requestFormData.get("banner_background")).toBe("#ef4444");
+      });
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("shows the saved banner and settings", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
 
-      await expect(page.locator("#banner-enabled")).toBeChecked();
-      const linkButton = banner.getByTestId("banner-link-button");
-      await expect(banner).toHaveAttribute("style", /.+/);
-      await expect(banner).toHaveAttribute(
-        "style",
-        /(^|[\s;])color: rgb\(255, 255, 255\);/,
-      );
-      await expect(banner).toHaveAttribute(
-        "style",
-        /background-color: rgb\(239, 68, 68\);/,
-      );
-      await expect(banner.getByTestId("banner-title")).toContainText(
-        "Banner title",
-      );
-      await expect(banner.getByTestId("banner-icon")).toHaveClass(
-        /fa-solid fa-door-open/,
-      );
-      await expect(banner.getByTestId("banner-message")).toHaveText(
-        "Banner text message",
-      );
-      await expect(linkButton).toBeVisible();
-      await expect(linkButton).toHaveAttribute("href", "/rooms");
-      await expect(linkButton).toHaveAttribute("target", "_self");
-      await expect(linkButton).toHaveText("Rooms");
-      await expect(linkButton).toHaveAttribute("data-p-severity", "link");
-      await expect(linkButton).toHaveClass(/p-0 underline/);
-      await expect(linkButton).toHaveAttribute(
-        "style",
-        /color: rgb\(255, 255, 255\)/,
-      );
+        await expect(page.locator("#banner-enabled")).toBeChecked();
+        const linkButton = banner.getByTestId("banner-link-button");
+        await expect(banner).toHaveAttribute("style", /.+/);
+        await expect(banner).toHaveAttribute(
+          "style",
+          /(^|[\s;])color: rgb\(255, 255, 255\);/,
+        );
+        await expect(banner).toHaveAttribute(
+          "style",
+          /background-color: rgb\(239, 68, 68\);/,
+        );
+        await expect(banner.getByTestId("banner-title")).toContainText(
+          "Banner title",
+        );
+        await expect(banner.getByTestId("banner-icon")).toHaveClass(
+          /fa-solid fa-door-open/,
+        );
+        await expect(banner.getByTestId("banner-message")).toHaveText(
+          "Banner text message",
+        );
+        await expect(linkButton).toBeVisible();
+        await expect(linkButton).toHaveAttribute("href", "/rooms");
+        await expect(linkButton).toHaveAttribute("target", "_self");
+        await expect(linkButton).toHaveText("Rooms");
+        await expect(linkButton).toHaveAttribute("data-p-severity", "link");
+        await expect(linkButton).toHaveClass(/p-0 underline/);
+        await expect(linkButton).toHaveAttribute(
+          "style",
+          /color: rgb\(255, 255, 255\)/,
+        );
 
-      await expect(page.locator("#banner-title")).toHaveValue("Banner title");
-      await expect(page.locator("#banner-icon")).toHaveValue(
-        "fa-solid fa-door-open",
-      );
-      await expect(page.locator("#banner-message")).toHaveValue(
-        "Banner text message",
-      );
-      await expect(page.locator("#banner-link")).toHaveValue("/rooms");
-      await expect(page.locator("#banner-link-text")).toHaveValue("Rooms");
-      await expect(page.getByTestId("banner-link-style-dropdown")).toHaveText(
-        "app.button_styles.link",
-      );
-      await expect(page.getByTestId("banner-link-target-dropdown")).toHaveText(
-        "app.link_targets.self",
-      );
+        await expect(page.locator("#banner-title")).toHaveValue("Banner title");
+        await expect(page.locator("#banner-icon")).toHaveValue(
+          "fa-solid fa-door-open",
+        );
+        await expect(page.locator("#banner-message")).toHaveValue(
+          "Banner text message",
+        );
+        await expect(page.locator("#banner-link")).toHaveValue("/rooms");
+        await expect(page.locator("#banner-link-text")).toHaveValue("Rooms");
+        await expect(page.getByTestId("banner-link-style-dropdown")).toHaveText(
+          "app.button_styles.link",
+        );
+        await expect(
+          page.getByTestId("banner-link-target-dropdown"),
+        ).toHaveText("app.link_targets.self");
 
-      const colorField = page.getByTestId("banner-color-field");
-      await expect(colorField.locator("#banner-color")).toHaveValue("#FFFFFF");
-      const colorButtons = colorField.getByTestId("color-button");
-      await expect(colorButtons).toHaveCount(2);
-      await expect(colorButtons.nth(0)).toHaveClass(/(^|\s)selected(\s|$)/);
-      await expect(colorButtons.and(page.locator(".selected"))).toHaveCount(1);
+        const colorField = page.getByTestId("banner-color-field");
+        await expect(colorField.locator("#banner-color")).toHaveValue(
+          "#FFFFFF",
+        );
+        const colorButtons = colorField.getByTestId("color-button");
+        await expect(colorButtons).toHaveCount(2);
+        await expect(colorButtons.nth(0)).toHaveClass(/(^|\s)selected(\s|$)/);
+        await expect(colorButtons.and(page.locator(".selected"))).toHaveCount(
+          1,
+        );
 
-      const backgroundField = page.getByTestId("banner-background-field");
-      await expect(backgroundField.locator("#banner-background")).toHaveValue(
-        "#ef4444",
-      );
-      const backgroundButtons = backgroundField.getByTestId("color-button");
-      await expect(backgroundButtons).toHaveCount(10);
-      await expect(backgroundButtons.nth(7)).toHaveClass(
-        /(^|\s)selected(\s|$)/,
-      );
-      await expect(
-        backgroundButtons.and(page.locator(".selected")),
-      ).toHaveCount(1);
+        const backgroundField = page.getByTestId("banner-background-field");
+        await expect(backgroundField.locator("#banner-background")).toHaveValue(
+          "#ef4444",
+        );
+        const backgroundButtons = backgroundField.getByTestId("color-button");
+        await expect(backgroundButtons).toHaveCount(10);
+        await expect(backgroundButtons.nth(7)).toHaveClass(
+          /(^|\s)selected(\s|$)/,
+        );
+        await expect(
+          backgroundButtons.and(page.locator(".selected")),
+        ).toHaveCount(1);
+      });
     });
 
     test("saves a disabled banner with cleared inputs", async ({
@@ -1838,86 +1885,91 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toBeEnabled();
 
       const linkButton = banner.getByTestId("banner-link-button");
-      await expect(banner).toHaveAttribute("style", /.+/);
-      await expect(banner).toHaveAttribute(
-        "style",
-        /(^|[\s;])color: rgb\(255, 255, 255\);/,
-      );
-      await expect(banner).toHaveAttribute(
-        "style",
-        /background-color: rgb\(239, 68, 68\);/,
-      );
-      await expect(banner.getByTestId("banner-title")).toContainText(
-        "Banner title",
-      );
-      await expect(banner.getByTestId("banner-icon")).toHaveClass(
-        /fa-solid fa-door-open/,
-      );
-      await expect(banner.getByTestId("banner-message")).toHaveText(
-        "Banner text message",
-      );
-      await expect(linkButton).toBeVisible();
-      await expect(linkButton).toHaveAttribute("href", "/rooms");
-      await expect(linkButton).toHaveAttribute("target", "_self");
-      await expect(linkButton).toHaveText("Rooms");
-      await expect(linkButton).toHaveAttribute("data-p-severity", "link");
-      await expect(linkButton).toHaveClass(/p-0 underline/);
-      await expect(linkButton).toHaveAttribute(
-        "style",
-        /color: rgb\(255, 255, 255\)/,
-      );
 
-      // Disabling the banner does not change the preview
-      await page.locator("#banner-enabled").click();
-      await expect(page.locator("#banner-enabled")).not.toBeChecked();
-      await expect(banner).toHaveAttribute("style", /.+/);
-      await expect(banner).toHaveAttribute(
-        "style",
-        /(^|[\s;])color: rgb\(255, 255, 255\);/,
-      );
-      await expect(banner).toHaveAttribute(
-        "style",
-        /background-color: rgb\(239, 68, 68\);/,
-      );
-      await expect(banner.getByTestId("banner-title")).toContainText(
-        "Banner title",
-      );
-      await expect(banner.getByTestId("banner-icon")).toHaveClass(
-        /fa-solid fa-door-open/,
-      );
-      await expect(banner.getByTestId("banner-message")).toHaveText(
-        "Banner text message",
-      );
-      await expect(linkButton).toBeVisible();
-      await expect(linkButton).toHaveAttribute("href", "/rooms");
-      await expect(linkButton).toHaveAttribute("target", "_self");
-      await expect(linkButton).toHaveText("Rooms");
-      await expect(linkButton).toHaveAttribute("data-p-severity", "link");
-      await expect(linkButton).toHaveClass(/p-0 underline/);
-      await expect(linkButton).toHaveAttribute(
-        "style",
-        /color: rgb\(255, 255, 255\)/,
-      );
+      await test.step("shows the configured banner preview", async () => {
+        await expect(banner).toHaveAttribute("style", /.+/);
+        await expect(banner).toHaveAttribute(
+          "style",
+          /(^|[\s;])color: rgb\(255, 255, 255\);/,
+        );
+        await expect(banner).toHaveAttribute(
+          "style",
+          /background-color: rgb\(239, 68, 68\);/,
+        );
+        await expect(banner.getByTestId("banner-title")).toContainText(
+          "Banner title",
+        );
+        await expect(banner.getByTestId("banner-icon")).toHaveClass(
+          /fa-solid fa-door-open/,
+        );
+        await expect(banner.getByTestId("banner-message")).toHaveText(
+          "Banner text message",
+        );
+        await expect(linkButton).toBeVisible();
+        await expect(linkButton).toHaveAttribute("href", "/rooms");
+        await expect(linkButton).toHaveAttribute("target", "_self");
+        await expect(linkButton).toHaveText("Rooms");
+        await expect(linkButton).toHaveAttribute("data-p-severity", "link");
+        await expect(linkButton).toHaveClass(/p-0 underline/);
+        await expect(linkButton).toHaveAttribute(
+          "style",
+          /color: rgb\(255, 255, 255\)/,
+        );
+      });
 
-      await page.locator("#banner-title").fill("");
-      await page.locator("#banner-icon").fill("");
-      await page.locator("#banner-message").fill("");
-      await page.locator("#banner-link").fill("");
-      await page.locator("#banner-link-text").fill("");
-      await page.locator("#banner-color").fill("");
-      await page.locator("#banner-background").fill("");
+      await test.step("keeps the preview when disabling the banner", async () => {
+        await page.locator("#banner-enabled").click();
+        await expect(page.locator("#banner-enabled")).not.toBeChecked();
+        await expect(banner).toHaveAttribute("style", /.+/);
+        await expect(banner).toHaveAttribute(
+          "style",
+          /(^|[\s;])color: rgb\(255, 255, 255\);/,
+        );
+        await expect(banner).toHaveAttribute(
+          "style",
+          /background-color: rgb\(239, 68, 68\);/,
+        );
+        await expect(banner.getByTestId("banner-title")).toContainText(
+          "Banner title",
+        );
+        await expect(banner.getByTestId("banner-icon")).toHaveClass(
+          /fa-solid fa-door-open/,
+        );
+        await expect(banner.getByTestId("banner-message")).toHaveText(
+          "Banner text message",
+        );
+        await expect(linkButton).toBeVisible();
+        await expect(linkButton).toHaveAttribute("href", "/rooms");
+        await expect(linkButton).toHaveAttribute("target", "_self");
+        await expect(linkButton).toHaveText("Rooms");
+        await expect(linkButton).toHaveAttribute("data-p-severity", "link");
+        await expect(linkButton).toHaveClass(/p-0 underline/);
+        await expect(linkButton).toHaveAttribute(
+          "style",
+          /color: rgb\(255, 255, 255\)/,
+        );
+      });
 
-      // Check that banner preview is reset
-      const preview = page.getByTestId("banner-preview-field");
-      await expect(preview).toBeVisible();
-      await expect(preview).toContainText("admin.settings.banner.preview");
-      await expect(banner).toHaveAttribute("style", /.*/);
-      await expect(banner).not.toHaveAttribute("style", /(^|[\s;])color:/);
-      await expect(banner).not.toHaveAttribute("style", /background-color/);
-      await expect(banner.getByTestId("banner-title")).toHaveCount(0);
-      await expect(banner.getByTestId("banner-icon")).toHaveCount(0);
-      await expect(banner.getByTestId("banner-message")).toHaveText("");
-      await expect(linkButton).toHaveCount(0);
+      await test.step("resets the preview when clearing the banner fields", async () => {
+        await page.locator("#banner-title").fill("");
+        await page.locator("#banner-icon").fill("");
+        await page.locator("#banner-message").fill("");
+        await page.locator("#banner-link").fill("");
+        await page.locator("#banner-link-text").fill("");
+        await page.locator("#banner-color").fill("");
+        await page.locator("#banner-background").fill("");
+
+        const preview = page.getByTestId("banner-preview-field");
+        await expect(preview).toBeVisible();
+        await expect(preview).toContainText("admin.settings.banner.preview");
+        await expect(banner).toHaveAttribute("style", /.*/);
+        await expect(banner).not.toHaveAttribute("style", /(^|[\s;])color:/);
+        await expect(banner).not.toHaveAttribute("style", /background-color/);
+        await expect(banner.getByTestId("banner-title")).toHaveCount(0);
+        await expect(banner.getByTestId("banner-icon")).toHaveCount(0);
+        await expect(banner.getByTestId("banner-message")).toHaveText("");
+        await expect(linkButton).toHaveCount(0);
+      });
 
       settingsResponse.data.banner_enabled = false;
       settingsResponse.data.banner_title = null;
@@ -1939,62 +1991,68 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("banner_enabled")).toBe("0");
-      expect(requestFormData.get("banner_title")).toBe("");
-      expect(requestFormData.get("banner_icon")).toBe("");
-      expect(requestFormData.get("banner_message")).toBe("");
-      expect(requestFormData.get("banner_link")).toBe("");
-      expect(requestFormData.get("banner_link_text")).toBe("");
-      expect(requestFormData.get("banner_link_style")).toBe("link");
-      expect(requestFormData.get("banner_link_target")).toBe("self");
-      expect(requestFormData.get("banner_color")).toBe("");
-      expect(requestFormData.get("banner_background")).toBe("");
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
+        );
+        expect(requestFormData.get("banner_enabled")).toBe("0");
+        expect(requestFormData.get("banner_title")).toBe("");
+        expect(requestFormData.get("banner_icon")).toBe("");
+        expect(requestFormData.get("banner_message")).toBe("");
+        expect(requestFormData.get("banner_link")).toBe("");
+        expect(requestFormData.get("banner_link_text")).toBe("");
+        expect(requestFormData.get("banner_link_style")).toBe("link");
+        expect(requestFormData.get("banner_link_target")).toBe("self");
+        expect(requestFormData.get("banner_color")).toBe("");
+        expect(requestFormData.get("banner_background")).toBe("");
+      });
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("shows the disabled banner with cleared settings", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
 
-      await expect(page.locator("#banner-enabled")).not.toBeChecked();
-      await expect(banner).toHaveAttribute("style", /.*/);
-      await expect(banner).not.toHaveAttribute("style", /(^|[\s;])color:/);
-      await expect(banner).not.toHaveAttribute("style", /background-color/);
-      await expect(banner.getByTestId("banner-title")).toHaveCount(0);
-      await expect(banner.getByTestId("banner-icon")).toHaveCount(0);
-      await expect(banner.getByTestId("banner-message")).toHaveText("");
-      await expect(linkButton).toHaveCount(0);
+        await expect(page.locator("#banner-enabled")).not.toBeChecked();
+        await expect(banner).toHaveAttribute("style", /.*/);
+        await expect(banner).not.toHaveAttribute("style", /(^|[\s;])color:/);
+        await expect(banner).not.toHaveAttribute("style", /background-color/);
+        await expect(banner.getByTestId("banner-title")).toHaveCount(0);
+        await expect(banner.getByTestId("banner-icon")).toHaveCount(0);
+        await expect(banner.getByTestId("banner-message")).toHaveText("");
+        await expect(linkButton).toHaveCount(0);
 
-      await expect(page.locator("#banner-title")).toHaveValue("");
-      await expect(page.locator("#banner-icon")).toHaveValue("");
-      await expect(page.locator("#banner-message")).toHaveValue("");
-      await expect(page.locator("#banner-link")).toHaveValue("");
-      await expect(page.locator("#banner-link-text")).toHaveValue("");
-      await expect(page.getByTestId("banner-link-style-dropdown")).toHaveText(
-        "app.button_styles.link",
-      );
-      await expect(page.getByTestId("banner-link-target-dropdown")).toHaveText(
-        "app.link_targets.self",
-      );
+        await expect(page.locator("#banner-title")).toHaveValue("");
+        await expect(page.locator("#banner-icon")).toHaveValue("");
+        await expect(page.locator("#banner-message")).toHaveValue("");
+        await expect(page.locator("#banner-link")).toHaveValue("");
+        await expect(page.locator("#banner-link-text")).toHaveValue("");
+        await expect(page.getByTestId("banner-link-style-dropdown")).toHaveText(
+          "app.button_styles.link",
+        );
+        await expect(
+          page.getByTestId("banner-link-target-dropdown"),
+        ).toHaveText("app.link_targets.self");
 
-      const colorField = page.getByTestId("banner-color-field");
-      await expect(colorField.locator("#banner-color")).toHaveValue("");
-      await expect(colorField.getByTestId("color-button")).toHaveCount(2);
-      await expect(
-        colorField.getByTestId("color-button").and(page.locator(".selected")),
-      ).toHaveCount(0);
+        const colorField = page.getByTestId("banner-color-field");
+        await expect(colorField.locator("#banner-color")).toHaveValue("");
+        await expect(colorField.getByTestId("color-button")).toHaveCount(2);
+        await expect(
+          colorField.getByTestId("color-button").and(page.locator(".selected")),
+        ).toHaveCount(0);
 
-      const backgroundField = page.getByTestId("banner-background-field");
-      await expect(backgroundField.locator("#banner-background")).toHaveValue(
-        "",
-      );
-      await expect(backgroundField.getByTestId("color-button")).toHaveCount(10);
-      await expect(
-        backgroundField
-          .getByTestId("color-button")
-          .and(page.locator(".selected")),
-      ).toHaveCount(0);
+        const backgroundField = page.getByTestId("banner-background-field");
+        await expect(backgroundField.locator("#banner-background")).toHaveValue(
+          "",
+        );
+        await expect(backgroundField.getByTestId("color-button")).toHaveCount(
+          10,
+        );
+        await expect(
+          backgroundField
+            .getByTestId("color-button")
+            .and(page.locator(".selected")),
+        ).toHaveCount(0);
+      });
     });
   });
 
@@ -2256,34 +2314,36 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      await page.locator("#room-limit-mode-custom").click();
-      await page.locator("#room-limit-custom").fill("10");
-      await page
-        .getByTestId("room-personalized-link-expiration-dropdown")
-        .click();
-      await page
-        .getByTestId("room-personalized-link-expiration-dropdown-option")
-        .nth(1)
-        .click();
-      await page.getByTestId("room-auto-delete-deadline-dropdown").click();
-      await page
-        .getByTestId("room-auto-delete-deadline-dropdown-option")
-        .nth(0)
-        .click();
-      await page.getByTestId("room-auto-delete-inactive-dropdown").click();
-      await page
-        .getByTestId("room-auto-delete-inactive-dropdown-option")
-        .nth(2)
-        .click();
-      await page.getByTestId("room-auto-delete-never-used-dropdown").click();
-      await page
-        .getByTestId("room-auto-delete-never-used-dropdown-option")
-        .nth(6)
-        .click();
-      await page
-        .locator("#room-file-terms-of-use")
-        .fill("New room file terms of use");
-      await page.locator("#room-hide-owner").click();
+      await test.step("changes the room settings", async () => {
+        await page.locator("#room-limit-mode-custom").click();
+        await page.locator("#room-limit-custom").fill("10");
+        await page
+          .getByTestId("room-personalized-link-expiration-dropdown")
+          .click();
+        await page
+          .getByTestId("room-personalized-link-expiration-dropdown-option")
+          .nth(1)
+          .click();
+        await page.getByTestId("room-auto-delete-deadline-dropdown").click();
+        await page
+          .getByTestId("room-auto-delete-deadline-dropdown-option")
+          .nth(0)
+          .click();
+        await page.getByTestId("room-auto-delete-inactive-dropdown").click();
+        await page
+          .getByTestId("room-auto-delete-inactive-dropdown-option")
+          .nth(2)
+          .click();
+        await page.getByTestId("room-auto-delete-never-used-dropdown").click();
+        await page
+          .getByTestId("room-auto-delete-never-used-dropdown-option")
+          .nth(6)
+          .click();
+        await page
+          .locator("#room-file-terms-of-use")
+          .fill("New room file terms of use");
+        await page.locator("#room-hide-owner").click();
+      });
 
       settingsResponse.data.room_limit = 10;
       settingsResponse.data.room_personalized_link_expiration = 14;
@@ -2306,59 +2366,65 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the save button while saving room settings", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(saveButton).toBeDisabled();
       });
 
       await postSettingsApiMock.release();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("room_limit")).toBe("10");
-      expect(requestFormData.get("room_personalized_link_expiration")).toBe(
-        "14",
-      );
-      expect(requestFormData.get("room_auto_delete_deadline_period")).toBe("7");
-      expect(requestFormData.get("room_auto_delete_inactive_period")).toBe(
-        "30",
-      );
-      expect(requestFormData.get("room_auto_delete_never_used_period")).toBe(
-        "730",
-      );
-      expect(requestFormData.get("room_file_terms_of_use")).toBe(
-        "New room file terms of use",
-      );
-      expect(requestFormData.get("room_hide_owner_from_guests")).toBe("1");
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
+        );
+        expect(requestFormData.get("room_limit")).toBe("10");
+        expect(requestFormData.get("room_personalized_link_expiration")).toBe(
+          "14",
+        );
+        expect(requestFormData.get("room_auto_delete_deadline_period")).toBe(
+          "7",
+        );
+        expect(requestFormData.get("room_auto_delete_inactive_period")).toBe(
+          "30",
+        );
+        expect(requestFormData.get("room_auto_delete_never_used_period")).toBe(
+          "730",
+        );
+        expect(requestFormData.get("room_file_terms_of_use")).toBe(
+          "New room file terms of use",
+        );
+        expect(requestFormData.get("room_hide_owner_from_guests")).toBe("1");
+      });
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("shows the saved room settings", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
 
-      await expect(
-        page.locator("#room-limit-mode-unlimited"),
-      ).not.toBeChecked();
-      await expect(page.locator("#room-limit-mode-unlimited")).toBeEnabled();
-      await expect(page.locator("#room-limit-mode-custom")).toBeChecked();
-      await expect(page.locator("#room-limit-mode-custom")).toBeEnabled();
-      await expect(page.locator("#room-limit-custom")).toHaveValue("10");
-      await expect(
-        page.getByTestId("room-personalized-link-expiration-dropdown"),
-      ).toHaveText("admin.settings.two_weeks");
-      await expect(
-        page.getByTestId("room-auto-delete-deadline-dropdown"),
-      ).toHaveText("admin.settings.one_week");
-      await expect(
-        page.getByTestId("room-auto-delete-inactive-dropdown"),
-      ).toHaveText("admin.settings.one_month");
-      await expect(
-        page.getByTestId("room-auto-delete-never-used-dropdown"),
-      ).toHaveText("admin.settings.two_years");
-      await expect(page.locator("#room-file-terms-of-use")).toHaveValue(
-        "New room file terms of use",
-      );
-      await expect(page.locator("#room-hide-owner")).toBeChecked();
+        await expect(
+          page.locator("#room-limit-mode-unlimited"),
+        ).not.toBeChecked();
+        await expect(page.locator("#room-limit-mode-unlimited")).toBeEnabled();
+        await expect(page.locator("#room-limit-mode-custom")).toBeChecked();
+        await expect(page.locator("#room-limit-mode-custom")).toBeEnabled();
+        await expect(page.locator("#room-limit-custom")).toHaveValue("10");
+        await expect(
+          page.getByTestId("room-personalized-link-expiration-dropdown"),
+        ).toHaveText("admin.settings.two_weeks");
+        await expect(
+          page.getByTestId("room-auto-delete-deadline-dropdown"),
+        ).toHaveText("admin.settings.one_week");
+        await expect(
+          page.getByTestId("room-auto-delete-inactive-dropdown"),
+        ).toHaveText("admin.settings.one_month");
+        await expect(
+          page.getByTestId("room-auto-delete-never-used-dropdown"),
+        ).toHaveText("admin.settings.two_years");
+        await expect(page.locator("#room-file-terms-of-use")).toHaveValue(
+          "New room file terms of use",
+        );
+        await expect(page.locator("#room-hide-owner")).toBeChecked();
+      });
     });
 
     test("saves an unlimited room limit and cleared terms of use", async ({
@@ -2495,7 +2561,7 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the save button while saving user settings", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(saveButton).toBeDisabled();
       });
@@ -2715,32 +2781,34 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      await page.locator("#statistics-servers-enabled").click();
-      await page
-        .getByTestId("statistics-servers-retention-period-dropdown")
-        .click();
-      await page
-        .getByTestId("statistics-servers-retention-period-dropdown-option")
-        .nth(3)
-        .click();
-      await page.locator("#statistics-meetings-enabled").click();
-      await page
-        .getByTestId("statistics-meetings-retention-period-dropdown")
-        .click();
-      await page
-        .getByTestId("statistics-meetings-retention-period-dropdown-option")
-        .nth(4)
-        .click();
-      await page.getByTestId("attendance-retention-period-dropdown").click();
-      await page
-        .getByTestId("attendance-retention-period-dropdown-option")
-        .nth(5)
-        .click();
-      await page.getByTestId("recording-retention-period-dropdown").click();
-      await page
-        .getByTestId("recording-retention-period-dropdown-option")
-        .nth(0)
-        .click();
+      await test.step("changes the recording and statistics settings", async () => {
+        await page.locator("#statistics-servers-enabled").click();
+        await page
+          .getByTestId("statistics-servers-retention-period-dropdown")
+          .click();
+        await page
+          .getByTestId("statistics-servers-retention-period-dropdown-option")
+          .nth(3)
+          .click();
+        await page.locator("#statistics-meetings-enabled").click();
+        await page
+          .getByTestId("statistics-meetings-retention-period-dropdown")
+          .click();
+        await page
+          .getByTestId("statistics-meetings-retention-period-dropdown-option")
+          .nth(4)
+          .click();
+        await page.getByTestId("attendance-retention-period-dropdown").click();
+        await page
+          .getByTestId("attendance-retention-period-dropdown-option")
+          .nth(5)
+          .click();
+        await page.getByTestId("recording-retention-period-dropdown").click();
+        await page
+          .getByTestId("recording-retention-period-dropdown-option")
+          .nth(0)
+          .click();
+      });
 
       settingsResponse.data.recording_server_usage_enabled = false;
       settingsResponse.data.recording_server_usage_retention_period = 90;
@@ -2761,53 +2829,59 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the save button while saving recording and statistics settings", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(saveButton).toBeDisabled();
       });
 
       await postSettingsApiMock.release();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("recording_server_usage_enabled")).toBe("0");
-      expect(
-        requestFormData.get("recording_server_usage_retention_period"),
-      ).toBe("90");
-      expect(requestFormData.get("recording_meeting_usage_enabled")).toBe("0");
-      expect(
-        requestFormData.get("recording_meeting_usage_retention_period"),
-      ).toBe("180");
-      expect(requestFormData.get("recording_attendance_retention_period")).toBe(
-        "365",
-      );
-      expect(requestFormData.get("recording_recording_retention_period")).toBe(
-        "7",
-      );
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
+        );
+        expect(requestFormData.get("recording_server_usage_enabled")).toBe("0");
+        expect(
+          requestFormData.get("recording_server_usage_retention_period"),
+        ).toBe("90");
+        expect(requestFormData.get("recording_meeting_usage_enabled")).toBe(
+          "0",
+        );
+        expect(
+          requestFormData.get("recording_meeting_usage_retention_period"),
+        ).toBe("180");
+        expect(
+          requestFormData.get("recording_attendance_retention_period"),
+        ).toBe("365");
+        expect(
+          requestFormData.get("recording_recording_retention_period"),
+        ).toBe("7");
+      });
 
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
+      await test.step("shows the saved recording and statistics settings", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
 
-      await expect(
-        page.locator("#statistics-servers-enabled"),
-      ).not.toBeChecked();
-      await expect(
-        page.getByTestId("statistics-servers-retention-period-dropdown"),
-      ).toHaveText("admin.settings.three_month");
-      await expect(
-        page.locator("#statistics-meetings-enabled"),
-      ).not.toBeChecked();
-      await expect(
-        page.getByTestId("statistics-meetings-retention-period-dropdown"),
-      ).toHaveText("admin.settings.six_month");
-      await expect(
-        page.getByTestId("attendance-retention-period-dropdown"),
-      ).toHaveText("admin.settings.one_year");
-      await expect(
-        page.getByTestId("recording-retention-period-dropdown"),
-      ).toHaveText("admin.settings.one_week");
+        await expect(
+          page.locator("#statistics-servers-enabled"),
+        ).not.toBeChecked();
+        await expect(
+          page.getByTestId("statistics-servers-retention-period-dropdown"),
+        ).toHaveText("admin.settings.three_month");
+        await expect(
+          page.locator("#statistics-meetings-enabled"),
+        ).not.toBeChecked();
+        await expect(
+          page.getByTestId("statistics-meetings-retention-period-dropdown"),
+        ).toHaveText("admin.settings.six_month");
+        await expect(
+          page.getByTestId("attendance-retention-period-dropdown"),
+        ).toHaveText("admin.settings.one_year");
+        await expect(
+          page.getByTestId("recording-retention-period-dropdown"),
+        ).toHaveText("admin.settings.one_week");
+      });
     });
   });
 
@@ -2912,43 +2986,49 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      await page
-        .getByTestId("bbb-logo-field")
-        .getByTestId("file-input-input")
-        .setInputFiles({
-          name: "logo.svg",
-          mimeType: "image/svg+xml",
-          buffer: readFileSync("tests/Playwright/test-data/files/logo.svg"),
-        });
-      await page
-        .getByTestId("bbb-logo-dark-field")
-        .getByTestId("file-input-input")
-        .setInputFiles({
-          name: "logo-dark.svg",
-          mimeType: "image/svg+xml",
-          buffer: readFileSync(
-            "tests/Playwright/test-data/files/logo-dark.svg",
-          ),
-        });
-      await page
-        .getByTestId("bbb-style-field")
-        .getByTestId("file-input-input")
-        .setInputFiles({
-          name: "bbb_style.css",
-          mimeType: "text/css",
-          buffer: readFileSync(
-            "tests/Playwright/test-data/files/bbb_style.css",
-          ),
-        });
-      await page
-        .getByTestId("default-presentation-field")
-        .getByTestId("file-input-input")
-        .setInputFiles({
-          name: "testFile.txt",
-          mimeType: "text/plain",
-          buffer: readFileSync("tests/Playwright/test-data/files/testFile.txt"),
-        });
-      await page.locator("#bbb-default-welcome-message").fill("Welcome to BBB");
+      await test.step("selects the BigBlueButton files and changes the welcome message", async () => {
+        await page
+          .getByTestId("bbb-logo-field")
+          .getByTestId("file-input-input")
+          .setInputFiles({
+            name: "logo.svg",
+            mimeType: "image/svg+xml",
+            buffer: readFileSync("tests/Playwright/test-data/files/logo.svg"),
+          });
+        await page
+          .getByTestId("bbb-logo-dark-field")
+          .getByTestId("file-input-input")
+          .setInputFiles({
+            name: "logo-dark.svg",
+            mimeType: "image/svg+xml",
+            buffer: readFileSync(
+              "tests/Playwright/test-data/files/logo-dark.svg",
+            ),
+          });
+        await page
+          .getByTestId("bbb-style-field")
+          .getByTestId("file-input-input")
+          .setInputFiles({
+            name: "bbb_style.css",
+            mimeType: "text/css",
+            buffer: readFileSync(
+              "tests/Playwright/test-data/files/bbb_style.css",
+            ),
+          });
+        await page
+          .getByTestId("default-presentation-field")
+          .getByTestId("file-input-input")
+          .setInputFiles({
+            name: "testFile.txt",
+            mimeType: "text/plain",
+            buffer: readFileSync(
+              "tests/Playwright/test-data/files/testFile.txt",
+            ),
+          });
+        await page
+          .locator("#bbb-default-welcome-message")
+          .fill("Welcome to BBB");
+      });
 
       settingsResponse.data.bbb_logo = "/images/logo.svg";
       settingsResponse.data.bbb_logo_dark = "/images/logo-dark.svg";
@@ -2969,82 +3049,88 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      await test.step("checks disabled controls while loading", async () => {
+      await test.step("disables the save button while saving BigBlueButton settings", async () => {
         await expect(page.getByTestId("overlay")).toBeVisible();
         await expect(saveButton).toBeDisabled();
       });
 
       await postSettingsApiMock.release();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      const logoFile = requestFormData.get("bbb_logo_file");
-      expect(logoFile.name).toBe("logo.svg");
-      expect(logoFile.type).toBe("image/svg+xml");
-      expect(Buffer.from(await logoFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/test-data/files/logo.svg"),
-      );
-      expect(requestFormData.get("bbb_logo")).toBeNull();
-      const logoDarkFile = requestFormData.get("bbb_logo_dark_file");
-      expect(logoDarkFile.name).toBe("logo-dark.svg");
-      expect(logoDarkFile.type).toBe("image/svg+xml");
-      expect(Buffer.from(await logoDarkFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/test-data/files/logo-dark.svg"),
-      );
-      expect(requestFormData.get("bbb_logo_dark")).toBeNull();
-      const styleFile = requestFormData.get("bbb_style");
-      expect(styleFile.name).toBe("bbb_style.css");
-      expect(styleFile.type).toBe("text/css");
-      expect(Buffer.from(await styleFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/test-data/files/bbb_style.css"),
-      );
-      const presentationFile = requestFormData.get("bbb_default_presentation");
-      expect(presentationFile.name).toBe("testFile.txt");
-      expect(presentationFile.type).toBe("text/plain");
-      expect(Buffer.from(await presentationFile.arrayBuffer())).toEqual(
-        readFileSync("tests/Playwright/test-data/files/testFile.txt"),
-      );
-      expect(requestFormData.get("bbb_default_welcome_message")).toBe(
-        "Welcome to BBB",
-      );
-
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
-
-      const logoField = page.getByTestId("bbb-logo-field");
-      await expect(
-        logoField.getByTestId("settings-image-url-input"),
-      ).toHaveValue("/images/logo.svg");
-      await expect(
-        logoField.getByTestId("settings-image-delete-button"),
-      ).toBeVisible();
-
-      const logoDarkField = page.getByTestId("bbb-logo-dark-field");
-      await expect(
-        logoDarkField.getByTestId("settings-image-url-input"),
-      ).toHaveValue("/images/logo-dark.svg");
-      await expect(
-        logoDarkField.getByTestId("settings-image-delete-button"),
-      ).toBeVisible();
-
-      for (const [testId, href] of [
-        ["bbb-style-field", "/files/bbb_style.css"],
-        ["default-presentation-field", "/files/testFile.txt"],
-      ]) {
-        const field = page.getByTestId(testId);
-        await expect(field.getByTestId("file-input-button")).toHaveText(
-          "app.browse",
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
         );
+        const logoFile = requestFormData.get("bbb_logo_file");
+        expect(logoFile.name).toBe("logo.svg");
+        expect(logoFile.type).toBe("image/svg+xml");
+        expect(Buffer.from(await logoFile.arrayBuffer())).toEqual(
+          readFileSync("tests/Playwright/test-data/files/logo.svg"),
+        );
+        expect(requestFormData.get("bbb_logo")).toBeNull();
+        const logoDarkFile = requestFormData.get("bbb_logo_dark_file");
+        expect(logoDarkFile.name).toBe("logo-dark.svg");
+        expect(logoDarkFile.type).toBe("image/svg+xml");
+        expect(Buffer.from(await logoDarkFile.arrayBuffer())).toEqual(
+          readFileSync("tests/Playwright/test-data/files/logo-dark.svg"),
+        );
+        expect(requestFormData.get("bbb_logo_dark")).toBeNull();
+        const styleFile = requestFormData.get("bbb_style");
+        expect(styleFile.name).toBe("bbb_style.css");
+        expect(styleFile.type).toBe("text/css");
+        expect(Buffer.from(await styleFile.arrayBuffer())).toEqual(
+          readFileSync("tests/Playwright/test-data/files/bbb_style.css"),
+        );
+        const presentationFile = requestFormData.get(
+          "bbb_default_presentation",
+        );
+        expect(presentationFile.name).toBe("testFile.txt");
+        expect(presentationFile.type).toBe("text/plain");
+        expect(Buffer.from(await presentationFile.arrayBuffer())).toEqual(
+          readFileSync("tests/Playwright/test-data/files/testFile.txt"),
+        );
+        expect(requestFormData.get("bbb_default_welcome_message")).toBe(
+          "Welcome to BBB",
+        );
+      });
+
+      await test.step("shows the saved BigBlueButton files after refreshing the settings", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
+
+        const logoField = page.getByTestId("bbb-logo-field");
         await expect(
-          field.getByTestId("settings-file-delete-button"),
+          logoField.getByTestId("settings-image-url-input"),
+        ).toHaveValue("/images/logo.svg");
+        await expect(
+          logoField.getByTestId("settings-image-delete-button"),
         ).toBeVisible();
-        const viewButton = field.getByTestId("settings-file-download-button");
-        await expect(viewButton).toBeVisible();
-        await expect(viewButton).toContainText("app.download");
-        await expect(viewButton).toHaveAttribute("href", href);
-      }
+
+        const logoDarkField = page.getByTestId("bbb-logo-dark-field");
+        await expect(
+          logoDarkField.getByTestId("settings-image-url-input"),
+        ).toHaveValue("/images/logo-dark.svg");
+        await expect(
+          logoDarkField.getByTestId("settings-image-delete-button"),
+        ).toBeVisible();
+
+        for (const [testId, href] of [
+          ["bbb-style-field", "/files/bbb_style.css"],
+          ["default-presentation-field", "/files/testFile.txt"],
+        ]) {
+          const field = page.getByTestId(testId);
+          await expect(field.getByTestId("file-input-button")).toHaveText(
+            "app.browse",
+          );
+          await expect(
+            field.getByTestId("settings-file-delete-button"),
+          ).toBeVisible();
+          const viewButton = field.getByTestId("settings-file-download-button");
+          await expect(viewButton).toBeVisible();
+          await expect(viewButton).toContainText("app.download");
+          await expect(viewButton).toHaveAttribute("href", href);
+        }
+      });
     });
 
     test("deletes bbb files and images and saves the deletion", async ({
@@ -3062,84 +3148,94 @@ test.describe("Admin settings with edit permission", () => {
       await expect(page.getByTestId("application-name-field")).toBeVisible();
       await expect(saveButton).toBeEnabled();
 
-      for (const [testId, url] of [
-        ["bbb-logo-field", "/images/logo.svg"],
-        ["bbb-logo-dark-field", "/images/logo-dark.svg"],
-      ]) {
-        const field = page.getByTestId(testId);
-        const deleteButton = field.getByTestId("settings-image-delete-button");
-        const undoButton = field.getByTestId(
-          "settings-image-undo-delete-button",
+      await test.step("removes both BigBlueButton logos and checks undo", async () => {
+        for (const [testId, url] of [
+          ["bbb-logo-field", "/images/logo.svg"],
+          ["bbb-logo-dark-field", "/images/logo-dark.svg"],
+        ]) {
+          const field = page.getByTestId(testId);
+          const deleteButton = field.getByTestId(
+            "settings-image-delete-button",
+          );
+          const undoButton = field.getByTestId(
+            "settings-image-undo-delete-button",
+          );
+
+          await deleteButton.click();
+          await expect(undoButton).toBeVisible();
+          await expect(undoButton).toHaveText("app.undo_delete");
+          await expect(
+            field.getByTestId("settings-image-url-input"),
+          ).toHaveCount(0);
+          await expect(field.getByTestId("file-input-button")).toHaveCount(0);
+          await expect(deleteButton).toHaveCount(0);
+
+          await undoButton.click();
+          await expect(
+            field.getByTestId("settings-image-url-input"),
+          ).toHaveValue(url);
+          await expect(deleteButton).toBeVisible();
+
+          await deleteButton.click();
+          await expect(undoButton).toBeVisible();
+        }
+      });
+
+      await test.step("removes the stylesheet and default presentation and checks undo", async () => {
+        for (const [testId, href] of [
+          ["bbb-style-field", "/files/bbb_style.css"],
+          ["default-presentation-field", "/files/testFile.txt"],
+        ]) {
+          const field = page.getByTestId(testId);
+          const deleteButton = field.getByTestId("settings-file-delete-button");
+          const undoButton = field.getByTestId(
+            "settings-file-undo-delete-button",
+          );
+          const viewButton = field.getByTestId("settings-file-download-button");
+
+          await deleteButton.click();
+          await expect(undoButton).toBeVisible();
+          await expect(undoButton).toHaveText("app.undo_delete");
+          await expect(field.getByTestId("file-input-button")).toHaveCount(0);
+          await expect(deleteButton).toHaveCount(0);
+          await expect(viewButton).toHaveCount(0);
+
+          await undoButton.click();
+          await expect(field.getByTestId("file-input-button")).toHaveText(
+            "app.browse",
+          );
+          await expect(viewButton).toBeVisible();
+          await expect(viewButton).toContainText("app.download");
+          await expect(viewButton).toHaveAttribute("href", href);
+          await expect(deleteButton).toBeVisible();
+
+          await deleteButton.click();
+          await expect(undoButton).toBeVisible();
+        }
+      });
+
+      await test.step("clears the default welcome message", async () => {
+        const welcomeField = page.getByTestId(
+          "bbb-default-welcome-message-field",
         );
-
-        await deleteButton.click();
-        await expect(undoButton).toBeVisible();
-        await expect(undoButton).toHaveText("app.undo_delete");
-        await expect(field.getByTestId("settings-image-url-input")).toHaveCount(
-          0,
+        await expect(welcomeField).toBeVisible();
+        await expect(welcomeField).toContainText(
+          "admin.settings.bbb.default_welcome_message.title",
         );
-        await expect(field.getByTestId("file-input-button")).toHaveCount(0);
-        await expect(deleteButton).toHaveCount(0);
-
-        await undoButton.click();
-        await expect(field.getByTestId("settings-image-url-input")).toHaveValue(
-          url,
+        await expect(welcomeField).toContainText(
+          'app.char_counter_{"chars":24,"max":500}',
         );
-        await expect(deleteButton).toBeVisible();
-
-        await deleteButton.click();
-        await expect(undoButton).toBeVisible();
-      }
-
-      for (const [testId, href] of [
-        ["bbb-style-field", "/files/bbb_style.css"],
-        ["default-presentation-field", "/files/testFile.txt"],
-      ]) {
-        const field = page.getByTestId(testId);
-        const deleteButton = field.getByTestId("settings-file-delete-button");
-        const undoButton = field.getByTestId(
-          "settings-file-undo-delete-button",
+        const welcomeInput = welcomeField.locator(
+          "#bbb-default-welcome-message",
         );
-        const viewButton = field.getByTestId("settings-file-download-button");
-
-        await deleteButton.click();
-        await expect(undoButton).toBeVisible();
-        await expect(undoButton).toHaveText("app.undo_delete");
-        await expect(field.getByTestId("file-input-button")).toHaveCount(0);
-        await expect(deleteButton).toHaveCount(0);
-        await expect(viewButton).toHaveCount(0);
-
-        await undoButton.click();
-        await expect(field.getByTestId("file-input-button")).toHaveText(
-          "app.browse",
+        await expect(welcomeInput).toHaveValue("Welcome to BigBlueButton");
+        await expect(welcomeInput).toBeEnabled();
+        await welcomeInput.fill("");
+        await expect(welcomeField).toBeVisible();
+        await expect(welcomeField).toContainText(
+          'app.char_counter_{"chars":0,"max":500}',
         );
-        await expect(viewButton).toBeVisible();
-        await expect(viewButton).toContainText("app.download");
-        await expect(viewButton).toHaveAttribute("href", href);
-        await expect(deleteButton).toBeVisible();
-
-        await deleteButton.click();
-        await expect(undoButton).toBeVisible();
-      }
-
-      const welcomeField = page.getByTestId(
-        "bbb-default-welcome-message-field",
-      );
-      await expect(welcomeField).toBeVisible();
-      await expect(welcomeField).toContainText(
-        "admin.settings.bbb.default_welcome_message.title",
-      );
-      await expect(welcomeField).toContainText(
-        'app.char_counter_{"chars":24,"max":500}',
-      );
-      const welcomeInput = welcomeField.locator("#bbb-default-welcome-message");
-      await expect(welcomeInput).toHaveValue("Welcome to BigBlueButton");
-      await expect(welcomeInput).toBeEnabled();
-      await welcomeInput.fill("");
-      await expect(welcomeField).toBeVisible();
-      await expect(welcomeField).toContainText(
-        'app.char_counter_{"chars":0,"max":500}',
-      );
+      });
 
       settingsResponse.data.bbb_logo = null;
       settingsResponse.data.bbb_logo_dark = null;
@@ -3158,50 +3254,57 @@ test.describe("Admin settings with edit permission", () => {
       await expect(saveButton).toContainText("app.save");
       await saveButton.click();
 
-      const requestFormData = await getRequestFormData(
-        await postSettingsApiMock.waitForRequest(),
-      );
-      expect(requestFormData.get("bbb_logo_file")).toBeNull();
-      expect(requestFormData.get("bbb_logo")).toBe("");
-      expect(requestFormData.get("bbb_logo_dark")).toBe("");
-      expect(requestFormData.get("bbb_style")).toBe("");
-      expect(requestFormData.get("bbb_default_presentation")).toBe("");
-      expect(requestFormData.get("bbb_default_welcome_message")).toBe("");
-
-      await configRequest;
-      await expect(page.getByTestId("overlay")).toHaveCount(0);
-      await expect(saveButton).toBeEnabled();
-
-      for (const testId of ["bbb-logo-field", "bbb-logo-dark-field"]) {
-        const field = page.getByTestId(testId);
-        await expect(
-          field.getByTestId("settings-image-url-input"),
-        ).toBeVisible();
-        await expect(field.getByTestId("settings-image-url-input")).toHaveValue(
-          "",
+      await test.step("checks the submitted settings", async () => {
+        const requestFormData = await getRequestFormData(
+          await postSettingsApiMock.waitForRequest(),
         );
-        await expect(field.getByTestId("file-input-button")).toBeVisible();
-        await expect(
-          field.getByTestId("settings-image-delete-button"),
-        ).toHaveCount(0);
-        await expect(
-          field.getByTestId("settings-image-undo-delete-button"),
-        ).toHaveCount(0);
-      }
+        expect(requestFormData.get("bbb_logo_file")).toBeNull();
+        expect(requestFormData.get("bbb_logo")).toBe("");
+        expect(requestFormData.get("bbb_logo_dark")).toBe("");
+        expect(requestFormData.get("bbb_style")).toBe("");
+        expect(requestFormData.get("bbb_default_presentation")).toBe("");
+        expect(requestFormData.get("bbb_default_welcome_message")).toBe("");
+      });
 
-      for (const testId of ["bbb-style-field", "default-presentation-field"]) {
-        const field = page.getByTestId(testId);
-        await expect(field.getByTestId("file-input-button")).toBeVisible();
-        await expect(
-          field.getByTestId("settings-file-delete-button"),
-        ).toHaveCount(0);
-        await expect(
-          field.getByTestId("settings-file-download-button"),
-        ).toHaveCount(0);
-        await expect(
-          field.getByTestId("settings-file-undo-delete-button"),
-        ).toHaveCount(0);
-      }
+      await test.step("shows empty selectors after refreshing the settings", async () => {
+        await configRequest;
+        await expect(page.getByTestId("overlay")).toHaveCount(0);
+        await expect(saveButton).toBeEnabled();
+
+        for (const testId of ["bbb-logo-field", "bbb-logo-dark-field"]) {
+          const field = page.getByTestId(testId);
+          await expect(
+            field.getByTestId("settings-image-url-input"),
+          ).toBeVisible();
+          await expect(
+            field.getByTestId("settings-image-url-input"),
+          ).toHaveValue("");
+          await expect(field.getByTestId("file-input-button")).toBeVisible();
+          await expect(
+            field.getByTestId("settings-image-delete-button"),
+          ).toHaveCount(0);
+          await expect(
+            field.getByTestId("settings-image-undo-delete-button"),
+          ).toHaveCount(0);
+        }
+
+        for (const testId of [
+          "bbb-style-field",
+          "default-presentation-field",
+        ]) {
+          const field = page.getByTestId(testId);
+          await expect(field.getByTestId("file-input-button")).toBeVisible();
+          await expect(
+            field.getByTestId("settings-file-delete-button"),
+          ).toHaveCount(0);
+          await expect(
+            field.getByTestId("settings-file-download-button"),
+          ).toHaveCount(0);
+          await expect(
+            field.getByTestId("settings-file-undo-delete-button"),
+          ).toHaveCount(0);
+        }
+      });
     });
 
     test("saves empty bbb settings without sending unchanged values", async ({

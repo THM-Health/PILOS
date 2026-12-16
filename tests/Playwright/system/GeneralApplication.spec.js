@@ -7,9 +7,10 @@ test.describe("General", () => {
     await page.getByTestId("navbar-locale").click();
   });
 
-  test("all locales get rendered", async ({ page }) => {
-    const submenu = page.getByTestId("submenu").nth(2);
+  test("shows all available languages", async ({ page }) => {
+    const submenu = page.getByTestId("submenu");
 
+    await expect(submenu).toBeVisible();
     await expect(submenu.locator("li")).toHaveCount(3);
     await expect(submenu.getByTestId("navbar-locale-de")).toHaveText(
       "Deutsch (German)",
@@ -20,7 +21,7 @@ test.describe("General", () => {
     );
   });
 
-  test("changing selected locale", async ({ page }) => {
+  test("changes the selected language", async ({ page }) => {
     const submenu = page.getByTestId("submenu").nth(2);
     await expect(submenu).toBeVisible();
 

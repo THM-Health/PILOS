@@ -49,10 +49,7 @@ test.describe("Rooms view history meeting actions", () => {
       );
       await expect(dialog).toContainText("06/18/2021, 09:12");
       await expect(dialog).toContainText("meetings.stats.no_breakout_support");
-
-      await test.step("shows the loading overlay for meeting stats", async () => {
-        await expect(dialog.getByTestId("overlay")).toBeVisible();
-      });
+      await expect(dialog.getByTestId("overlay")).toBeVisible();
 
       await getMeetingStatsApiMock.waitForRequest();
       await getMeetingStatsApiMock.release();
@@ -364,7 +361,7 @@ test.describe("Rooms view history meeting actions", () => {
       ).toHaveCount(0);
     });
 
-    test("close dialog", async ({ page }) => {
+    test("closes the attendance dialog", async ({ page }) => {
       await mockApiRequest(
         page,
         "GET",

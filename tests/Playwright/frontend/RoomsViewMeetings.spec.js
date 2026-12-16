@@ -147,7 +147,7 @@ test.describe("Rooms view meetings", () => {
         await checkbox.click();
         await dialog.getByTestId("dialog-continue-button").click();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables the dialog buttons while submitting attendance consent", async () => {
           await expect(
             dialog.getByTestId("dialog-cancel-button"),
           ).toBeDisabled();
@@ -201,7 +201,7 @@ test.describe("Rooms view meetings", () => {
         await checkbox.click();
         await dialog.getByTestId("dialog-continue-button").click();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables the dialog buttons while submitting streaming consent", async () => {
           await expect(
             dialog.getByTestId("dialog-cancel-button"),
           ).toBeDisabled();
@@ -261,7 +261,7 @@ test.describe("Rooms view meetings", () => {
         }
         await dialog.getByTestId("dialog-continue-button").click();
 
-        await test.step("checks disabled controls while loading", async () => {
+        await test.step("disables the dialog buttons while submitting recording consent", async () => {
           await expect(
             dialog.getByTestId("dialog-cancel-button"),
           ).toBeDisabled();
@@ -488,68 +488,75 @@ test.describe("Rooms view meetings", () => {
             ),
           );
 
-        await page.goto("/rooms/abc-def-123");
-        await expect(dialog).toBeHidden();
-        await button.click();
+        await test.step("shows the join dialog while the request is pending", async () => {
+          await page.goto("/rooms/abc-def-123");
+          await expect(dialog).toBeHidden();
+          await button.click();
 
-        await expect(dialog).toBeVisible();
-        // Make sure that checkboxes for agreements are not shown
-        await expect(dialog.getByText("rooms.recording_info")).toHaveCount(0);
-        await expect(dialog.getByText("rooms.recording_accept")).toHaveCount(0);
-        await expect(
-          dialog.getByText("rooms.recording_video_accept"),
-        ).toHaveCount(0);
-        await expect(dialog.locator("#record-agreement")).toHaveCount(0);
-        await expect(dialog.locator("#record-video-agreement")).toHaveCount(0);
+          await expect(dialog).toBeVisible();
+          await expect(dialog.getByText("rooms.recording_info")).toHaveCount(0);
+          await expect(dialog.getByText("rooms.recording_accept")).toHaveCount(
+            0,
+          );
+          await expect(
+            dialog.getByText("rooms.recording_video_accept"),
+          ).toHaveCount(0);
+          await expect(dialog.locator("#record-agreement")).toHaveCount(0);
+          await expect(dialog.locator("#record-video-agreement")).toHaveCount(
+            0,
+          );
 
-        await test.step("checks disabled controls while loading", async () => {
           await expect(
             dialog.getByTestId("dialog-continue-button"),
           ).toBeDisabled();
         });
 
-        optionsRoomJoinOrStartApiMock.features.recording = true;
-        optionsRoomJoinOrStartApiMock.features.attendance_recording = true;
-        await postRoomJoinOrStartApiMock.release();
-        await postRoomJoinOrStartRequestsAfterChange.waitForRequest();
+        await test.step("shows the new consent requirements after validation fails", async () => {
+          optionsRoomJoinOrStartApiMock.features.recording = true;
+          optionsRoomJoinOrStartApiMock.features.attendance_recording = true;
+          await postRoomJoinOrStartApiMock.release();
+          await postRoomJoinOrStartRequestsAfterChange.waitForRequest();
 
-        // Check that checkboxes for agreements are shown
-        await expect(dialog.getByText("rooms.recording_info")).toBeVisible();
-        await expect(dialog.getByText("rooms.recording_accept")).toBeVisible();
-        await expect(
-          dialog.getByText("rooms.recording_video_accept"),
-        ).toBeVisible();
-        await expect(dialog.locator("#record-agreement")).not.toBeChecked();
-        await expect(
-          dialog.locator("#record-video-agreement"),
-        ).not.toBeChecked();
-        await expect(
-          dialog.getByTestId("dialog-continue-button"),
-        ).toBeEnabled();
+          await expect(dialog.getByText("rooms.recording_info")).toBeVisible();
+          await expect(
+            dialog.getByText("rooms.recording_accept"),
+          ).toBeVisible();
+          await expect(
+            dialog.getByText("rooms.recording_video_accept"),
+          ).toBeVisible();
+          await expect(dialog.locator("#record-agreement")).not.toBeChecked();
+          await expect(
+            dialog.locator("#record-video-agreement"),
+          ).not.toBeChecked();
+          await expect(
+            dialog.getByTestId("dialog-continue-button"),
+          ).toBeEnabled();
 
-        // Check if error messages are shown
-        await expect(
-          dialog.getByText("The consent record attendance must be accepted."),
-        ).toBeVisible();
-        await expect(
-          dialog.getByText("The consent record must be accepted."),
-        ).toBeVisible();
+          await expect(
+            dialog.getByText("The consent record attendance must be accepted."),
+          ).toBeVisible();
+          await expect(
+            dialog.getByText("The consent record must be accepted."),
+          ).toBeVisible();
+        });
 
-        // Close dialog
-        await dialog.getByTestId("dialog-cancel-button").click();
-        await expect(dialog).toBeHidden();
+        await test.step("clears validation messages when reopening the dialog", async () => {
+          await dialog.getByTestId("dialog-cancel-button").click();
+          await expect(dialog).toBeHidden();
 
-        // Check that the error messages are reset when opening the dialog again
-        await button.click();
-        await expect(dialog).toBeVisible();
-        await expect(dialog.locator("#record-agreement")).toBeVisible();
-        await expect(
-          dialog.getByText("The consent record attendance must be accepted."),
-        ).toHaveCount(0);
-        await expect(
-          dialog.getByText("The consent record must be accepted."),
-        ).toHaveCount(0);
-        expect(postRoomJoinOrStartRequestsAfterChange.requests).toHaveLength(1);
+          await button.click();
+          await expect(dialog).toBeVisible();
+          await expect(dialog.locator("#record-agreement")).toBeVisible();
+          await expect(
+            dialog.getByText("The consent record attendance must be accepted."),
+          ).toHaveCount(0);
+          await expect(
+            dialog.getByText("The consent record must be accepted."),
+          ).toHaveCount(0);
+          expect(postRoomJoinOrStartRequestsAfterChange.requests).toHaveLength(
+            1,
+          );
+        });
       });
 
       test(`422 error ${action} shows feedback for the newly required attendance agreement`, async ({
@@ -698,11 +705,7 @@ test.describe("Rooms view meetings", () => {
         await postRoomJoinOrStartRequestsAfterChange.waitForRequest();
 
         // Check that redirect to room index page worked and error message is shown
-        await expect(page).toHaveURL(
-          (url) =>
-            url.pathname.includes("/rooms") &&
-            !url.pathname.includes("/rooms/abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1158,11 +1161,7 @@ test.describe("Rooms view meetings", () => {
           await optionsRoomJoinOrStartApiMock.waitForRequest();
 
           // Check that redirect to 404 page worked and error message is shown
-          await expect(page).toHaveURL(
-            (url) =>
-              url.pathname.includes("/404") &&
-              !url.pathname.includes("/rooms/abc-def-123"),
-          );
+          await expect(page).toHaveURL((url) => url.pathname === "/404");
           await expectToastAndClose(page, [
             'app.flash.model_not_found.title_{"model":"app.model.room"}',
             'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1212,7 +1211,7 @@ test.describe("Rooms view meetings", () => {
       await expect(page.getByTestId("room-join-button")).toHaveCount(0);
     });
 
-    test("join by phone", async ({ page, roomResponse }) => {
+    test("shows the phone dial-in details", async ({ page, roomResponse }) => {
       roomResponse.data.last_meeting = {
         start: "2023-08-21T08:18:28.000000Z",
         end: null,
@@ -1252,7 +1251,7 @@ test.describe("Rooms view meetings", () => {
       await expectImageToMatchScreenshot(qrCodeField, "dial-in-qr-code.png");
     });
 
-    test("join by phone hidden if no dial-in info is available", async ({
+    test("hides the phone option when dial-in details are unavailable", async ({
       page,
       roomResponse,
     }) => {

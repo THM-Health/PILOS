@@ -9,7 +9,7 @@ const test = mergeTests(roomControllerTest, browserApisTest);
 test.describe("Rooms view browser notification", () => {
   test.use({ authenticated: true });
 
-  test("enable notifications with granted permission", async ({
+  test("enables notifications with previously granted permission", async ({
     page,
     stubNotification,
   }) => {
@@ -30,7 +30,7 @@ test.describe("Rooms view browser notification", () => {
     );
   });
 
-  test("enable notifications with denied permission", async ({
+  test("handles denied notification permission", async ({
     page,
     stubNotification,
   }) => {
@@ -47,7 +47,7 @@ test.describe("Rooms view browser notification", () => {
     );
   });
 
-  test("enable notification with default permission, but granted on request", async ({
+  test("enables notifications after permission is granted", async ({
     page,
     stubNotification,
   }) => {
@@ -78,7 +78,7 @@ test.describe("Rooms view browser notification", () => {
     );
   });
 
-  test("enable notification with default permission, but denied on request", async ({
+  test("handles a denied notification permission request", async ({
     page,
     stubNotification,
   }) => {
@@ -109,7 +109,7 @@ test.describe("Rooms view browser notification", () => {
     );
   });
 
-  test("hide enable button if not supported by browser", async ({
+  test("hides the enable button when the browser lacks notification support", async ({
     page,
     getRoomApiMock,
   }) => {
@@ -124,7 +124,9 @@ test.describe("Rooms view browser notification", () => {
     await expect(page.getByTestId("room-notification-button")).toHaveCount(0);
   });
 
-  test("hide enable button if not fully supported", async ({ page }) => {
+  test("hides the enable button when notification support is incomplete", async ({
+    page,
+  }) => {
     await page.addInitScript(() => {
       window.__constructed = [];
       window.Notification = class {
@@ -240,72 +242,79 @@ test.describe("Rooms view browser notification", () => {
       await button.click();
       await expectToastAndClose(page, "rooms.notification.enabled");
 
-      roomResponse.data.last_meeting = {
-        start: "2023-08-21T08:18:28.000000Z",
-        end: null,
-      };
-      await Promise.all([
-        getRoomApiMock.waitForNextResponse(),
-        page.getByTestId("reload-room-button").click(),
-      ]);
-      await expect.poll(async () => (await getState()).plays).toBe(1);
-      roomResponse.data.last_meeting = {
-        start: "2023-08-21T08:18:28.000000Z",
-        end: "2023-08-21T09:18:28.000000Z",
-      };
-      await Promise.all([
-        getRoomApiMock.waitForNextResponse(),
-        page.getByTestId("reload-room-button").click(),
-      ]);
-      await expect.poll(async () => (await getState()).closed).toEqual([0]);
-
-      roomResponse.data.last_meeting = {
-        start: "2023-08-21T08:18:28.000000Z",
-        end: null,
-      };
-      await Promise.all([
-        getRoomApiMock.waitForNextResponse(),
-        page.getByTestId("reload-room-button").click(),
-      ]);
-      await expect(button).toHaveCount(0);
-
-      await expect
-        .poll(async () => (await getState()).notifications)
-        .toEqual([
-          [
-            "Meeting One",
-            {
-              body: 'rooms.notification.body_{"time":"01:00"}',
-              icon: "favicon.ico",
-            },
-          ],
-          [
-            "Meeting One",
-            {
-              body: 'rooms.notification.body_{"time":"01:00"}',
-              icon: "favicon.ico",
-            },
-          ],
+      await test.step("notifies when the meeting starts", async () => {
+        roomResponse.data.last_meeting = {
+          start: "2023-08-21T08:18:28.000000Z",
+          end: null,
+        };
+        await Promise.all([
+          getRoomApiMock.waitForNextResponse(),
+          page.getByTestId("reload-room-button").click(),
         ]);
-      let state = await getState();
-      expect(state.listeners).toEqual([
-        [0, "click"],
-        [1, "click"],
-      ]);
-      expect(state.audios).toHaveLength(2);
-      for (const [audio] of state.audios) {
-        expect(audio).toMatch(/\.mp3/);
-        expect(audio).toMatch(/notification/);
-      }
-      expect(state.plays).toBe(2);
+        await expect.poll(async () => (await getState()).plays).toBe(1);
+      });
 
-      // Simulate a click on the second notification
-      await page.evaluate(() => window.__browserApis.handlers[1].click());
+      await test.step("closes the notification when the meeting ends", async () => {
+        roomResponse.data.last_meeting = {
+          start: "2023-08-21T08:18:28.000000Z",
+          end: "2023-08-21T09:18:28.000000Z",
+        };
+        await Promise.all([
+          getRoomApiMock.waitForNextResponse(),
+          page.getByTestId("reload-room-button").click(),
+        ]);
+        await expect.poll(async () => (await getState()).closed).toEqual([0]);
+      });
 
-      // Window is focused and the notification is closed (correct function set with addEventListener)
-      await expect.poll(async () => (await getState()).focus).toBe(1);
-      state = await getState();
-      expect(state.closed).toEqual([0, 1]);
+      await test.step("shows another notification when the meeting starts again", async () => {
+        roomResponse.data.last_meeting = {
+          start: "2023-08-21T08:18:28.000000Z",
+          end: null,
+        };
+        await Promise.all([
+          getRoomApiMock.waitForNextResponse(),
+          page.getByTestId("reload-room-button").click(),
+        ]);
+        await expect(button).toHaveCount(0);
+
+        await expect
+          .poll(async () => (await getState()).notifications)
+          .toEqual([
+            [
+              "Meeting One",
+              {
+                body: 'rooms.notification.body_{"time":"01:00"}',
+                icon: "favicon.ico",
+              },
+            ],
+            [
+              "Meeting One",
+              {
+                body: 'rooms.notification.body_{"time":"01:00"}',
+                icon: "favicon.ico",
+              },
+            ],
+          ]);
+        const state = await getState();
+        expect(state.listeners).toEqual([
+          [0, "click"],
+          [1, "click"],
+        ]);
+        expect(state.audios).toHaveLength(2);
+        for (const [audio] of state.audios) {
+          expect(audio).toMatch(/\.mp3/);
+          expect(audio).toMatch(/notification/);
+        }
+        expect(state.plays).toBe(2);
+      });
+
+      await test.step("focuses the window and closes the notification on click", async () => {
+        await page.evaluate(() => window.__browserApis.handlers[1].click());
+
+        await expect.poll(async () => (await getState()).focus).toBe(1);
+        const state = await getState();
+        expect(state.closed).toEqual([0, 1]);
+      });
     });
 
     test("notifications can be disabled", async ({

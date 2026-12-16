@@ -19,11 +19,11 @@ test.describe("Admin servers view", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/servers/1");
   });
 
-  test("visit with user without permission to view servers", async ({
+  test("redirects to the home page without permission to view servers", async ({
     page,
     currentUserResponse,
   }) => {
@@ -33,7 +33,7 @@ test.describe("Admin servers view", () => {
 
     await expectToastAndClose(page, "app.flash.unauthorized");
 
-    await expect(page).not.toHaveURL(/\/admin\/servers\/1/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator("h1")).toContainText("home.title");
   });
@@ -475,7 +475,7 @@ test.describe("Admin servers view", () => {
     }
   });
 
-  test.describe("open view errors", () => {
+  test.describe("loading errors", () => {
     test("500 error shows an overlay and can be retried", async ({
       page,
       serverResponse,

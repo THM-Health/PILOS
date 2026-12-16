@@ -17,11 +17,11 @@ test.describe("Admin servers index", () => {
     currentUserResponse.data.permissions = ["admin.view", "servers.viewAny"];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/servers");
   });
 
-  test("visit with user without permission to view servers", async ({
+  test("redirects to the home page without permission to view servers", async ({
     page,
     currentUserResponse,
   }) => {
@@ -33,7 +33,7 @@ test.describe("Admin servers index", () => {
 
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/servers/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("load servers", () => {
@@ -102,10 +102,7 @@ test.describe("Admin servers index", () => {
       await expect(page.getByTestId("servers-add-button")).toHaveCount(0);
       await expect(page.getByText("admin.servers.usage_info")).toBeVisible();
       await expect(page.getByTestId("server-item")).toHaveCount(5);
-
-      await test.step("breadcrumb", async () => {
-        await expectAdminBreadcrumbs(page, "admin.breadcrumbs.servers.index");
-      });
+      await expectAdminBreadcrumbs(page, "admin.breadcrumbs.servers.index");
 
       await test.step("headers", async () => {
         const headers = [
@@ -375,7 +372,7 @@ test.describe("Admin servers index", () => {
     });
   });
 
-  test("load servers page out of bounds", async ({
+  test("returns to the first page when the requested page is out of range", async ({
     page,
     getServersApiMock,
   }) => {
@@ -430,7 +427,7 @@ test.describe("Admin servers index", () => {
   });
 
   test.describe("server search", () => {
-    test("initial request has no query", async ({
+    test("requests the first page without a search query", async ({
       page,
       getServersApiMock,
     }) => {
@@ -445,7 +442,7 @@ test.describe("Admin servers index", () => {
       ).toHaveValue("");
     });
 
-    test("no servers found for search query", async ({
+    test("shows an empty result when no servers match the search", async ({
       page,
       serversResponse,
       getServersApiMock,
@@ -475,7 +472,7 @@ test.describe("Admin servers index", () => {
       await expect(page.getByTestId("server-item")).toHaveCount(0);
     });
 
-    test("no servers available, search with enter", async ({
+    test("shows an empty list when searching for servers with Enter", async ({
       page,
       serversResponse,
       getServersApiMock,
@@ -532,7 +529,7 @@ test.describe("Admin servers index", () => {
         await expectActivePage(page, 0);
       });
 
-      test("search query stays the same when changing the page", async ({
+      test("keeps the search query when changing the page", async ({
         page,
         getServersApiMock,
       }) => {
@@ -559,7 +556,7 @@ test.describe("Admin servers index", () => {
         await expectActivePage(page, 1);
       });
 
-      test("changing the search query resets the page", async ({
+      test("resets the page when changing the search query", async ({
         page,
         getServersApiMock,
       }) => {
@@ -650,30 +647,28 @@ test.describe("Admin servers index", () => {
         await expect(page.getByTestId("server-item")).toHaveCount(5);
 
         getServersApiMock.respondWithPage({ currentPage: 1, lastPage: 5 });
-        const request = getServersApiMock.waitForNextRequest();
+        const request = getServersApiMock.waitForNextResponse();
         await page.getByTestId("server-header-cell").nth(1).click();
-        const query = getRequestQuery(await request);
-        expect(query).toMatchObject({
+        expect(getRequestQuery(await request)).toMatchObject({
           page: "1",
           sort_by: "status",
           sort_direction: "asc",
         });
         await expect(page.getByTestId("server-item")).toHaveCount(1);
-        await expect(page.getByTestId("server-item")).toContainText(
-          "Server 01",
-        );
       });
 
-      test("sorts servers", async ({ page }) => {
+      test("shows the first page sorted by status", async ({ page }) => {
         const headers = page.getByTestId("server-header-cell");
         await expect(headers.nth(0)).toHaveAttribute("data-p-sorted", "false");
         await expect(headers.nth(1)).toHaveAttribute("data-p-sorted", "true");
-
+        await expect(page.getByTestId("server-item")).toContainText(
+          "Server 01",
+        );
         await expect(page.getByTestId("paginator-page")).toHaveCount(5);
         await expectActivePage(page, 0);
       });
 
-      test("sorting stays the same when changing the page", async ({
+      test("keeps the sorting when changing the page", async ({
         page,
         getServersApiMock,
       }) => {
@@ -701,7 +696,7 @@ test.describe("Admin servers index", () => {
         );
       });
 
-      test("changing the direction resets the page", async ({
+      test("resets the page when changing the sort direction", async ({
         page,
         getServersApiMock,
       }) => {
@@ -732,7 +727,7 @@ test.describe("Admin servers index", () => {
         );
       });
 
-      test("changing the column resets the sorting of the previous one", async ({
+      test("clears the previous sorting when changing the column", async ({
         page,
         getServersApiMock,
       }) => {
@@ -752,7 +747,7 @@ test.describe("Admin servers index", () => {
       });
     });
 
-    test("sorting by version stays the same when changing the page", async ({
+    test("keeps the version sorting when changing the page", async ({
       page,
       getServersApiMock,
     }) => {
@@ -786,7 +781,7 @@ test.describe("Admin servers index", () => {
       await expect(page.getByTestId("server-item")).toContainText("Server 02");
     });
 
-    test("changing the sorting resets the page", async ({
+    test("resets the page when changing the sorting", async ({
       page,
       getServersApiMock,
     }) => {
@@ -815,7 +810,7 @@ test.describe("Admin servers index", () => {
       await expect(headers.nth(4)).toHaveAttribute("aria-sort", "ascending");
     });
 
-    test("sort by participant and video count", async ({
+    test("sorts servers by participant and video count", async ({
       page,
       getServersApiMock,
     }) => {

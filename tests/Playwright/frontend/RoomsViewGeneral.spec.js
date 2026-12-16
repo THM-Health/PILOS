@@ -458,7 +458,7 @@ test.describe("Rooms view general", () => {
         );
       });
 
-      test("copy invitation message", async ({
+      test("copies the invitation message", async ({
         page,
         baseURL,
         readClipboard,
@@ -479,7 +479,7 @@ test.describe("Rooms view general", () => {
         expect(clipboard.html).toContain(expectedHtml);
       });
 
-      test("copy room link", async ({ page, baseURL, readClipboard }) => {
+      test("copies the room link", async ({ page, baseURL, readClipboard }) => {
         const link = `${baseURL}/rooms/abc-def-123#accessCode=508307005`;
         await page.getByTestId("room-invitation-copy-link-button").click();
         await expectToastAndClose(page, "rooms.invitation.copied_url");
@@ -492,7 +492,7 @@ test.describe("Rooms view general", () => {
         expect(clipboard.html).toContain(`<a href="${link}">${link}</a>`);
       });
 
-      test("copy room access code", async ({ page, readClipboard }) => {
+      test("copies the room access code", async ({ page, readClipboard }) => {
         await page.getByTestId("room-invitation-copy-code-button").click();
         await expectToastAndClose(page, "rooms.invitation.copied_code");
 
@@ -520,7 +520,7 @@ test.describe("Rooms view general", () => {
           await expect(page.locator("#invitationCode")).toHaveValue(code);
         });
 
-        test("copy invitation message", async ({
+        test("copies the invitation message", async ({
           page,
           baseURL,
           readClipboard,
@@ -534,7 +534,7 @@ test.describe("Rooms view general", () => {
           );
         });
 
-        test("copy room access code", async ({ page, readClipboard }) => {
+        test("copies the room access code", async ({ page, readClipboard }) => {
           await page.getByTestId("room-invitation-copy-code-button").click();
           await expectToastAndClose(page, "rooms.invitation.copied_code");
 
@@ -562,7 +562,7 @@ test.describe("Rooms view general", () => {
         await expect(page.locator("#invitationCode")).toHaveCount(0);
       });
 
-      test("copy invitation message", async ({
+      test("copies the invitation message", async ({
         page,
         baseURL,
         readClipboard,
@@ -583,7 +583,9 @@ test.describe("Rooms view general", () => {
         expect(clipboard.html).toContain(expectedHtml);
       });
 
-      test("copy room access code is not available", async ({ page }) => {
+      test("hides the option to copy the room access code", async ({
+        page,
+      }) => {
         await expect(
           page.getByTestId("room-copy-invitation-button"),
         ).toBeVisible();
@@ -613,7 +615,7 @@ test.describe("Rooms view general", () => {
       roomResponse.data.allow_membership = true;
     });
 
-    test("join membership", async ({
+    test("joins the room as a member", async ({
       page,
       roomResponse,
       postRoomAuthApiMock,
@@ -646,10 +648,7 @@ test.describe("Rooms view general", () => {
       );
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await joinButton.click();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(joinButton).toBeDisabled();
-      });
+      await expect(joinButton).toBeDisabled();
 
       await postRoomMembershipApiMock.release();
 
@@ -662,7 +661,7 @@ test.describe("Rooms view general", () => {
       ).toBeVisible();
     });
 
-    test("end membership", async ({
+    test("ends the room membership", async ({
       page,
       roomResponse,
       postRoomAuthApiMock,
@@ -710,10 +709,7 @@ test.describe("Rooms view general", () => {
       const continueButton = page.getByTestId("dialog-continue-button");
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await continueButton.click();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(continueButton).toBeDisabled();
-      });
+      await expect(continueButton).toBeDisabled();
 
       await deleteRoomMembershipApiMock.release();
 
@@ -884,11 +880,7 @@ test.describe("Rooms view general", () => {
         await page.getByTestId("room-join-membership-button").click();
 
         await postRoomMembershipApiMock.waitForRequest();
-        await expect(page).toHaveURL(
-          (url) =>
-            url.href.includes("/rooms") &&
-            !url.href.includes("rooms/abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -975,11 +967,7 @@ test.describe("Rooms view general", () => {
         await page.getByTestId("dialog-continue-button").click();
 
         await deleteRoomMembershipApiMock.waitForRequest();
-        await expect(page).toHaveURL(
-          (url) =>
-            url.href.includes("/rooms") &&
-            !url.href.includes("rooms/abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -995,7 +983,7 @@ test.describe("Rooms view general", () => {
       roomResponse.data.allow_membership = true;
     });
 
-    test("add room to favorites", async ({
+    test("adds the room to favorites", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -1018,10 +1006,7 @@ test.describe("Rooms view general", () => {
       );
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await button.click();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(button).toBeDisabled();
-      });
+      await expect(button).toBeDisabled();
 
       await postRoomFavoritesApiMock.release();
 
@@ -1034,7 +1019,7 @@ test.describe("Rooms view general", () => {
       );
     });
 
-    test("remove room from favorites", async ({
+    test("removes the room from favorites", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -1058,10 +1043,7 @@ test.describe("Rooms view general", () => {
       );
       const roomRequest = getRoomApiMock.waitForNextRequest();
       await button.click();
-
-      await test.step("checks disabled controls while loading", async () => {
-        await expect(button).toBeDisabled();
-      });
+      await expect(button).toBeDisabled();
 
       await deleteRoomFavoritesApiMock.release();
 
@@ -1153,11 +1135,7 @@ test.describe("Rooms view general", () => {
         await page.getByTestId("room-favorites-button").click();
 
         await postRoomFavoritesApiMock.waitForRequest();
-        await expect(page).toHaveURL(
-          (url) =>
-            url.href.includes("/rooms") &&
-            !url.href.includes("rooms/abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1250,11 +1228,7 @@ test.describe("Rooms view general", () => {
         await page.getByTestId("room-favorites-button").click();
 
         await deleteRoomFavoritesApiMock.waitForRequest();
-        await expect(page).toHaveURL(
-          (url) =>
-            url.href.includes("/rooms") &&
-            !url.href.includes("rooms/abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/rooms");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1296,10 +1270,6 @@ test.describe("Rooms view general", () => {
       roomResponse,
       getRoomApiMock,
     }) => {
-      await test.step("shows the error state", async () => {
-        await expect(page.getByTestId("no-room-overlay")).toBeVisible();
-      });
-
       await expect(page.getByTestId("no-room-overlay")).toBeVisible();
 
       const getRoomRequestsAfterChange = getRoomApiMock.respondWith({
@@ -1327,10 +1297,7 @@ test.describe("Rooms view general", () => {
     await page.goto("/rooms/abc-def-123");
 
     // Check redirect to room index page
-    await expect(page).toHaveURL(
-      (url) =>
-        url.href.includes("/rooms") && !url.href.includes("rooms/abc-def-123"),
-    );
+    await expect(page).toHaveURL((url) => url.pathname === "/rooms");
     await expectToastAndClose(page, [
       'app.flash.model_not_found.title_{"model":"app.model.room"}',
       'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1346,17 +1313,14 @@ test.describe("Rooms view general", () => {
       await page.goto("/rooms/abc-def-123");
 
       // Check redirect to 404 page
-      await expect(page).toHaveURL(
-        (url) =>
-          url.href.includes("/404") && !url.href.includes("/rooms/abc-def-123"),
-      );
+      await expect(page).toHaveURL((url) => url.pathname === "/404");
       await expectToastAndClose(page, [
         'app.flash.model_not_found.title_{"model":"app.model.room"}',
         'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
       ]);
     });
 
-    test("auto-reload", async ({
+    test("reloads the room automatically", async ({
       page,
       configResponse,
       roomResponse,
@@ -1450,11 +1414,7 @@ test.describe("Rooms view general", () => {
         await getRoomRequestsAfterChange.waitForRequest();
 
         // Check redirect to 404 page worked
-        await expect(page).toHaveURL(
-          (url) =>
-            url.href.includes("/404") &&
-            !url.href.includes("/rooms/abc-def-123"),
-        );
+        await expect(page).toHaveURL((url) => url.pathname === "/404");
         await expectToastAndClose(page, [
           'app.flash.model_not_found.title_{"model":"app.model.room"}',
           'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1552,8 +1512,8 @@ test.describe("Rooms view general", () => {
     });
   });
 
-  test.describe("reload with room not found as authenticated user", () => {
-    test("404 error redirects to the room index after the authenticated room reload fails", async ({
+  test.describe("reload errors as an authenticated user", () => {
+    test("404 error redirects to the room index", async ({
       page,
       roomResponse,
       getRoomApiMock,
@@ -1570,11 +1530,7 @@ test.describe("Rooms view general", () => {
       await getRoomRequestsAfterChange.waitForRequest();
 
       // Check redirect to room index page worked
-      await expect(page).toHaveURL(
-        (url) =>
-          url.href.includes("/rooms") &&
-          !url.href.includes("rooms/abc-def-123"),
-      );
+      await expect(page).toHaveURL((url) => url.pathname === "/rooms");
       await expectToastAndClose(page, [
         'app.flash.model_not_found.title_{"model":"app.model.room"}',
         'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -1582,7 +1538,10 @@ test.describe("Rooms view general", () => {
     });
   });
 
-  test("hide room owner if not provided", async ({ page, roomResponse }) => {
+  test("hides the room owner when none is provided", async ({
+    page,
+    roomResponse,
+  }) => {
     delete roomResponse.data.owner;
 
     await page.goto("/rooms/abc-def-123");

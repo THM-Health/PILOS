@@ -21,11 +21,11 @@ test.describe("Admin roles index", () => {
     currentUserResponse.data.permissions = ["admin.view", "roles.viewAny"];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/roles");
   });
 
-  test("visit with user without permission to view roles", async ({
+  test("redirects to the home page without permission to view roles", async ({
     page,
     currentUserResponse,
   }) => {
@@ -37,7 +37,7 @@ test.describe("Admin roles index", () => {
 
     // Check if the welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/roles/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test.describe("load roles", () => {
@@ -300,7 +300,10 @@ test.describe("Admin roles index", () => {
   });
 
   test.describe("role search", () => {
-    test("initial request has no query", async ({ page, getRolesApiMock }) => {
+    test("requests the first page without a search query", async ({
+      page,
+      getRolesApiMock,
+    }) => {
       const request = getRolesApiMock.waitForNextRequest();
       await page.goto("/admin/roles");
       const query = getRequestQuery(await request);
@@ -312,7 +315,7 @@ test.describe("Admin roles index", () => {
       ).toHaveValue("");
     });
 
-    test("no roles found for search query", async ({
+    test("shows an empty result when no roles match the search", async ({
       page,
       rolesResponse,
       getRolesApiMock,
@@ -340,7 +343,7 @@ test.describe("Admin roles index", () => {
       await expect(page.getByTestId("role-item")).toHaveCount(0);
     });
 
-    test("no roles available, search with enter key", async ({
+    test("shows an empty list when searching for roles with Enter", async ({
       page,
       rolesResponse,
       getRolesApiMock,
@@ -370,27 +373,28 @@ test.describe("Admin roles index", () => {
       await expect(page.getByTestId("role-item")).toHaveCount(0);
     });
 
-    test.describe("with multiple pages", () => {
-      test.beforeEach(async ({ page, rolesResponse, getRolesApiMock }) => {
+    test.describe("with paginated search results", () => {
+      test.beforeEach(async ({ page, getRolesApiMock }) => {
         await page.goto("/admin/roles");
         await expect(page.getByTestId("role-item")).toHaveCount(3);
 
-        rolesResponse.data = rolesResponse.data.slice(0, 1);
-        Object.assign(rolesResponse.meta, {
-          last_page: 2,
-          per_page: 1,
-          to: 1,
-          total: 2,
+        getRolesApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 2,
+          meta: { total: 2 },
         });
-
-        await page.getByTestId("role-search").locator("input").fill("e");
-        const request = getRolesApiMock.waitForNextRequest();
-        await page.getByTestId("role-search").locator("button").click();
-        const query = getRequestQuery(await request);
-        expect(query).toMatchObject({ query: "e", page: "1" });
+        const search = page.getByTestId("role-search");
+        await search.locator("input").fill("e");
+        const request = getRolesApiMock.waitForNextResponse();
+        await search.locator("button").click();
+        expect(getRequestQuery(await request)).toMatchObject({
+          query: "e",
+          page: "1",
+        });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
       });
 
-      test("shows matching roles and pagination", async ({ page }) => {
+      test("shows the first page of matching roles", async ({ page }) => {
         await expect(page.getByTestId("role-item")).toHaveCount(1);
         await expect(page.getByTestId("role-item").nth(0)).toContainText(
           "Superuser",
@@ -398,26 +402,18 @@ test.describe("Admin roles index", () => {
         await expect(page.getByTestId("role-item").nth(0)).toContainText(
           "admin.roles.superuser",
         );
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
-      test("search query stays after changing the page", async ({
+      test("keeps the search query when changing the page", async ({
         page,
-        rolesResponse,
         getRolesApiMock,
       }) => {
-        const all = readTestData("roles.json");
-        rolesResponse.data = all.data.slice(1, 2);
-        rolesResponse.meta = {
-          ...all.meta,
-          current_page: 2,
-          from: 2,
-          last_page: 2,
-          per_page: 1,
-          to: 2,
-          total: 2,
-        };
+        getRolesApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 2,
+          meta: { total: 2 },
+        });
 
         const request = getRolesApiMock.waitForNextRequest();
         await page.getByTestId("paginator-next-button").nth(1).click();
@@ -434,35 +430,23 @@ test.describe("Admin roles index", () => {
         );
       });
 
-      test("page is reset when the search query changes", async ({
+      test("resets the page when changing the search query", async ({
         page,
-        rolesResponse,
         getRolesApiMock,
       }) => {
-        const all = readTestData("roles.json");
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
-        rolesResponse.data = all.data.slice(1, 2);
-        rolesResponse.meta = {
-          ...all.meta,
-          current_page: 2,
-          from: 2,
-          last_page: 2,
-          per_page: 1,
-          to: 2,
-          total: 2,
-        };
+        getRolesApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 2,
+          meta: { total: 2 },
+        });
         await page.getByTestId("paginator-next-button").nth(1).click();
         await expectActivePage(page, 1);
 
-        rolesResponse.data = all.data.slice(0, 1);
-        rolesResponse.meta = {
-          ...all.meta,
-          last_page: 2,
-          per_page: 1,
-          to: 1,
-          total: 2,
-        };
-
+        getRolesApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 2,
+          meta: { total: 2 },
+        });
         const input = page.getByTestId("role-search").locator("input");
         await input.fill("o");
         const request = getRolesApiMock.waitForNextRequest();
@@ -484,7 +468,7 @@ test.describe("Admin roles index", () => {
       ];
     });
 
-    test("initial sorting and sortable columns", async ({
+    test("shows sortable columns and uses the default sorting", async ({
       page,
       getRolesApiMock,
     }) => {
@@ -512,7 +496,7 @@ test.describe("Admin roles index", () => {
       );
     });
 
-    test.describe("after loading", () => {
+    test.describe("with paginated results", () => {
       test.beforeEach(async ({ page, rolesResponse }) => {
         await page.goto("/admin/roles");
         await expect(page.getByTestId("role-item")).toHaveCount(3);
@@ -521,7 +505,10 @@ test.describe("Admin roles index", () => {
         Object.assign(rolesResponse.meta, { last_page: 3, per_page: 1, to: 1 });
       });
 
-      test("change sorting direction", async ({ page, getRolesApiMock }) => {
+      test("sorts roles by name in descending order", async ({
+        page,
+        getRolesApiMock,
+      }) => {
         const header = page.getByTestId("role-header-cell").nth(0);
         const request = getRolesApiMock.waitForNextRequest();
         await header.click();
@@ -544,7 +531,7 @@ test.describe("Admin roles index", () => {
         await expectActivePage(page, 0);
       });
 
-      test("sorting stays after changing the page", async ({
+      test("keeps the sorting when changing the page", async ({
         page,
         rolesResponse,
         getRolesApiMock,
@@ -582,7 +569,7 @@ test.describe("Admin roles index", () => {
         );
       });
 
-      test("page is reset when the sorting changes", async ({
+      test("resets the page when changing the sorting", async ({
         page,
         rolesResponse,
         getRolesApiMock,
@@ -725,7 +712,7 @@ test.describe("Admin roles index", () => {
     }
   });
 
-  test("loading state during reload", async ({
+  test("shows the loading state during reload", async ({
     page,
     currentUserResponse,
     rolesResponse,

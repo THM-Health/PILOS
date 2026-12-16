@@ -45,7 +45,7 @@ test.describe("Logout", () => {
     await expect(page).not.toHaveURL(/\/logout/);
   });
 
-  test("successful logout with redirect", async ({
+  test("redirects after a successful logout", async ({
     page,
     postLogoutApiMock,
   }) => {

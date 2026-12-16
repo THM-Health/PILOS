@@ -24,7 +24,7 @@ test.describe("Admin streaming settings with view permission", () => {
     configResponse.data.streaming.enabled = false;
 
     await page.goto("/admin/streaming_settings");
-    await expect(page).toHaveURL(/\/404/);
+    await expect(page).toHaveURL((url) => url.pathname === "/404");
   });
 
   test("shows empty general settings read-only", async ({ page }) => {

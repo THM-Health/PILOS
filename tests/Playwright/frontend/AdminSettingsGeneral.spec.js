@@ -23,11 +23,11 @@ test.describe("Admin settings general", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin/settings");
   });
 
-  test("visit with user without permission to view settings", async ({
+  test("redirects to the home page without permission to view settings", async ({
     page,
     currentUserResponse,
   }) => {
@@ -39,7 +39,7 @@ test.describe("Admin settings general", () => {
 
     // Check if welcome page is shown
     await expect(page.locator("h1")).toContainText("home.title");
-    await expect(page).not.toHaveURL(/\/admin\/settings/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
   });
 
   test("loading state with view permission only", async ({

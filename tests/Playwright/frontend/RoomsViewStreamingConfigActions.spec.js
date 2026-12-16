@@ -42,7 +42,9 @@ test.describe("Rooms view streaming config actions", () => {
   });
 
   test.describe("load", () => {
-    test("default settings", async ({ page }) => {
+    test("shows streaming disabled with an empty URL and no pause image", async ({
+      page,
+    }) => {
       const dialog = page.getByTestId("room-streaming-config-dialog");
       await expect(dialog).toBeVisible();
       await expect(dialog.getByTestId("overlay")).toHaveCount(0);
@@ -69,7 +71,7 @@ test.describe("Rooms view streaming config actions", () => {
       ).toHaveCount(0);
     });
 
-    test("enabled with url and pause image", async ({
+    test("shows the configured streaming URL and room-specific pause image", async ({
       page,
       baseURL,
       roomStreamingConfigResponse,
@@ -108,7 +110,7 @@ test.describe("Rooms view streaming config actions", () => {
       ).toHaveCount(1);
     });
 
-    test("room type default pause image", async ({
+    test("falls back to the room type pause image", async ({
       page,
       baseURL,
       roomStreamingConfigResponse,
@@ -134,7 +136,7 @@ test.describe("Rooms view streaming config actions", () => {
       ).toHaveCount(0);
     });
 
-    test("system default pause image", async ({
+    test("falls back to the system pause image", async ({
       page,
       baseURL,
       roomStreamingConfigResponse,
@@ -159,7 +161,7 @@ test.describe("Rooms view streaming config actions", () => {
     });
   });
 
-  test.describe("load with error", () => {
+  test.describe("loading errors", () => {
     test.beforeEach(async ({ page, getRoomStreamingConfigApiMock }) => {
       await page.getByTestId("dialog-cancel-button").click();
       getRoomStreamingConfigApiMock.respondWith({
@@ -227,11 +229,7 @@ test.describe("Rooms view streaming config actions", () => {
     await page.getByTestId("streaming-config-button").click();
     await getRoomStreamingConfigRequestsAfterChange.waitForRequest();
 
-    await expect(page).toHaveURL(
-      (url) =>
-        url.pathname.includes("/rooms") &&
-        !url.pathname.includes("abc-def-123"),
-    );
+    await expect(page).toHaveURL((url) => url.pathname === "/rooms");
     await expectToastAndClose(page, [
       'app.flash.model_not_found.title_{"model":"app.model.room"}',
       'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -239,7 +237,7 @@ test.describe("Rooms view streaming config actions", () => {
   });
 
   test.describe("edit settings", () => {
-    test("save streaming settings", async ({
+    test("enables streaming and saves the URL and pause image", async ({
       page,
       roomStreamingConfigResponse,
     }) => {
@@ -320,9 +318,7 @@ test.describe("Rooms view streaming config actions", () => {
         },
       );
 
-      test("save without changes does not send the pause image", async ({
-        page,
-      }) => {
+      test("omits the unchanged pause image when saving", async ({ page }) => {
         const dialog = page.getByTestId("room-streaming-config-dialog");
         const postRoomStreamingConfigApiMock = await mockApiRequest(
           page,
@@ -347,7 +343,9 @@ test.describe("Rooms view streaming config actions", () => {
         await expect(dialog).toHaveCount(0);
       });
 
-      test("delete streaming settings", async ({ page }) => {
+      test("disables streaming and clears the URL and pause image", async ({
+        page,
+      }) => {
         const dialog = page.getByTestId("room-streaming-config-dialog");
         await expect(dialog.locator("#streaming-url")).toHaveValue(
           "rtmps://streaming.example.com/stream/bbb",
@@ -517,11 +515,7 @@ test.describe("Rooms view streaming config actions", () => {
       await saveButton.click();
       await postRoomStreamingConfigApiMock.waitForRequest();
 
-      await expect(page).toHaveURL(
-        (url) =>
-          url.pathname.includes("/rooms") &&
-          !url.pathname.includes("abc-def-123"),
-      );
+      await expect(page).toHaveURL((url) => url.pathname === "/rooms");
       await expectToastAndClose(page, [
         'app.flash.model_not_found.title_{"model":"app.model.room"}',
         'app.flash.model_not_found.details_{"ids":"abc-def-123"}',
@@ -530,7 +524,10 @@ test.describe("Rooms view streaming config actions", () => {
   });
 
   test.describe("permissions", () => {
-    test("co-owner can edit", async ({ page, roomResponse }) => {
+    test("allows co-owners to edit streaming settings", async ({
+      page,
+      roomResponse,
+    }) => {
       roomResponse.data.owner = { id: 2, name: "Max Doe" };
       roomResponse.data.is_member = true;
       roomResponse.data.is_co_owner = true;
@@ -552,7 +549,7 @@ test.describe("Rooms view streaming config actions", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toHaveCount(1);
     });
 
-    test("rooms.viewAll can only view", async ({
+    test("shows read-only streaming settings with rooms.viewAll", async ({
       page,
       currentUserResponse,
       roomResponse,
@@ -582,7 +579,7 @@ test.describe("Rooms view streaming config actions", () => {
       await expect(dialog.getByTestId("dialog-save-button")).toHaveCount(0);
     });
 
-    test("rooms.manage can edit", async ({
+    test("allows editing streaming settings with rooms.manage", async ({
       page,
       currentUserResponse,
       roomResponse,

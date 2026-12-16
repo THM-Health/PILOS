@@ -24,11 +24,11 @@ test.describe("Meetings index", () => {
     ];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/meetings");
   });
 
-  test("visit with user without permission to view meetings", async ({
+  test("redirects to the home page without permission to view meetings", async ({
     page,
     currentUserResponse,
   }) => {
@@ -39,14 +39,14 @@ test.describe("Meetings index", () => {
     await expectToastAndClose(page, "app.flash.unauthorized");
 
     // Check if the welcome page is shown
-    await expect(page).not.toHaveURL(/\/admin\/meetings/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "home.title",
     );
   });
 
   test.describe("loading", () => {
-    test("loading state while meetings are loaded", async ({
+    test("shows the loading state while loading meetings", async ({
       page,
       meetingsResponse,
       getMeetingsApiMock,
@@ -72,7 +72,7 @@ test.describe("Meetings index", () => {
       await expect(page.getByTestId("meetings-reload-button")).toBeEnabled();
     });
 
-    test("loading state during reload", async ({
+    test("shows the loading state during reload", async ({
       page,
       meetingsResponse,
       getMeetingsApiMock,
@@ -227,7 +227,7 @@ test.describe("Meetings index", () => {
       });
     });
 
-    test("view room of meeting", async ({ page }) => {
+    test("opens the meeting's room", async ({ page }) => {
       const item = page.getByTestId("meeting-item").nth(0);
       await expect(item).toContainText("02/12/2021, 19:09");
       await expect(item).toContainText("Meeting One");
@@ -239,7 +239,7 @@ test.describe("Meetings index", () => {
     });
   });
 
-  test.describe("load errors", () => {
+  test.describe("loading errors", () => {
     test("500 error offers retry after the initial load fails", async ({
       page,
       getMeetingsApiMock,
@@ -364,7 +364,7 @@ test.describe("Meetings index", () => {
     });
   });
 
-  test("load meetings page out of bounds", async ({
+  test("returns to the first page when the requested page is out of range", async ({
     page,
     getMeetingsApiMock,
   }) => {
@@ -417,7 +417,7 @@ test.describe("Meetings index", () => {
   });
 
   test.describe("search", () => {
-    test("initial request has no query", async ({
+    test("requests the first page without a search query", async ({
       page,
       getMeetingsApiMock,
     }) => {
@@ -432,7 +432,7 @@ test.describe("Meetings index", () => {
       ).toHaveValue("");
     });
 
-    test("no meetings found for search query", async ({
+    test("shows an empty result when no meetings match the search", async ({
       page,
       getMeetingsApiMock,
     }) => {
@@ -454,7 +454,7 @@ test.describe("Meetings index", () => {
       await expect(page.getByTestId("meeting-item")).toHaveCount(0);
     });
 
-    test("no meetings available, search with enter", async ({
+    test("shows an empty list when searching for meetings with Enter", async ({
       page,
       getMeetingsApiMock,
     }) => {
@@ -478,7 +478,7 @@ test.describe("Meetings index", () => {
       await expect(page.getByTestId("meeting-item")).toHaveCount(0);
     });
 
-    test.describe("with result on 2 pages", () => {
+    test.describe("with paginated search results", () => {
       test.beforeEach(async ({ page, getMeetingsApiMock }) => {
         await page.goto("/meetings");
         await expect(page.getByTestId("meeting-item")).toHaveCount(3);
@@ -489,27 +489,26 @@ test.describe("Meetings index", () => {
           meta: { total: 2 },
         });
 
-        const request = getMeetingsApiMock.waitForNextRequest();
         const search = page.getByTestId("meeting-search");
         await search.locator("input").fill("Meeting");
+        const request = getMeetingsApiMock.waitForNextResponse();
         await search.getByRole("button").click();
-
-        const query = getRequestQuery(await request);
-        expect(query.query).toBe("Meeting");
-        expect(query).toMatchObject({ page: "1" });
+        expect(getRequestQuery(await request)).toMatchObject({
+          query: "Meeting",
+          page: "1",
+        });
+        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
       });
 
-      test("shows result and pagination", async ({ page }) => {
+      test("shows the first page of matching meetings", async ({ page }) => {
         const items = page.getByTestId("meeting-item");
         await expect(items).toHaveCount(1);
         await expect(items.nth(0)).toContainText("02/12/2021, 19:09");
         await expect(items.nth(0)).toContainText("Meeting One");
-
-        await expect(page.getByTestId("paginator-page")).toHaveCount(2);
         await expectActivePage(page, 0);
       });
 
-      test("search query stays the same when changing the page", async ({
+      test("keeps the search query when changing the page", async ({
         page,
         getMeetingsApiMock,
       }) => {
@@ -538,7 +537,7 @@ test.describe("Meetings index", () => {
         await expect(items.nth(0)).toContainText("Meeting Two");
       });
 
-      test("page is reset when the search query changes", async ({
+      test("resets the page when changing the search query", async ({
         page,
         getMeetingsApiMock,
       }) => {
@@ -571,7 +570,10 @@ test.describe("Meetings index", () => {
   });
 
   test.describe("sorting", () => {
-    test.beforeEach(async ({ page, getMeetingsApiMock }) => {
+    test("shows sortable columns and uses the default sorting", async ({
+      page,
+      getMeetingsApiMock,
+    }) => {
       const request = getMeetingsApiMock.waitForNextRequest();
       await page.goto("/meetings");
       expect(getRequestQuery(await request)).toMatchObject({
@@ -579,9 +581,7 @@ test.describe("Meetings index", () => {
         sort_by: "start",
         sort_direction: "asc",
       });
-    });
 
-    test("sortable columns and initial sorting", async ({ page }) => {
       const headers = page.getByTestId("meeting-header-cell");
       await expect(headers).toHaveCount(9);
 
@@ -618,215 +618,228 @@ test.describe("Meetings index", () => {
       }
     });
 
-    test("change sort type", async ({ page, getMeetingsApiMock }) => {
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 3,
+    test.describe("with the default sort order", () => {
+      test.beforeEach(async ({ page }) => {
+        await page.goto("/meetings");
+        await expect(page.getByTestId("meeting-item").first()).toBeVisible();
       });
 
-      const headers = page.getByTestId("meeting-header-cell");
-      const request = getMeetingsApiMock.waitForNextRequest();
-      await headers.nth(4).click();
+      test("sorts meetings by participant count", async ({
+        page,
+        getMeetingsApiMock,
+      }) => {
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 3,
+        });
 
-      expect(getRequestQuery(await request)).toMatchObject({
-        page: "1",
-        sort_by: "room.participant_count",
-        sort_direction: "asc",
+        const headers = page.getByTestId("meeting-header-cell");
+        const request = getMeetingsApiMock.waitForNextRequest();
+        await headers.nth(4).click();
+
+        expect(getRequestQuery(await request)).toMatchObject({
+          page: "1",
+          sort_by: "room.participant_count",
+          sort_direction: "asc",
+        });
+
+        await expect(headers.nth(0)).toHaveAttribute("data-p-sorted", "false");
+        await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
+
+        const items = page.getByTestId("meeting-item");
+        await expect(items).toHaveCount(1);
+        await expect(items.nth(0)).toContainText("02/12/2021, 19:09");
+        await expect(items.nth(0)).toContainText("Meeting One");
+
+        await expect(page.getByTestId("paginator-page")).toHaveCount(3);
+        await expectActivePage(page, 0);
       });
 
-      await expect(headers.nth(0)).toHaveAttribute("data-p-sorted", "false");
-      await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
+      test("keeps the sorting when changing the page", async ({
+        page,
+        getMeetingsApiMock,
+      }) => {
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 3,
+        });
+        const headers = page.getByTestId("meeting-header-cell");
+        await headers.nth(4).click();
+        await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
 
-      const items = page.getByTestId("meeting-item");
-      await expect(items).toHaveCount(1);
-      await expect(items.nth(0)).toContainText("02/12/2021, 19:09");
-      await expect(items.nth(0)).toContainText("Meeting One");
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 3,
+        });
 
-      await expect(page.getByTestId("paginator-page")).toHaveCount(3);
-      await expectActivePage(page, 0);
-    });
+        const request = getMeetingsApiMock.waitForNextRequest();
+        await page.getByTestId("paginator-next-button").nth(1).click();
 
-    test("sorting stays the same when changing the page", async ({
-      page,
-      getMeetingsApiMock,
-    }) => {
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 3,
-      });
-      const headers = page.getByTestId("meeting-header-cell");
-      await headers.nth(4).click();
-      await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
+        expect(getRequestQuery(await request)).toMatchObject({
+          page: "2",
+          sort_by: "room.participant_count",
+          sort_direction: "asc",
+        });
 
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 2,
-        lastPage: 3,
-      });
+        await expectActivePage(page, 1);
+        await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
+        await expect(headers.nth(4)).toHaveAttribute("aria-sort", "ascending");
 
-      const request = getMeetingsApiMock.waitForNextRequest();
-      await page.getByTestId("paginator-next-button").nth(1).click();
-
-      expect(getRequestQuery(await request)).toMatchObject({
-        page: "2",
-        sort_by: "room.participant_count",
-        sort_direction: "asc",
+        const items = page.getByTestId("meeting-item");
+        await expect(items).toHaveCount(1);
+        await expect(items.nth(0)).toContainText("02/12/2021, 19:10");
+        await expect(items.nth(0)).toContainText("Meeting Two");
       });
 
-      await expectActivePage(page, 1);
-      await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
-      await expect(headers.nth(4)).toHaveAttribute("aria-sort", "ascending");
+      test("resets the page when changing the sort direction", async ({
+        page,
+        getMeetingsApiMock,
+      }) => {
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 3,
+        });
+        const headers = page.getByTestId("meeting-header-cell");
+        await headers.nth(4).click();
+        await expect(headers.nth(4)).toHaveAttribute("aria-sort", "ascending");
 
-      const items = page.getByTestId("meeting-item");
-      await expect(items).toHaveCount(1);
-      await expect(items.nth(0)).toContainText("02/12/2021, 19:10");
-      await expect(items.nth(0)).toContainText("Meeting Two");
-    });
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 3,
+        });
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
 
-    test("page is reset when the sorting direction changes", async ({
-      page,
-      getMeetingsApiMock,
-    }) => {
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 3,
-      });
-      const headers = page.getByTestId("meeting-header-cell");
-      await headers.nth(4).click();
-      await expect(headers.nth(4)).toHaveAttribute("aria-sort", "ascending");
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 3,
+        });
+        const request = getMeetingsApiMock.waitForNextRequest();
+        await headers.nth(4).click();
 
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 2,
-        lastPage: 3,
-      });
-      await page.getByTestId("paginator-next-button").nth(1).click();
-      await expectActivePage(page, 1);
+        expect(getRequestQuery(await request)).toMatchObject({
+          page: "1",
+          sort_by: "room.participant_count",
+          sort_direction: "desc",
+        });
 
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 3,
-      });
-      const request = getMeetingsApiMock.waitForNextRequest();
-      await headers.nth(4).click();
+        await expectActivePage(page, 0);
+        await expect(headers.nth(0)).toHaveAttribute("data-p-sorted", "false");
+        await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
+        await expect(headers.nth(4)).toHaveAttribute("aria-sort", "descending");
 
-      expect(getRequestQuery(await request)).toMatchObject({
-        page: "1",
-        sort_by: "room.participant_count",
-        sort_direction: "desc",
-      });
-
-      await expectActivePage(page, 0);
-      await expect(headers.nth(0)).toHaveAttribute("data-p-sorted", "false");
-      await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
-      await expect(headers.nth(4)).toHaveAttribute("aria-sort", "descending");
-
-      const items = page.getByTestId("meeting-item");
-      await expect(items).toHaveCount(1);
-      await expect(items.nth(0)).toContainText("02/12/2021, 19:09");
-      await expect(items.nth(0)).toContainText("Meeting One");
-    });
-
-    test("change sort type to listener count and change page", async ({
-      page,
-      getMeetingsApiMock,
-    }) => {
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 3,
-      });
-      const headers = page.getByTestId("meeting-header-cell");
-      await headers.nth(4).click();
-      await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
-
-      const sortRequest = getMeetingsApiMock.waitForNextRequest();
-      await headers.nth(5).click();
-
-      expect(getRequestQuery(await sortRequest)).toMatchObject({
-        page: "1",
-        sort_by: "room.listener_count",
-        sort_direction: "asc",
-      });
-      await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "false");
-      await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "true");
-      await expect(headers.nth(5)).toHaveAttribute("aria-sort", "ascending");
-
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 2,
-        lastPage: 3,
-      });
-      const pageRequest = getMeetingsApiMock.waitForNextRequest();
-      await page.getByTestId("paginator-next-button").nth(1).click();
-
-      expect(getRequestQuery(await pageRequest)).toMatchObject({
-        page: "2",
-        sort_by: "room.listener_count",
-        sort_direction: "asc",
+        const items = page.getByTestId("meeting-item");
+        await expect(items).toHaveCount(1);
+        await expect(items.nth(0)).toContainText("02/12/2021, 19:09");
+        await expect(items.nth(0)).toContainText("Meeting One");
       });
 
-      await expectActivePage(page, 1);
-      await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "true");
-      await expect(headers.nth(5)).toHaveAttribute("aria-sort", "ascending");
+      test("keeps the listener count sorting when changing the page", async ({
+        page,
+        getMeetingsApiMock,
+      }) => {
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 3,
+        });
+        const headers = page.getByTestId("meeting-header-cell");
+        await headers.nth(4).click();
+        await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "true");
 
-      const items = page.getByTestId("meeting-item");
-      await expect(items).toHaveCount(1);
-      await expect(items.nth(0)).toContainText("02/12/2021, 19:10");
-      await expect(items.nth(0)).toContainText("Meeting Two");
-    });
+        const sortRequest = getMeetingsApiMock.waitForNextRequest();
+        await headers.nth(5).click();
 
-    test("page is reset when the sort type changes", async ({
-      page,
-      getMeetingsApiMock,
-    }) => {
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 3,
-      });
-      const headers = page.getByTestId("meeting-header-cell");
-      await headers.nth(5).click();
-      await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "true");
+        expect(getRequestQuery(await sortRequest)).toMatchObject({
+          page: "1",
+          sort_by: "room.listener_count",
+          sort_direction: "asc",
+        });
+        await expect(headers.nth(4)).toHaveAttribute("data-p-sorted", "false");
+        await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "true");
+        await expect(headers.nth(5)).toHaveAttribute("aria-sort", "ascending");
 
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 2,
-        lastPage: 3,
-      });
-      await page.getByTestId("paginator-next-button").nth(1).click();
-      await expectActivePage(page, 1);
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 3,
+        });
+        const pageRequest = getMeetingsApiMock.waitForNextRequest();
+        await page.getByTestId("paginator-next-button").nth(1).click();
 
-      getMeetingsApiMock.respondWithPage({
-        currentPage: 1,
-        lastPage: 3,
-      });
-      const request = getMeetingsApiMock.waitForNextRequest();
-      await headers.nth(6).click();
+        expect(getRequestQuery(await pageRequest)).toMatchObject({
+          page: "2",
+          sort_by: "room.listener_count",
+          sort_direction: "asc",
+        });
 
-      expect(getRequestQuery(await request)).toMatchObject({
-        page: "1",
-        sort_by: "room.voice_participant_count",
-        sort_direction: "asc",
-      });
+        await expectActivePage(page, 1);
+        await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "true");
+        await expect(headers.nth(5)).toHaveAttribute("aria-sort", "ascending");
 
-      await expectActivePage(page, 0);
-      await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "false");
-      await expect(headers.nth(6)).toHaveAttribute("data-p-sorted", "true");
-      await expect(headers.nth(6)).toHaveAttribute("aria-sort", "ascending");
-    });
-
-    test("sort by video count", async ({ page, getMeetingsApiMock }) => {
-      const headers = page.getByTestId("meeting-header-cell");
-      await headers.nth(6).click();
-      await expect(headers.nth(6)).toHaveAttribute("data-p-sorted", "true");
-
-      const request = getMeetingsApiMock.waitForNextRequest();
-      await headers.nth(7).click();
-
-      expect(getRequestQuery(await request)).toMatchObject({
-        page: "1",
-        sort_by: "room.video_count",
-        sort_direction: "asc",
+        const items = page.getByTestId("meeting-item");
+        await expect(items).toHaveCount(1);
+        await expect(items.nth(0)).toContainText("02/12/2021, 19:10");
+        await expect(items.nth(0)).toContainText("Meeting Two");
       });
 
-      await expect(headers.nth(6)).toHaveAttribute("data-p-sorted", "false");
-      await expect(headers.nth(7)).toHaveAttribute("data-p-sorted", "true");
-      await expect(headers.nth(7)).toHaveAttribute("aria-sort", "ascending");
+      test("resets the page when changing the sort type", async ({
+        page,
+        getMeetingsApiMock,
+      }) => {
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 3,
+        });
+        const headers = page.getByTestId("meeting-header-cell");
+        await headers.nth(5).click();
+        await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "true");
+
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 2,
+          lastPage: 3,
+        });
+        await page.getByTestId("paginator-next-button").nth(1).click();
+        await expectActivePage(page, 1);
+
+        getMeetingsApiMock.respondWithPage({
+          currentPage: 1,
+          lastPage: 3,
+        });
+        const request = getMeetingsApiMock.waitForNextRequest();
+        await headers.nth(6).click();
+
+        expect(getRequestQuery(await request)).toMatchObject({
+          page: "1",
+          sort_by: "room.voice_participant_count",
+          sort_direction: "asc",
+        });
+
+        await expectActivePage(page, 0);
+        await expect(headers.nth(5)).toHaveAttribute("data-p-sorted", "false");
+        await expect(headers.nth(6)).toHaveAttribute("data-p-sorted", "true");
+        await expect(headers.nth(6)).toHaveAttribute("aria-sort", "ascending");
+      });
+
+      test("sorts meetings by video count", async ({
+        page,
+        getMeetingsApiMock,
+      }) => {
+        const headers = page.getByTestId("meeting-header-cell");
+        await headers.nth(6).click();
+        await expect(headers.nth(6)).toHaveAttribute("data-p-sorted", "true");
+
+        const request = getMeetingsApiMock.waitForNextRequest();
+        await headers.nth(7).click();
+
+        expect(getRequestQuery(await request)).toMatchObject({
+          page: "1",
+          sort_by: "room.video_count",
+          sort_direction: "asc",
+        });
+
+        await expect(headers.nth(6)).toHaveAttribute("data-p-sorted", "false");
+        await expect(headers.nth(7)).toHaveAttribute("data-p-sorted", "true");
+        await expect(headers.nth(7)).toHaveAttribute("aria-sort", "ascending");
+      });
     });
   });
 
@@ -841,7 +854,7 @@ test.describe("Meetings index", () => {
       await expect(page.getByTestId("meeting-item")).toHaveCount(1);
     });
 
-    test("reload first page", async ({ page, getMeetingsApiMock }) => {
+    test("reloads the first page", async ({ page, getMeetingsApiMock }) => {
       const request = getMeetingsApiMock.waitForNextRequest();
       await page.getByTestId("meetings-reload-button").click();
       expect(getRequestQuery(await request)).toMatchObject({ page: "1" });
@@ -854,7 +867,7 @@ test.describe("Meetings index", () => {
       await expect(items.nth(0)).toContainText("Meeting One");
     });
 
-    test("reload keeps the current page", async ({
+    test("keeps the current page on reload", async ({
       page,
       getMeetingsApiMock,
     }) => {

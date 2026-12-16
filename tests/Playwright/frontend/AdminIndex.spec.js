@@ -29,11 +29,11 @@ test.describe("Admin index", () => {
     currentUserResponse.data.permissions = ["admin.view"];
   });
 
-  test("visit with user that is not logged in", async ({ page }) => {
+  test("redirects unauthenticated users to login", async ({ page }) => {
     await testVisitAsUnauthenticated(page, "/admin");
   });
 
-  test("visit without permission to view admin pages", async ({
+  test("redirects to the home page without permission to view admin pages", async ({
     page,
     currentUserResponse,
   }) => {
@@ -42,14 +42,14 @@ test.describe("Admin index", () => {
     await page.goto("/admin");
 
     // Check if the welcome page is shown
-    await expect(page).not.toHaveURL(/\/admin/);
+    await expect(page).toHaveURL((url) => url.pathname === "/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "home.title",
     );
     await expectToastAndClose(page, "app.flash.unauthorized");
   });
 
-  test("check admin index with all permissions", async ({
+  test("shows all admin tiles with all permissions", async ({
     page,
     currentUserResponse,
   }) => {
@@ -151,7 +151,10 @@ test.describe("Admin index", () => {
     }
   });
 
-  test("open admin settings", async ({ page, currentUserResponse }) => {
+  test("opens the admin page for settings", async ({
+    page,
+    currentUserResponse,
+  }) => {
     currentUserResponse.data.permissions = ["admin.view", "settings.viewAny"];
 
     await page.goto("/admin");
@@ -190,7 +193,10 @@ test.describe("Admin index", () => {
     await expect(page).toHaveURL(/\/admin\/settings/);
   });
 
-  test("open admin users", async ({ page, currentUserResponse }) => {
+  test("opens the admin page for users", async ({
+    page,
+    currentUserResponse,
+  }) => {
     currentUserResponse.data.permissions = [
       "admin.view",
       "users.viewAny",
@@ -232,7 +238,10 @@ test.describe("Admin index", () => {
     await expect(page).toHaveURL(/\/admin\/users/);
   });
 
-  test("open admin roles", async ({ page, currentUserResponse }) => {
+  test("opens the admin page for roles", async ({
+    page,
+    currentUserResponse,
+  }) => {
     currentUserResponse.data.permissions = ["admin.view", "roles.viewAny"];
 
     await page.goto("/admin");
@@ -265,7 +274,7 @@ test.describe("Admin index", () => {
     await expect(page).toHaveURL(/\/admin\/roles/);
   });
 
-  test("open admin room types", async ({ page }) => {
+  test("opens the admin page for room types", async ({ page }) => {
     await page.goto("/admin");
 
     await expect(
@@ -297,7 +306,10 @@ test.describe("Admin index", () => {
     await expect(page).toHaveURL(/\/admin\/room_types/);
   });
 
-  test("open admin servers", async ({ page, currentUserResponse }) => {
+  test("opens the admin page for servers", async ({
+    page,
+    currentUserResponse,
+  }) => {
     currentUserResponse.data.permissions = ["admin.view", "servers.viewAny"];
 
     await page.goto("/admin");
@@ -330,7 +342,10 @@ test.describe("Admin index", () => {
     await expect(page).toHaveURL(/\/admin\/servers/);
   });
 
-  test("open admin server pools", async ({ page, currentUserResponse }) => {
+  test("opens the admin page for server pools", async ({
+    page,
+    currentUserResponse,
+  }) => {
     currentUserResponse.data.permissions = [
       "admin.view",
       "serverPools.viewAny",
@@ -371,7 +386,7 @@ test.describe("Admin index", () => {
     await expect(page).toHaveURL(/\/admin\/server_pools/);
   });
 
-  test("open admin streaming", async ({
+  test("opens the admin page for streaming", async ({
     page,
     configResponse,
     currentUserResponse,

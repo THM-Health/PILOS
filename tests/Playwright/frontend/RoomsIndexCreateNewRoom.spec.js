@@ -53,7 +53,7 @@ test.describe("Rooms index create new room", () => {
       await expect(page.getByText("rooms.room_limit")).toHaveCount(0);
     });
 
-    test("open dialog and load room types", async ({
+    test("opens the creation dialog and loads room types", async ({
       page,
       getRoomTypesApiMock,
     }) => {
@@ -87,7 +87,7 @@ test.describe("Rooms index create new room", () => {
       ]);
     });
 
-    test("cancel resets the dialog", async ({ page }) => {
+    test("resets the dialog on cancel", async ({ page }) => {
       await page.getByTestId("room-create-button").click();
 
       const dialog = page.getByTestId("room-create-dialog");
@@ -651,32 +651,35 @@ test.describe("Rooms index create new room", () => {
         await dialog.locator("#room-name").fill("New Room");
         await dialog.getByTestId("room-type-select-option").nth(0).click();
 
-        // Change the response so that the room limit gets reached
         getRoomsApiMock.respondWithPage({
           currentPage: 1,
           lastPage: 3,
+          meta: { total_own: 1 },
         });
 
         await dialog.getByTestId("dialog-save-button").click();
 
         await expect(dialog).toHaveCount(0);
         await expectToastAndClose(page, "Test");
-      });
-
-      test("limit is updated and button disabled", async ({ page }) => {
-        await expect(page.getByTestId("room-create-button")).toBeDisabled();
         await expect(
           page.getByText('rooms.room_limit_{"has":1,"max":1}'),
         ).toBeVisible();
       });
 
-      test("limit stays the same on the next page", async ({
+      test("disables room creation when the updated limit is reached", async ({
+        page,
+      }) => {
+        await expect(page.getByTestId("room-create-button")).toBeDisabled();
+      });
+
+      test("keeps the room limit on the next page", async ({
         page,
         getRoomsApiMock,
       }) => {
         getRoomsApiMock.respondWithPage({
           currentPage: 2,
           lastPage: 3,
+          meta: { total_own: 1 },
         });
 
         // two paginator components (first one for small devices, second one for larger devices)
@@ -712,7 +715,7 @@ test.describe("Rooms index create new room", () => {
     });
   });
 
-  test.describe("errors loading room types", () => {
+  test.describe("room type list load errors", () => {
     test("disables the dialog while room types load", async ({
       page,
       getRoomTypesApiMock,
