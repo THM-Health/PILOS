@@ -8,7 +8,9 @@ test.describe("General", () => {
   });
 
   test("shows all available languages", async ({ page }) => {
-    const submenu = page.getByTestId("submenu");
+    const submenu = page.getByTestId("submenu").filter({
+      has: page.getByTestId("navbar-locale-de"),
+    });
 
     await expect(submenu).toBeVisible();
     await expect(submenu.locator("li")).toHaveCount(3);
@@ -22,7 +24,10 @@ test.describe("General", () => {
   });
 
   test("changes the selected language", async ({ page }) => {
-    const submenu = page.getByTestId("submenu").nth(2);
+    const submenu = page.getByTestId("submenu").filter({
+      has: page.getByTestId("navbar-locale-de"),
+    });
+
     await expect(submenu).toBeVisible();
 
     await submenu.getByTestId("navbar-locale-de").click();

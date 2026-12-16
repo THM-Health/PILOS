@@ -16,6 +16,7 @@ services:
       APP_URL: http://localhost:9080
       APP_ENV: local
       APP_DEBUG: true
+      ENABLED_LOCALES: en,de,fr
       DB_DATABASE: app
       DB_USERNAME: user
       DB_PASSWORD: password
