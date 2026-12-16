@@ -65,7 +65,7 @@ jobs:
         id: existing-pr
         if: ${{ env.NEEDS_UPDATE == 'true' }}
         run: |
-          number=$(gh pr list --state open --head "update-bbb-recording-player-${LATEST_PLAYER_VERSION}" \
+          number=$(gh pr list --state open --base develop --head "update-bbb-recording-player-${LATEST_PLAYER_VERSION}" \
             --json number,isCrossRepository --jq 'map(select(.isCrossRepository | not))[0].number // empty')
           echo "number=${number}" >> "$GITHUB_OUTPUT"
         env:
