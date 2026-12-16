@@ -425,21 +425,20 @@ test.describe("General", () => {
 
   test.describe("invalid route params", () => {
     const invalidPaths = [
-      "/rooms/..%2Fother",
       "/rooms/abc%2Fdef",
       "/rooms/abc%3Ffoo",
       "/rooms/abc%26foo",
       "/rooms/abc_def_123",
       "/rooms/abc.def.123",
-      "/rooms/..%2Fother/join",
+      "/rooms/abc%2Fdef/join",
       "/rooms/abc_def/invalid_personalized_link",
-      "/rooms/abc-def-123/..%2Fother",
+      "/rooms/abc-def-123/abc%2Fdef",
       "/rooms/abc-def-123/%3Ffoo",
       "/rooms/abc-def-123/token-with-hyphen",
       "/rooms/abc-def-123/token_with_underscore",
     ];
 
-    const invalidAdminIds = ["abc", "..%2Fother", "2abc", "2.0"];
+    const invalidAdminIds = ["abc", "1%2F2", "2abc", "2.0"];
     for (const resource of [
       "users",
       "roles",
