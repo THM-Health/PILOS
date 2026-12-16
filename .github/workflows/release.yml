@@ -1,0 +1,135 @@
+name: Release
+
+# 1. Started manually: creates a PR with the changelog for the new version into develop
+# 2. Changelog PR merged: creates the release PR into the release branch (e.g. 4.x)
+# 3. Release PR merged: creates a draft release, which has to be reviewed and published manually
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New version, e.g. 4.22.0"
+        required: true
+        type: string
+  pull_request:
+    types: [closed]
+    branches:
+      - develop
+      - "[0-9]+.x"
+
+permissions: {}
+
+jobs:
+  changelog-pr:
+    name: Create changelog PR
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+      - name: Check the version
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid version, expected e.g. 4.22.0"
+            exit 1
+          fi
+          tag=$(git ls-remote --tags origin "refs/tags/v${VERSION}")
+          if [ -n "$tag" ]; then
+            echo "::error::Version ${VERSION} is already released"
+            exit 1
+          fi
+          if ! git ls-remote --exit-code --heads origin "refs/heads/${VERSION%%.*}.x"; then
+            echo "::error::Release branch ${VERSION%%.*}.x does not exist"
+            exit 1
+          fi
+      - name: Update the changelog
+        run: |
+          node .github/scripts/release-changelog.mjs "$VERSION" "$(TZ=Europe/Berlin date +%F)" < CHANGELOG.md > new-changelog.md
+          mv new-changelog.md CHANGELOG.md
+      - name: Create PR
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          add-paths: "CHANGELOG.md"
+          commit-message: "Update CHANGELOG for version v${{ env.VERSION }}"
+          title: "Update CHANGELOG for version v${{ env.VERSION }}"
+          body: "After merging, the PR for the release branch is created automatically."
+          branch: "release-changelog/v${{ env.VERSION }}"
+
+  release-pr:
+    name: Create release PR
+    if: >-
+      ${{ github.event.pull_request.merged
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.base_ref == 'develop'
+      && startsWith(github.head_ref, 'release-changelog/v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # Uses a separate branch, so later changes on develop don't become part of the release
+      - name: Create branch and PR
+        run: |
+          version="${HEAD_REF#release-changelog/v}"
+          # The branch already exists if the job is re-run
+          gh api --silent "repos/${GH_REPO}/git/ref/heads/release/v${version}" ||
+            gh api --silent "repos/${GH_REPO}/git/refs" -f ref="refs/heads/release/v${version}" -f sha="$MERGE_SHA"
+          cat > body.md <<BODY
+          **Use "Create a merge commit", do not squash or rebase.** Set the commit title to \`${version} Release\`.
+
+          After merging, a draft release is created automatically.
+          BODY
+          gh pr create --base "${version%%.*}.x" --head "release/v${version}" --title "${version} Release" --body-file body.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+
+  draft-release:
+    name: Create draft release
+    if: >-
+      ${{ github.event.pull_request.merged
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.base_ref != 'develop'
+      && startsWith(github.head_ref, 'release/v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          persist-credentials: false
+      - name: Create draft release
+        run: |
+          version="${HEAD_REF#release/v}"
+          parents=$(gh api "repos/${GH_REPO}/commits/${MERGE_SHA}" --jq '.parents | length')
+          if [ "$parents" -ne 2 ]; then
+            echo "::error::The PR was squashed or rebased. Restore the branch ${HEAD_REF}, create a new PR into ${BASE_REF} and use a merge commit."
+            exit 1
+          fi
+          if gh release view "v${version}" > /dev/null; then
+            echo "::error::A release or draft for v${version} already exists"
+            exit 1
+          fi
+          node .github/scripts/release-notes.mjs "$version" < CHANGELOG.md > release-notes.md
+          # Keeps the notes available if the release cannot be created
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+          gh release create "v${version}" --draft --target "$MERGE_SHA" --title "PILOS ${version}" --notes-file release-notes.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
