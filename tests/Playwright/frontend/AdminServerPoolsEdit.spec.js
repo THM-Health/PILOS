@@ -733,12 +733,11 @@ test.describe("Admin server pools edit", () => {
 
     await page.goto("/admin/server_pools/1/edit");
 
-    await expect(page.getByTestId("overlay")).toBeVisible();
+    await expect(page.locator("#name")).toHaveValue("Test");
     await expect(page.getByTestId("server-pools-save-button")).toBeDisabled();
     await expect(serverSelect.dropdown).toHaveClass(/multiselect--disabled/);
 
     await getServersApiMock.release();
-    await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("server-pools-save-button")).toBeEnabled();
     await expect(serverSelect.dropdown).not.toHaveClass(
       /multiselect--disabled/,

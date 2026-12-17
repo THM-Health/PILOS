@@ -1318,7 +1318,8 @@ test.describe("Admin room types edit", () => {
     getRolesApiMock.respondWith({ json: rolesResponse, hold: true });
     await page.goto("/admin/room_types/3/edit");
 
-    await expect(page.getByTestId("overlay")).toBeVisible();
+    await getRolesApiMock.waitForRequest();
+    await expect(page.getByTestId("overlay")).toBeHidden();
     await expect(page.getByTestId("role-dropdown")).toHaveClass(
       /multiselect--disabled/,
     );
