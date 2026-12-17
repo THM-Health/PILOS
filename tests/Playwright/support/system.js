@@ -1,34 +1,41 @@
-import { execFileSync } from "node:child_process";
 import { test as base, expect } from "@playwright/test";
 import { coverageFixture } from "./coverage.js";
+
+async function resetDatabase() {
+  const url =
+    process.env.PLAYWRIGHT_DOCKER === "true"
+      ? "http://reset:8000"
+      : "http://127.0.0.1:9081";
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "X-Playwright-Reset": "true" },
+    redirect: "manual",
+  }).catch((cause) => {
+    throw new Error(`Database reset request failed: ${cause.message}`, {
+      cause,
+    });
+  });
+
+  if (response.status !== 200) {
+    throw new Error(
+      `Database reset failed (HTTP ${response.status}):\n${(await response.text()).trim()}`,
+    );
+  }
+}
 
 /**
  * `test` object for the system suite (real backend, no mocked API).
  *
  * Every test starts with a freshly seeded database. As all tests share one database, the system project must not run
- * in parallel: `npm run playwright:run:system` (`--workers=1`).
+ * in parallel: `tools/playwright-docker.sh --project=system`.
  */
 export const test = base.extend({
   coverage: coverageFixture,
 
   resetDatabase: [
     async ({}, use) => {
-      execFileSync(
-        "docker",
-        [
-          "compose",
-          "-f",
-          "compose.test.yml",
-          "exec",
-          "-T",
-          "app",
-          "pilos-cli",
-          "demo:create",
-          "--force",
-          "--disable-bbb-session-check",
-        ],
-        { stdio: "pipe" },
-      );
+      await resetDatabase();
       await use();
     },
     { auto: true },

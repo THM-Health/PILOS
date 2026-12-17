@@ -1,0 +1,26 @@
+name: pilos-playwright
+
+services:
+  playwright:
+    image: "mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:?Run tools/playwright-docker.sh}-noble"
+    init: true
+    ipc: host
+    user: "${WWWUSER}:${WWWGROUP}"
+    working_dir: /work
+    volumes:
+      - ./:/work
+    environment:
+      HOME: /tmp
+      PLAYWRIGHT_DOCKER: "true"
+      APP_URL:
+      CI:
+      COVERAGE:
+    extra_hosts:
+      - "pilos.localhost:host-gateway"
+      - "${PLAYWRIGHT_APP_HOST:-host.docker.internal}:host-gateway"
+    entrypoint: ["/work/node_modules/.bin/playwright"]
+
+networks:
+  default:
+    name: pilos-playwright
+    external: true

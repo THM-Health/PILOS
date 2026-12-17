@@ -274,21 +274,21 @@ jobs:
       - name: Adjust .env
         run: |
           sed -i 's/CONTAINER_IMAGE=.*/CONTAINER_IMAGE=pilos:latest/g' .env
-          sed -i 's|APP_URL=.*|APP_URL=http://localhost:9080|g' .env
+          sed -i 's|APP_URL=.*|APP_URL=http://pilos.localhost:9080|g' .env
           sed -i 's|BBB_TEST_SERVER_HOST=.*|BBB_TEST_SERVER_HOST=${{ secrets.BBB_TEST_SERVER_HOST }}|g' .env
           sed -i 's|BBB_TEST_SERVER_SECRET=.*|BBB_TEST_SERVER_SECRET=${{ secrets.BBB_TEST_SERVER_SECRET }}|g' .env
 
       - name: Start app
-        run: docker compose -f compose.test.yml -f compose.test.ci.yml up -d
+        run: tools/playwright-docker.sh system-stack up -d app
       - name: Install dependencies
         # Skip install scripts, the browsers come from the Playwright image
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Wait for app
-        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:9080/; do sleep 2; done'
+        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://pilos.localhost:9080/; do sleep 2; done'
       - name: Playwright run frontend tests
         run: tools/playwright-docker.sh --project=frontend --shard="$SHARD_INDEX/$SHARD_TOTAL"
         env:
-          APP_URL: "http://localhost:9080"
+          APP_URL: "http://pilos.localhost:9080"
           COVERAGE: "true"
           SHARD_INDEX: ${{ matrix.containers }}
           SHARD_TOTAL: ${{ strategy.job-total }}
@@ -342,22 +342,22 @@ jobs:
       - name: Adjust .env
         run: |
           sed -i 's/CONTAINER_IMAGE=.*/CONTAINER_IMAGE=pilos:latest/g' .env
-          sed -i 's|APP_URL=.*|APP_URL=http://localhost:9080|g' .env
+          sed -i 's|APP_URL=.*|APP_URL=http://pilos.localhost:9080|g' .env
           sed -i 's|BBB_TEST_SERVER_HOST=.*|BBB_TEST_SERVER_HOST=${{ secrets.BBB_TEST_SERVER_HOST }}|g' .env
           sed -i 's|BBB_TEST_SERVER_SECRET=.*|BBB_TEST_SERVER_SECRET=${{ secrets.BBB_TEST_SERVER_SECRET }}|g' .env
 
       - name: Start app
-        run: docker compose -f compose.test.yml -f compose.test.ci.yml up -d
+        run: tools/playwright-docker.sh system-stack up -d app
 
       - name: Install dependencies
         # Skip install scripts, the browsers come from the Playwright image
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Wait for app
-        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:9080/; do sleep 2; done'
+        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://pilos.localhost:9080/; do sleep 2; done'
       - name: Playwright run visual tests
         run: tools/playwright-docker.sh --project=visual
         env:
-          APP_URL: "http://localhost:9080"
+          APP_URL: "http://pilos.localhost:9080"
       - name: Upload visual test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -406,24 +406,21 @@ jobs:
       - name: Adjust .env
         run: |
           sed -i 's/CONTAINER_IMAGE=.*/CONTAINER_IMAGE=pilos:latest/g' .env
-          sed -i 's|APP_URL=.*|APP_URL=http://localhost:9080|g' .env
+          sed -i 's|APP_URL=.*|APP_URL=http://pilos.localhost:9080|g' .env
           sed -i 's|BBB_TEST_SERVER_HOST=.*|BBB_TEST_SERVER_HOST=${{ secrets.BBB_TEST_SERVER_HOST }}|g' .env
           sed -i 's|BBB_TEST_SERVER_SECRET=.*|BBB_TEST_SERVER_SECRET=${{ secrets.BBB_TEST_SERVER_SECRET }}|g' .env
 
       - name: Start app
-        run: docker compose -f compose.test.yml -f compose.test.ci.yml up -d
+        run: tools/playwright-docker.sh system-stack up -d --wait
 
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Install Playwright browsers
-        # The system tests run on the host, because they call `docker compose exec` to reset the database
-        run: npx playwright install --with-deps chromium
       - name: Wait for app
-        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:9080/; do sleep 2; done'
+        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://pilos.localhost:9080/; do sleep 2; done'
       - name: Playwright run system tests
-        run: npm run playwright:run:system
+        run: tools/playwright-docker.sh --project=system
         env:
-          APP_URL: "http://localhost:9080"
+          APP_URL: "http://pilos.localhost:9080"
       - name: Upload test report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

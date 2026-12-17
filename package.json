@@ -10,12 +10,7 @@
     "prettier": "prettier . --check  --experimental-cli",
     "prettier:fix": "prettier . --write --experimental-cli",
     "docs:install": "cd docs && npm install",
-    "docs:dev": "cd docs && npm run start -- --host 0.0.0.0",
-    "playwright:run": "playwright test --project=frontend",
-    "playwright:ui": "playwright test --ui --project frontend frontend-firefox",
-    "playwright:run:system": "playwright test --project=system --workers=1",
-    "playwright:ui:system": "playwright test --project=system --workers=1 --ui",
-    "playwright:run:visual": "docker run --rm -v \"$PWD\":/work -w /work --ipc=host mcr.microsoft.com/playwright:v1.65.0-noble npx playwright test --project=visual"
+    "docs:dev": "cd docs && npm run start -- --host 0.0.0.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",

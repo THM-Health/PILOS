@@ -5,3 +5,5 @@ services:
     env_file: .env
     volumes:
       - "./storage/logs:/var/www/html/storage/logs"
+  reset:
+    env_file: .env

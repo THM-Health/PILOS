@@ -1,23 +1,35 @@
 import { defineConfig, devices } from "@playwright/test";
 import "dotenv/config";
 
-const baseURL = process.env.APP_URL || "http://localhost";
+const baseURL = process.env.APP_URL || "http://pilos.localhost";
+const isDocker = process.env.PLAYWRIGHT_DOCKER === "true";
+const browserServerPort = 59323;
 
 /**
  * Visual tests use Playwright's native screenshot comparison (expect(...).toHaveScreenshot()).
  * Baselines are committed and must be created/updated with the same Linux environment as CI:
- *   docker run --rm -v "$PWD":/work -w /work --ipc=host mcr.microsoft.com/playwright:v1.65.0-noble \
- *     npx playwright test --project=visual --update-snapshots
+ *   tools/playwright-docker.sh --project=visual --update-snapshots
  *
  * Projects group the suites (frontend, visual, system) and browsers.
- *   npx playwright test --project=frontend            Chrome for Testing (default for development)
- *   npx playwright test --project=frontend-firefox    Firefox
- *   npx playwright test                               everything
- * Install Firefox with: npx playwright install firefox
+ * Run the suites in Docker with tools/playwright-docker.sh:
+ *   tools/playwright-docker.sh --project=frontend            Chrome for Testing (default for development)
+ *   tools/playwright-docker.sh --project=frontend-firefox    Firefox
+ *   tools/playwright-docker.sh                               everything
  */
 export default defineConfig({
+  // Browsers treat *.localhost as loopback. Forward requests through the runner
+  // so the container's /etc/hosts mappings resolve them to the Docker host.
+  webServer: isDocker
+    ? {
+        command: `node_modules/.bin/playwright run-server --host 127.0.0.1 --port ${browserServerPort}`,
+        url: `http://127.0.0.1:${browserServerPort}/`,
+        timeout: 30_000,
+      }
+    : undefined,
   outputDir: "tests/Playwright/test-results",
-  // Visual baselines are generated on Linux only (see the visual project), so no platform suffix in the path
+  // Host runs (including VS Code) compare against the shared Linux baselines
+  // without creating missing screenshots by default.
+  updateSnapshots: isDocker ? "default" : "none",
   snapshotPathTemplate:
     "{testDir}/__screenshots__/{testFilePath}/{arg}{-projectName}{ext}",
   fullyParallel: true,
@@ -39,6 +51,12 @@ export default defineConfig({
 
   use: {
     baseURL,
+    connectOptions: isDocker
+      ? {
+          wsEndpoint: `ws://127.0.0.1:${browserServerPort}/`,
+          exposeNetwork: "*",
+        }
+      : undefined,
     timezoneId: "America/New_York",
     locale: "en-US",
     reducedMotion: "reduce",
@@ -76,15 +94,16 @@ export default defineConfig({
       },
     },
     {
-      // All tests share one database that is reset before every test: run with --workers=1
+      // All tests share one database that is reset before every test.
       name: "system",
       testDir: "tests/Playwright/system",
       fullyParallel: false,
+      workers: 1,
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },
         // Real stack started with compose.test.yml
-        baseURL: "http://localhost:9080",
+        baseURL: "http://pilos.localhost:9080",
       },
     },
   ],

@@ -64,44 +64,44 @@ It also helps to simulate a lot of different edge cases and error scenarios.
 
 ### Installing Playwright
 
-First you need to fulfill the [system requirements](https://playwright.dev/docs/intro#system-requirements) of Playwright.
-Please make sure your OS is supported and all required packages are installed.
-
-If the system requirements are met, you can install Playwright on your local machine:
+Use `./sail playwright` for the standard PILOS test environment. It runs both the test runner and the browsers in the official Playwright Docker image matching the installed `@playwright/test` version.
+You only need Docker on the host. Install the project's npm dependencies through Sail.
 
 ```bash
-npx playwright install
+./sail npm ci
 ```
 
-_Playwright’s supported operating systems are listed in its system requirements. If your operating system is not listed, Playwright may still work if the browser binaries and required system dependencies are compatible, but this setup is not officially supported. If the browsers do not run locally, you can try using the official Playwright Docker image instead. On Linux, tools/playwright-docker.sh is an alternative option._
+Sail runs the tests with `compose.playwright.yml` and forwards test arguments to Playwright. It creates the shared `pilos-playwright` network automatically. Browsers reach your development app through the host of `APP_URL` (default `pilos.localhost`) and the system test app through `pilos.localhost:9080`. On Windows, use WSL2.
+
+For development, you can also [run Playwright locally](#optional-playwright-workflows-for-development). IDE extensions such as the [Playwright extension for VS Code](https://playwright.dev/docs/getting-started-vscode) should work with a local installation.
 
 ### Running Playwright Tests
 
 First you need to have the frontend either running compiled (`./sail npm run build`) or in development mode (`./sail npm run dev`).
 For faster test execution, it is recommended to run the frontend compiled.
 
-You can then run the tests in the interactive mode with:
+You can then run the tests in the interactive mode with the command below and open http://localhost:5001 in your browser:
 
 ```bash
-npm run playwright:ui
+./sail playwright --project=frontend --project=frontend-firefox --ui
 ```
 
 Or you can run the tests headless with:
 
 ```bash
-npm run playwright:run
+./sail playwright --project=frontend
 ```
 
 To rerun only the tests that failed in the previous run:
 
 ```bash
-npm run playwright:run -- --last-failed
+./sail playwright --project=frontend --last-failed
 ```
 
 For faster test execution, it can be helpful to try different worker counts to find the best one for your system. By default, Playwright locally uses roughly 50% of the available logical CPU cores. You can set a different count with the `--workers` option, for example:
 
 ```bash
-npm run playwright:run -- --workers=4
+./sail playwright --project=frontend --workers=4
 ```
 
 Too many workers can make tests slower or cause failures, so try reducing the count if you experience these problems.
@@ -109,7 +109,7 @@ Too many workers can make tests slower or cause failures, so try reducing the co
 When running tests in interactive UI mode, you may want to use fewer workers so your computer stays responsive while the tests are running. For example:
 
 ```bash
-npm run playwright:ui -- --workers=2
+./sail playwright --project=frontend --project=frontend-firefox --ui --workers=2
 ```
 
 ### Coverage
@@ -123,7 +123,7 @@ The code coverage of the frontend tests is measured by the browser itself (V8, C
 After that you can run the tests with coverage enabled. The report is created in the `coverage` directory (`lcov.info`, `coverage-final.json`) and a summary is printed:
 
 ```bash
-COVERAGE=true npm run playwright:run
+COVERAGE=true ./sail playwright --project=frontend
 ```
 
 Remember to build the frontend normally again (`./sail npm run build`) afterwards. The template of a Vue component is compiled to a render function, so only the script part is shown line by line.
@@ -134,24 +134,30 @@ System tests are used to verify that the entire application operates as expected
 
 They run against the real backend and require `BBB_TEST_SERVER_HOST` and `BBB_TEST_SERVER_SECRET` to be set, as described in [PHP Backend Testing](#php-backend-testing-with-phpunit). Tests that start or join a meeting additionally require the configured BigBlueButton server to be reachable.
 
-To run the system tests a separate docker-compose file needs to be started:
+**Keep the `system` project at one worker (`workers: 1`).** Each test resets the shared database, so running tests in parallel can erase data another test is using.
+
+Start the system test stack first.
 
 ```bash
-docker compose -f compose.test.yml -f compose.test.local.yml up -d
+./sail playwright system-stack up -d
 ```
 
-Before running the tests make sure you have correctly installed playwright as described in the [Installing Playwright](#installing-playwright) section.
-
-You can then run the tests in the interactive mode with:
+Run the system tests in the Playwright UI.
 
 ```bash
-npm run playwright:ui:system
+./sail playwright --project=system --ui
 ```
 
-Or you can run the tests headless with:
+Alternatively, run them headless.
 
 ```bash
-npm run playwright:run:system
+./sail playwright --project=system
+```
+
+Stop the stack when you're done.
+
+```bash
+./sail playwright system-stack down
 ```
 
 ## Visual Regression Testing with Playwright
@@ -170,16 +176,10 @@ await expect(page.getByTestId("chart")).toHaveScreenshot("chart.png");
 
 ### Baseline Environment
 
-Screenshots differ between operating systems (fonts, anti-aliasing), so baselines are only created in the Linux environment that is also used by the GitHub Action runner. Create or update them with the official Playwright image (the host name of `APP_URL` must be reachable from the container):
+Fonts and anti-aliasing vary across operating systems. Create or update baselines only in the standard Docker environment using the following command.
 
 ```bash
-npm run playwright:run:visual -- --update-snapshots
-```
-
-On Linux, you can also use the helper script instead. The script uses host networking, so an `APP_URL` with the hostname `localhost` is reachable from the container:
-
-```bash
-tools/playwright-docker.sh --project=visual --update-snapshots
+./sail playwright --project=visual --update-snapshots
 ```
 
 If a screenshot differs from the baseline, the test fails and the actual, expected and diff images are available in the `playwright-visual-results` artifact of the workflow run. Review the change and either fix the bug or update the baseline.
@@ -187,11 +187,42 @@ If a screenshot differs from the baseline, the test fails and the actual, expect
 To run the visual tests locally, you can use the following command:
 
 ```bash
-npm run playwright:run:visual
+./sail playwright --project=visual
 ```
 
-On Linux, you can also use the helper script instead. The script uses host networking, so an `APP_URL` with the hostname `localhost` is reachable from the container:
+## Optional Playwright Workflows for Development
 
-```bash
-tools/playwright-docker.sh --project=visual
+:::warning
+
+Local test runs are **unreliable for final verification** because results can differ from CI, even when the browsers run in Docker. Rerun the affected tests with `./sail playwright` if needed and update screenshots only in the [Docker baseline environment](#baseline-environment).
+
+:::
+
+### Local Test Runs
+
+To run tests locally from the terminal or your IDE, install Node.js and the project's npm dependencies. For system tests, start the [system test stack](#system-testing-with-playwright) first.
+
+To use local browsers, install them on your host with `npx playwright install chromium firefox`. You can then run the frontend tests with `npx playwright test --project=frontend`.
+
+### IDE Extensions
+
+IDE extensions can use your local Playwright installation to run and debug individual tests. For example, with the [Playwright extension for VS Code](https://playwright.dev/docs/getting-started-vscode) and local browsers, you can enable **Show Browser**, set breakpoints and select **Debug Test** to step through a test.
+
+### Using Playwright Server
+
+To use the browsers in Docker without installing them locally, start `./sail playwright --server` in a separate terminal. The test runner stays on your host and connects to the server at `ws://127.0.0.1:59323/`.
+
+The Docker container has no graphical display, so this setup supports **headless runs only**. Features that open a browser window, including **Show Browser** and **Debug Test** in VS Code, require [local browsers](#local-test-runs).
+
+When using the VS Code Playwright extension, disable **Show Browser**, add the following to your workspace settings (`.vscode/settings.json`) and use **Run Test**.
+
+```json
+{
+    "playwright.env": {
+        "PW_TEST_CONNECT_WS_ENDPOINT": "ws://127.0.0.1:59323/",
+        "PW_TEST_CONNECT_EXPOSE_NETWORK": "*"
+    }
+}
 ```
+
+Remove both variables to switch back to local browsers.

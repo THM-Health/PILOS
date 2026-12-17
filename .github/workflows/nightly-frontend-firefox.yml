@@ -48,18 +48,18 @@ jobs:
       - name: Adjust .env
         run: |
           sed -i 's/CONTAINER_IMAGE=.*/CONTAINER_IMAGE=pilos:latest/g' .env
-          sed -i 's|APP_URL=.*|APP_URL=http://localhost:9080|g' .env
+          sed -i 's|APP_URL=.*|APP_URL=http://pilos.localhost:9080|g' .env
       - name: Start app
-        run: docker compose -f compose.test.yml -f compose.test.ci.yml up -d
+        run: tools/playwright-docker.sh system-stack up -d app
 
       - name: Install dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Wait for app
-        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://localhost:9080/; do sleep 2; done'
+        run: timeout 120 sh -c 'until curl -sf -o /dev/null http://pilos.localhost:9080/; do sleep 2; done'
       - name: Playwright run frontend tests in Firefox
         run: tools/playwright-docker.sh --project=frontend-firefox
         env:
-          APP_URL: "http://localhost:9080"
+          APP_URL: "http://pilos.localhost:9080"
       - name: Upload test report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
