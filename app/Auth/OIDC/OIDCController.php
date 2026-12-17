@@ -17,7 +17,7 @@ class OIDCController extends Controller
 {
     protected const string REDIRECT_URL = '/external_login';
 
-    public function __construct(protected OIDCProvider $provider)
+    public function __construct()
     {
         $this->middleware('guest')->except('redirect');
     }
@@ -25,7 +25,7 @@ class OIDCController extends Controller
     /**
      * Redirect to the OpenID Provider for authentication with an optional redirect back to a specific URL
      */
-    public function redirect(OIDCRedirectRequest $request)
+    public function redirect(OIDCRedirectRequest $request, OIDCProvider $provider)
     {
         if (Auth()->check()) {
             $uri = Uri::of(self::REDIRECT_URL)->withQuery(['no_message' => true]);
@@ -39,7 +39,7 @@ class OIDCController extends Controller
         }
 
         try {
-            return $this->provider->redirect($request->query('redirect'));
+            return $provider->redirect($request->query('redirect'));
         } catch (OpenIDConnectNetworkException $e) {
             Counter::get('login_failed_total')->inc('oidc');
             Log::error('OIDC login redirection failed: '.$e->getMessage());
@@ -56,10 +56,10 @@ class OIDCController extends Controller
     /**
      * Handle Authorization Code Flow redirect back from the OpenID Provider with an Authorization Code
      */
-    public function callback(OIDCCallbackRequest $request): RedirectResponse
+    public function callback(OIDCCallbackRequest $request, OIDCProvider $provider): RedirectResponse
     {
         try {
-            $user = $this->provider->login($request);
+            $user = $provider->login($request);
         } catch (OpenIDConnectCodeMissingException $e) {
             Counter::get('login_failed_total')->inc('oidc');
             Log::warning('OIDC login failed: '.$e->getMessage());
@@ -101,8 +101,8 @@ class OIDCController extends Controller
     /**
      * Handle the back-channel logout request from OpenID Provider
      */
-    public function logout(Request $request): Response
+    public function logout(Request $request, OIDCProvider $provider): Response
     {
-        return $this->provider->backChannelLogout($request);
+        return $provider->backChannelLogout($request);
     }
 }
