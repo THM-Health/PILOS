@@ -73,44 +73,47 @@ You only need Docker on the host. Install the project's npm dependencies through
 
 Sail runs the tests with `compose.playwright.yml` and forwards test arguments to Playwright. It creates the shared `pilos-playwright` network automatically. Browsers reach your development app through the host of `APP_URL` (default `pilos.localhost`) and the system test app through `pilos.localhost:9080`. On Windows, use WSL2.
 
-For development, you can also [run Playwright locally](#optional-playwright-workflows-for-development). IDE extensions such as the [Playwright extension for VS Code](https://playwright.dev/docs/getting-started-vscode) should work with a local installation.
+For development, you can also [run Playwright locally](#local-test-runs). IDE extensions such as the [Playwright extension for VS Code](https://playwright.dev/docs/getting-started-vscode) should work with a local installation.
 
 ### Running Playwright Tests
 
-First you need to have the frontend either running compiled (`./sail npm run build`) or in development mode (`./sail npm run dev`).
-For faster test execution, it is recommended to run the frontend compiled.
+Build the frontend with `./sail npm run build` for faster test runs or start the development server with `./sail npm run dev`.
 
-You can then run the tests in the interactive mode with the command below and open http://localhost:5001 in your browser:
-
-```bash
-./sail playwright --project=frontend --project=frontend-firefox --ui
-```
-
-Or you can run the tests headless with:
+Run the frontend tests in headless mode with the default settings.
 
 ```bash
 ./sail playwright --project=frontend
 ```
 
-To rerun only the tests that failed in the previous run:
+By default, Playwright uses roughly half the available logical CPU cores. Use `--workers` to limit how many tests run in parallel. For example, the following command uses up to five workers.
+
+```bash
+./sail playwright --project=frontend --workers=5
+```
+
+In interactive mode, try fewer workers to keep the UI responsive. Run the following command and open http://localhost:5001 in your browser.
+
+```bash
+./sail playwright --project=frontend --project=frontend-firefox --ui --workers=2
+```
+
+If tests slow down or fail under load, try reducing the worker count. To reuse your preferred settings across runs, see [Local Configuration Overrides](#local-configuration-overrides).
+
+Use `--last-failed` to rerun only the tests that failed in the previous run.
 
 ```bash
 ./sail playwright --project=frontend --last-failed
 ```
 
-For faster test execution, it can be helpful to try different worker counts to find the best one for your system. By default, Playwright locally uses roughly 50% of the available logical CPU cores. You can set a different count with the `--workers` option, for example:
+#### Running All Projects
+
+To run all four projects (`frontend`, `frontend-firefox`, `visual` and `system`) in one go, start the [system test stack](#system-testing-with-playwright) first and omit `--project`.
 
 ```bash
-./sail playwright --project=frontend --workers=4
+./sail playwright --workers=5
 ```
 
-Too many workers can make tests slower or cause failures, so try reducing the count if you experience these problems.
-
-When running tests in interactive UI mode, you may want to use fewer workers so your computer stays responsive while the tests are running. For example:
-
-```bash
-./sail playwright --project=frontend --project=frontend-firefox --ui --workers=2
-```
+**The `system` project still uses at most one worker, even with `--workers=5`.** Playwright applies both the global limit of five workers and the `workers: 1` limit for `system` in `playwright.config.js`.
 
 ### Coverage
 
@@ -192,23 +195,25 @@ To run the visual tests locally, you can use the following command:
 
 ## Optional Playwright Workflows for Development
 
+### Local Test Runs
+
 :::warning
 
 Local test runs are **unreliable for final verification** because results can differ from CI, even when the browsers run in Docker. Rerun the affected tests with `./sail playwright` if needed and update screenshots only in the [Docker baseline environment](#baseline-environment).
 
 :::
 
-### Local Test Runs
-
 To run tests locally from the terminal or your IDE, install Node.js and the project's npm dependencies. For system tests, start the [system test stack](#system-testing-with-playwright) first.
 
 To use local browsers, install them on your host with `npx playwright install chromium firefox`. You can then run the frontend tests with `npx playwright test --project=frontend`.
 
-### IDE Extensions
+#### IDE Extensions
 
 IDE extensions can use your local Playwright installation to run and debug individual tests. For example, with the [Playwright extension for VS Code](https://playwright.dev/docs/getting-started-vscode) and local browsers, you can enable **Show Browser**, set breakpoints and select **Debug Test** to step through a test.
 
-### Using Playwright Server
+To customise the worker count or test timeout in VS Code, see [Local Configuration Overrides](#local-configuration-overrides).
+
+#### Using Playwright Server
 
 To use the browsers in Docker without installing them locally, start `./sail playwright --server` in a separate terminal. The test runner stays on your host and connects to the server at `ws://127.0.0.1:59323/`.
 
@@ -226,3 +231,27 @@ When using the VS Code Playwright extension, disable **Show Browser**, add the f
 ```
 
 Remove both variables to switch back to local browsers.
+
+### Local Configuration Overrides
+
+To save your preferred worker count and timeout, create `playwright.local.config.js` in the repository root. Git ignores this file.
+
+```javascript
+import { defineConfig } from "@playwright/test";
+import config from "./playwright.config.js";
+
+export default defineConfig(config, {
+    workers: 3,
+    timeout: 60_000,
+});
+```
+
+This keeps the [one-worker limit for system tests](#running-all-projects). Pass `--config` to Sail or the local Playwright CLI to use your settings.
+
+```bash
+./sail playwright --config=playwright.local.config.js --project=frontend
+```
+
+In **VS Code**, click the gear icon in the Playwright sidebar and enable only `playwright.local.config.js`.
+
+See the [Playwright configuration reference](https://playwright.dev/docs/api/class-testconfig) for more options.

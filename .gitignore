@@ -44,6 +44,7 @@ GEMINI.md
 CLAUDE.md
 
 # Playwright
+/playwright.local.config.js
 tests/Playwright/test-results/
 playwright-report/
 storage/framework/lsp-*.php
