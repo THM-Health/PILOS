@@ -203,7 +203,13 @@ class OIDCTest extends TestCase
      */
     public function test_redirect_route_disabled()
     {
-        config(['services.oidc.enabled' => false]);
+        config([
+            'services.oidc.enabled' => false,
+            'services.oidc.client_id' => null,
+            'services.oidc.client_secret' => null,
+            'services.oidc.issuer' => null,
+        ]);
+
         $response = $this->get(route('auth.oidc.redirect'));
         $response->assertNotFound();
     }
@@ -323,7 +329,13 @@ class OIDCTest extends TestCase
      */
     public function test_callback_route_disabled()
     {
-        config(['services.oidc.enabled' => false]);
+        config([
+            'services.oidc.enabled' => false,
+            'services.oidc.client_id' => null,
+            'services.oidc.client_secret' => null,
+            'services.oidc.issuer' => null,
+        ]);
+
         $response = $this->get(route('auth.oidc.callback'));
         $response->assertNotFound();
     }
@@ -2521,7 +2533,12 @@ class OIDCTest extends TestCase
 
     public function test_back_channel_logout_disabled()
     {
-        config(['services.oidc.enabled' => false]);
+        config([
+            'services.oidc.enabled' => false,
+            'services.oidc.client_id' => null,
+            'services.oidc.client_secret' => null,
+            'services.oidc.issuer' => null,
+        ]);
         $this->post(route('auth.oidc.logout'))
             ->assertNotFound();
     }

@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Several frontend inconsistencies (e.g. button colors, search inputs, cancel buttons, labels, icons) ([#3675])
 - File download buttons in admin settings incorrectly labeled “View” ([#3675])
 - Selected role not being reset when reopening the bulk member import dialog ([#3675])
+- Error when calling disabled external auth provider urls ([#3729])
 
 ### Deprecated
 
@@ -1047,6 +1048,7 @@ You can find the changelog for older versions there [here](https://github.com/TH
 [#3656]: https://github.com/THM-Health/PILOS/pull/3656
 [#3675]: https://github.com/THM-Health/PILOS/pull/3675
 [#3724]: https://github.com/THM-Health/PILOS/pull/3724
+[#3729]: https://github.com/THM-Health/PILOS/pull/3729
 [unreleased]: https://github.com/THM-Health/PILOS/compare/v4.21.0...develop
 [v3.0.0]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.0
 [v3.0.1]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.1
