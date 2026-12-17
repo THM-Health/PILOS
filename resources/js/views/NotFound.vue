@@ -20,4 +20,25 @@
     </Card>
   </div>
 </template>
-<script setup lang="ts"></script>
+<script setup>
+import { onMounted } from "vue";
+
+import { HTTP_ERROR_NOT_FOUND } from "../constants/httpCustomErrorMessages.js";
+
+import { useSettingsStore } from "../stores/settings";
+
+const settingsStore = useSettingsStore();
+
+onMounted(() => {
+  if (window.opener) {
+    window.opener.postMessage(
+      {
+        type: HTTP_ERROR_NOT_FOUND,
+      },
+      settingsStore.getSetting("general.base_url"),
+    );
+    window.opener.focus();
+    window.close();
+  }
+});
+</script>
