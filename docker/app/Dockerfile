@@ -1,4 +1,4 @@
-FROM php:8.5.13-fpm-alpine3.24
+FROM php:8.5.14-fpm-alpine3.24
 
 LABEL maintainer="Samuel Weirich"
 LABEL description="Development and production container for PILOS, compatible with laravel sail; heavily inspired by offical image"
@@ -11,24 +11,24 @@ ARG VITE_COVERAGE="false"
 WORKDIR /var/www/html
 
 ENV TZ=UTC \
-    PHP_FPM_PM_MAX_CHILDREN=100 \
-    NGINX_WORKER_PROCESSES=auto \
-    NGINX_WORKER_CONNECTIONS=auto \
-    NGINX_WORKER_RLIMIT_NOFILE=auto \
-    PILOS_SPOOL_GID=2000
+  PHP_FPM_PM_MAX_CHILDREN=100 \
+  NGINX_WORKER_PROCESSES=auto \
+  NGINX_WORKER_CONNECTIONS=auto \
+  NGINX_WORKER_RLIMIT_NOFILE=auto \
+  PILOS_SPOOL_GID=2000
 
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # Add system dependencies
 RUN apk --no-cache add \
-    shadow \
-    bash su-exec gettext libintl git \
-    pv \
-    tar \
-    supervisor \
-    nginx \
-    mysql-client postgresql-client \
-    nodejs npm
+  shadow \
+  bash su-exec gettext libintl git \
+  pv \
+  tar \
+  supervisor \
+  nginx \
+  mysql-client postgresql-client \
+  nodejs npm
 
 # Install latest npm and remove alpine version
 RUN npm install -g npm
@@ -37,8 +37,8 @@ RUN apk del npm
 # Add PHP extensions
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 RUN chmod +x /usr/local/bin/install-php-extensions \
-    && install-php-extensions redis pcntl bcmath pdo_mysql pdo_pgsql pgsql ldap zip opcache soap xdebug gd imagick exif intl @composer \
-    && rm /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
+  && install-php-extensions redis pcntl bcmath pdo_mysql pdo_pgsql pgsql ldap zip opcache soap xdebug gd imagick exif intl @composer \
+  && rm /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
 
 # Change www-data user and group id
 RUN apk add --no-cache --virtual .mod-deps shadow \
@@ -104,12 +104,12 @@ RUN su-exec www-data git config --global --add safe.directory /var/www/html
 
 # Build frontend
 RUN if [ "$VITE_COVERAGE" != "true" ] ; then \
-    su-exec www-data npm install --omit=dev && \
-    su-exec www-data npm run build; \
+  su-exec www-data npm install --omit=dev && \
+  su-exec www-data npm run build; \
   else \
-    echo "Build frontend for coverage (instrumented and with sourcemap)" && \
-    su-exec www-data npm install && \
-    su-exec www-data npm run build -- --config vite.config.coverage.js; \
+  echo "Build frontend for coverage (instrumented and with sourcemap)" && \
+  su-exec www-data npm install && \
+  su-exec www-data npm run build -- --config vite.config.coverage.js; \
   fi
 
 # Run and optimize composer for production
