@@ -156,7 +156,6 @@ return [
             'details' => 'جزئیات',
             'last_ran_till' => 'آخرین اجرا تا تاریخ :date',
             'never_started' => 'قبلاً هرگز اجرا نشده است',
-            'open' => 'باز کردن',
             'running_since' => 'در حال اجرا از تاریخ :date',
             'show_details' => 'نمایش جزئیات اتاق',
         ],

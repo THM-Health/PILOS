@@ -156,7 +156,6 @@ return [
             'details' => 'التفاصيل',
             'last_ran_till' => 'آخر تشغيل حتى :date',
             'never_started' => 'لم يتم بدء التشغيل من قبل',
-            'open' => 'فتح',
             'running_since' => 'قيد التشغيل منذ :date',
             'show_details' => 'عرض تفاصيل الغرفة',
         ],
