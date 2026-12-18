@@ -15,7 +15,7 @@ export default (mode) => {
 
   process.env = { ...process.env, ...loadEnv(mode, process.cwd(), ENV_PREFIX) };
 
-  const VITE_HMR_HOST = process.env.VITE_HOST || "localhost";
+  const VITE_HMR_HOST = process.env.VITE_HOST || "pilos.localhost";
   const VITE_PORT = parseInt(process.env.VITE_PORT || 1073);
 
   return {

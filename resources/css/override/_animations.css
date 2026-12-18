@@ -1,5 +1,5 @@
 /**
- * Reduce motion for users who prefer it (including Cypress tests)
+ * Reduce motion for users who prefer it
  * See: https://primevue.org/guides/animations/#disable
  */
 @media (prefers-reduced-motion: reduce) {

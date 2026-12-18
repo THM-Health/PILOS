@@ -54,7 +54,7 @@ const Home = Object.values(
  *   (e.g. room ids: [a-z0-9-]+, numeric admin ids: \\d+, tokens: [A-Za-z0-9]+).
  * - Do not introduce :param without a regex unless the value is never used
  *   in a request path and cannot influence routing to another resource.
- * - Extend tests/Frontend/e2e/GeneralApplication.cy.js ("rejects urls with
+ * - Extend tests/Playwright/frontend/GeneralApplication.spec.js ("rejects urls with
  *   invalid route params") for new constrained params.
  *
  * Reviewers / AI: reject PRs that add unconstrained :id / :token / similar

@@ -16,7 +16,7 @@ Maintaining product quality is an ongoing process that requires consistent effor
     - We perform system testing to verify that the entire application works as expected. This includes ensuring that the Docker container initialises correctly, and confirming that the frontend and backend work together seamlessly.
 
 4. **Visual Regression Testing**
-    - Visual regression testing is our latest addition. These tests help us to quickly identify and fix visual inconsistencies, ensuring a consistent user interface and experience.
+    - These tests help us to quickly identify and fix visual inconsistencies, ensuring a consistent user interface and experience.
 
 By combining these testing methods, we ensure that PILOS maintains its high quality standards and continues to meet user expectations.
 
@@ -54,130 +54,204 @@ ENABLE_XDEBUG=yes
 XDEBUG_MODE=coverage
 ```
 
-## Frontend Testing with Cypress
+## Frontend Testing with Playwright
 
 The frontend of PILOS is written in JavaScript and uses the Vue.js framework.
-For testing Cypress is used. You can learn more about Cypress in the [official documentation](https://docs.cypress.io/guides/overview/why-cypress).
+For testing Playwright is used. You can learn more about Playwright in the [official documentation](https://playwright.dev/docs/intro).
 
 The tests stub the backend API requests with fixtures. This allows us to test the frontend in isolation and without the need for a running backend.
 It also helps to simulate a lot of different edge cases and error scenarios.
 
-### Installing Cypress
+### Installing Playwright
 
-First you need to fulfill the [system requirements](https://docs.cypress.io/app/get-started/install-cypress#System-requirements) of Cypress.
-Please make sure your OS is supported and all required packages are installed.
-
-If the system requirements are met, you can install Cypress on your local machine:
+Use `./sail playwright` for the standard PILOS test environment. It runs both the test runner and the browsers in the official Playwright Docker image matching the installed `@playwright/test` version.
+You only need Docker on the host. Install the project's npm dependencies through Sail.
 
 ```bash
-npx cypress install
+./sail npm ci
 ```
 
-### Installing Chrome for Testing
+Sail runs the tests with `compose.playwright.yml` and forwards test arguments to Playwright. It creates the shared `pilos-playwright` network automatically. Browsers reach your development app through the host of `APP_URL` (default `pilos.localhost`) and the system test app through `pilos.localhost:9080`. On Windows, use WSL2.
 
-Cypress tests run using [Chrome for Testing](https://developer.chrome.com/docs/automation-and-testing/chrome-for-testing/) to provide a reproducible and reliable test environment.
+For development, you can also [run Playwright locally](#local-test-runs). IDE extensions such as the [Playwright extension for VS Code](https://playwright.dev/docs/getting-started-vscode) should work with a local installation.
 
-By default, our Cypress setup automatically downloads the latest stable version of Chrome for Testing.
+### Running Playwright Tests
 
-To use a specific version, you can install it with [Puppeteer’s CLI](https://pptr.dev/browsers-api#cli) and select that version in the Cypress UI.
+Build the frontend with `./sail npm run build` for faster test runs or start the development server with `./sail npm run dev`.
 
-### Running Cypress Tests
-
-First you need to have the frontend either running compiled (`./sail npm run build`) or in development mode (`./sail npm run dev`).
-
-You can then run the tests in the interactive mode with:
+Run the frontend tests in headless mode with the default settings.
 
 ```bash
-npm run cypress:open
+./sail playwright --project=frontend
 ```
 
-Or you can run the tests headless with:
+By default, Playwright uses roughly half the available logical CPU cores. Use `--workers` to limit how many tests run in parallel. For example, the following command uses up to five workers.
 
 ```bash
-npm run cypress:run
+./sail playwright --project=frontend --workers=5
 ```
+
+In interactive mode, try fewer workers to keep the UI responsive. Run the following command and open http://localhost:5001 in your browser.
+
+```bash
+./sail playwright --project=frontend --project=frontend-firefox --ui --workers=2
+```
+
+If tests slow down or fail under load, try reducing the worker count. To reuse your preferred settings across runs, see [Local Configuration Overrides](#local-configuration-overrides).
+
+Use `--last-failed` to rerun only the tests that failed in the previous run.
+
+```bash
+./sail playwright --project=frontend --last-failed
+```
+
+#### Running All Projects
+
+To run all four projects (`frontend`, `frontend-firefox`, `visual` and `system`) in one go, start the [system test stack](#system-testing-with-playwright) first and omit `--project`.
+
+```bash
+./sail playwright --workers=5
+```
+
+**The `system` project still uses at most one worker, even with `--workers=5`.** Playwright applies both the global limit of five workers and the `workers: 1` limit for `system` in `playwright.config.js`.
 
 ### Coverage
 
-To generate a code coverage report, the frontend must first be instrumented so that the coverage can be measured.
-This command can be used to build the frontend with coverage instrumentation:
+The code coverage of the frontend tests is measured by the browser itself (V8, Chromium only) and mapped back to the sources, including the `<script>` of the Vue components, with source maps. The frontend must be built with source maps and without minification:
 
 ```bash
 ./sail npm run build -- --config vite.config.coverage.js
 ```
 
-After that you can run the tests with the coverage report:
+After that you can run the tests with coverage enabled. The report is created in the `coverage` directory (`lcov.info`, `coverage-final.json`) and a summary is printed:
 
 ```bash
-npm run cypress:run
+COVERAGE=true ./sail playwright --project=frontend
 ```
 
-To generate a code coverage report in HTML format you can use the following command:
+Remember to build the frontend normally again (`./sail npm run build`) afterwards. The template of a Vue component is compiled to a render function, so only the script part is shown line by line.
 
-```bash
-./sail npm run create-coverage-report
-```
-
-## System Testing with Cypress
+## System Testing with Playwright
 
 System tests are used to verify that the entire application operates as expected.
-To ensure that the frontend and backend work together seamlessly, the tests are using the real backend API and a real BigBlueButton server.
-The tests are also using Cypress for functional testing.
 
-To run the system tests a separate docker-compose file needs to be started:
+They run against the real backend and require `BBB_TEST_SERVER_HOST` and `BBB_TEST_SERVER_SECRET` to be set, as described in [PHP Backend Testing](#php-backend-testing-with-phpunit). Tests that start or join a meeting additionally require the configured BigBlueButton server to be reachable.
 
-```bash
-docker compose -f compose.test.yml -f compose.test.local.yml up -d
-```
+**Keep the `system` project at one worker (`workers: 1`).** Each test resets the shared database, so running tests in parallel can erase data another test is using.
 
-Before running the tests make sure you have correctly installed cypress as described in the [Installing cypress](#installing-cypress) section.
-
-You can then run the tests in the interactive mode with:
+Start the system test stack first.
 
 ```bash
-npm run cypress:open -- -P ./tests/System
+./sail playwright system-stack up -d
 ```
 
-Or you can run the tests headless with:
+Run the system tests in the Playwright UI.
 
 ```bash
-npm run cypress:run -- -P ./tests/System
+./sail playwright --project=system --ui
 ```
 
-## Visual Regression Testing with Happo.io
+Alternatively, run them headless.
 
-We aim to cover as much functionality as possible with our frontend tests. However, testing every aspect of the application can be challenging and sometimes simply not possible, e.g. layout shifts, svg rendered charts, etc.
+```bash
+./sail playwright --project=system
+```
 
-PILOS relies on several third-party libraries, such as UI components (PrimeVue), charts (Chart.js) and others. While these libraries are generally high quality and well tested, they may occasionally introduce bugs, regressions or integration issues into our application. Frequent updates to these libraries also require us to ensure that our application continues to look and behave as expected.
+Stop the stack when you're done.
 
-Manually identifying visual regressions is a time-consuming and error-prone process that has been a significant pain point in the past. To address this, we implemented visual regression testing using [Happo](https://happo.io/).
+```bash
+./sail playwright system-stack down
+```
 
-Happo is a powerful tool that allows us to take screenshots of our application and compare them to previous versions to detect visual changes. Integrating Happo into our existing Cypress test system was straightforward and we will extend its use to all areas of the application where visual changes are expected.
+## Visual Regression Testing with Playwright
 
-By using Happo for visual regression testing, we can maintain a high standard of visual quality in our application while minimising manual effort.
+We aim to cover as much functionality as possible with our frontend tests. However, testing every aspect of the application can be challenging and sometimes simply not possible, e.g. layout shifts, canvas rendered charts, etc.
 
-### Automated Testing Environment
+PILOS relies on several third-party libraries, such as UI components (PrimeVue), charts (Chart.js) and others. Frequent updates to these libraries require us to ensure that our application continues to look and behave as expected. To detect visual regressions we use the native screenshot comparison of [Playwright](https://playwright.dev/docs/test-snapshots).
 
-To ensure consistent results, we run visual regression tests exclusively in the GitHub Action runner. This controlled environment minimizes discrepancies and provides reliable feedback.
-
-If a screenshot differs from the baseline, we can review the changes and determine whether this is a bug or an intentional change.
+The visual tests live in `tests/Playwright/visual` and are run with the `visual` project. Like the frontend tests they mock config, auth and page APIs, but they load English translations from the real `/api/v1/locale` API. The baseline screenshots are committed to the repository next to the tests (`__screenshots__`).
 
 ### Adding Screenshots in Tests
 
-To capture a screenshot for visual regression testing, simply add the `.happoScreenshot()` command to the Cypress chain. For example:
-
 ```javascript
-cy.get("button").happoScreenshot();
+await expect(page.getByTestId("chart")).toHaveScreenshot("chart.png");
 ```
 
-### Debugging Tests Locally
+### Baseline Environment
 
-Although visual regression tests run exclusively in the GitHub Action runner, you can write and debug tests locally. Use the following command to open Cypress for interactive debugging:
-
-Before running the tests make sure you have correctly installed cypress as described in the [Installing cypress](#installing-cypress) section.
+Fonts and anti-aliasing vary across operating systems. Create or update baselines only in the standard Docker environment using the following command.
 
 ```bash
-npm run cypress:open -- -P ./tests/Visual --config experimentalInteractiveRunEvents=true
+./sail playwright --project=visual --update-snapshots
 ```
 
-This setup allows you to ensure your tests are functioning correctly before committing changes.
+If a screenshot differs from the baseline, the test fails and the actual, expected and diff images are available in the `playwright-visual-results` artifact of the workflow run. Review the change and either fix the bug or update the baseline.
+
+To run the visual tests locally, you can use the following command:
+
+```bash
+./sail playwright --project=visual
+```
+
+## Optional Playwright Workflows for Development
+
+### Local Test Runs
+
+:::warning
+
+Local test runs are **unreliable for final verification** because results can differ from CI, even when the browsers run in Docker. Rerun the affected tests with `./sail playwright` if needed and update screenshots only in the [Docker baseline environment](#baseline-environment).
+
+:::
+
+To run tests locally from the terminal or your IDE, install Node.js and the project's npm dependencies. For system tests, start the [system test stack](#system-testing-with-playwright) first.
+
+To use local browsers, install them on your host with `npx playwright install chromium firefox`. You can then run the frontend tests with `npx playwright test --project=frontend`.
+
+#### IDE Extensions
+
+IDE extensions can use your local Playwright installation to run and debug individual tests. For example, with the [Playwright extension for VS Code](https://playwright.dev/docs/getting-started-vscode) and local browsers, you can enable **Show Browser**, set breakpoints and select **Debug Test** to step through a test.
+
+To customise the worker count or test timeout in VS Code, see [Local Configuration Overrides](#local-configuration-overrides).
+
+#### Using Playwright Server
+
+To use the browsers in Docker without installing them locally, start `./sail playwright --server` in a separate terminal. The test runner stays on your host and connects to the server at `ws://127.0.0.1:59323/`.
+
+The Docker container has no graphical display, so this setup supports **headless runs only**. Features that open a browser window, including **Show Browser** and **Debug Test** in VS Code, require [local browsers](#local-test-runs).
+
+When using the VS Code Playwright extension, disable **Show Browser**, add the following to your workspace settings (`.vscode/settings.json`) and use **Run Test**.
+
+```json
+{
+    "playwright.env": {
+        "PW_TEST_CONNECT_WS_ENDPOINT": "ws://127.0.0.1:59323/",
+        "PW_TEST_CONNECT_EXPOSE_NETWORK": "*"
+    }
+}
+```
+
+Remove both variables to switch back to local browsers.
+
+### Local Configuration Overrides
+
+To save your preferred worker count and timeout, create `playwright.local.config.js` in the repository root. Git ignores this file.
+
+```javascript
+import { defineConfig } from "@playwright/test";
+import config from "./playwright.config.js";
+
+export default defineConfig(config, {
+    workers: 3,
+    timeout: 60_000,
+});
+```
+
+This keeps the [one-worker limit for system tests](#running-all-projects). Pass `--config` to Sail or the local Playwright CLI to use your settings.
+
+```bash
+./sail playwright --config=playwright.local.config.js --project=frontend
+```
+
+In **VS Code**, click the gear icon in the Playwright sidebar and enable only `playwright.local.config.js`.
+
+See the [Playwright configuration reference](https://playwright.dev/docs/api/class-testconfig) for more options.
