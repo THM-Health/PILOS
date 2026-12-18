@@ -1,4 +1,4 @@
-FROM php:8.5.13-fpm-alpine3.24
+FROM php:8.5.14-fpm-alpine3.25
 
 LABEL maintainer="Samuel Weirich"
 LABEL description="Development and production container for PILOS, compatible with laravel sail; heavily inspired by offical image"
