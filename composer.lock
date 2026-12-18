@@ -5890,16 +5890,16 @@
         },
         {
             "name": "spatie/laravel-csp",
-            "version": "3.31.1",
+            "version": "3.32.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-csp.git",
-                "reference": "7ea7484b1be5965ee1259d030df1967920495b81"
+                "reference": "906267c8f242f43243208236d22c3bebd018c4e2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-csp/zipball/7ea7484b1be5965ee1259d030df1967920495b81",
-                "reference": "7ea7484b1be5965ee1259d030df1967920495b81",
+                "url": "https://api.github.com/repos/spatie/laravel-csp/zipball/906267c8f242f43243208236d22c3bebd018c4e2",
+                "reference": "906267c8f242f43243208236d22c3bebd018c4e2",
                 "shasum": ""
             },
             "require": {
@@ -5964,7 +5964,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-csp/issues",
-                "source": "https://github.com/spatie/laravel-csp/tree/3.31.1"
+                "source": "https://github.com/spatie/laravel-csp/tree/3.32.0"
             },
             "funding": [
                 {
@@ -5972,7 +5972,7 @@
                     "type": "custom"
                 }
             ],
-            "time": "2026-11-06T10:49:09+00:00"
+            "time": "2026-11-25T20:38:30+00:00"
         },
         {
             "name": "spatie/laravel-ignition",
