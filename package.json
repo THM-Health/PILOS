@@ -24,7 +24,7 @@
     "@intlify/eslint-plugin-vue-i18n": "^4.5.1",
     "@puppeteer/browsers": "^3.3.1",
     "cypress": "^16.5.0",
-    "eslint": "^10.15.0",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-cypress": "^7.2.0",
     "eslint-plugin-jsonc": "^3.4.2",
