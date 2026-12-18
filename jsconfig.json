@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "checkJs": false,
+    "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "types": ["vite/client"]
