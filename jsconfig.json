@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "checkJs": false,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["vite/client"]
+  },
+  "include": [
+    "components.d.ts",
+    "resources/js/**/*",
+    "resources/custom/js/**/*"
+  ]
+}

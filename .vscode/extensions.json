@@ -1,3 +1,9 @@
 {
-  "recommendations": ["vue.volar", "laravel.vscode-laravel"]
+  "recommendations": [
+    "vue.volar",
+    "laravel.vscode-laravel",
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss"
+  ]
 }
