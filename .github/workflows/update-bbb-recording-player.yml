@@ -75,7 +75,7 @@ jobs:
       - name: Create a new PR
         id: new-pr
         if: ${{ env.NEEDS_UPDATE == 'true' && !steps.existing-pr.outputs.number }}
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with: &pr-options
           add-paths: |
             docker/app/Dockerfile
@@ -97,5 +97,5 @@ jobs:
           PR_NUMBER: ${{ steps.existing-pr.outputs.number || steps.new-pr.outputs.pull-request-number }}
       - name: Update the PR
         if: ${{ env.NEEDS_UPDATE == 'true' }}
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with: *pr-options
