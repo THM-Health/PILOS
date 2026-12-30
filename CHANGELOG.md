@@ -32,6 +32,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Bundled OpenLDAP client config (`/etc/openldap/ldap.conf` with `TLS_REQCERT never`) from the application container image ([#3609], [#3610])
 
+## [v4.21.2] - 2026-12-30
+
+### Security
+
+- Bump php dependency: livewire/livewire ([#3775])
+
 ## [v4.21.1] - 2026-12-17
 
 ### Security
@@ -1057,7 +1063,8 @@ You can find the changelog for older versions there [here](https://github.com/TH
 [#3724]: https://github.com/THM-Health/PILOS/pull/3724
 [#3729]: https://github.com/THM-Health/PILOS/pull/3729
 [#3731]: https://github.com/THM-Health/PILOS/pull/3731
-[unreleased]: https://github.com/THM-Health/PILOS/compare/v4.21.1...develop
+[#3775]: https://github.com/THM-Health/PILOS/pull/3775
+[unreleased]: https://github.com/THM-Health/PILOS/compare/v4.21.2...develop
 [v3.0.0]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.0
 [v3.0.1]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.1
 [v3.0.2]: https://github.com/THM-Health/PILOS/releases/tag/v3.0.2
@@ -1096,3 +1103,4 @@ You can find the changelog for older versions there [here](https://github.com/TH
 [v4.20.1]: https://github.com/THM-Health/PILOS/releases/tag/v4.20.1
 [v4.21.0]: https://github.com/THM-Health/PILOS/releases/tag/v4.21.0
 [v4.21.1]: https://github.com/THM-Health/PILOS/releases/tag/v4.21.1
+[v4.21.2]: https://github.com/THM-Health/PILOS/releases/tag/v4.21.2
