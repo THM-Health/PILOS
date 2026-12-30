@@ -94,6 +94,10 @@ class Handler extends ExceptionHandler
 
                     return response()->json($json, 404);
                 }
+            } else {
+                // Render the frontend for 404 requests as well, vue-router will show the 404 error page
+                // Keep laravels default 404 page for API requests
+                return response()->view('application', [], 404);
             }
         });
     }
