@@ -179,7 +179,6 @@ return [
         'title' => 'E-Mail verifizieren',
     ],
     'version' => 'Version',
-    'view' => 'Anzeigen',
     'wait' => 'Bitte warten...',
     'yes' => 'Ja',
 ];
