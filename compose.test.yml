@@ -1,8 +1,30 @@
 name: pilos-ci
 
+x-app-common: &app-common
+  image: "${CONTAINER_IMAGE:-pilos/pilos:latest}"
+  environment:
+    # The array cache is not shared between requests, so rate limiters (e.g. login: 5 attempts per minute) never
+    # throttle the system tests, which log in as the same users all the time
+    CACHE_DRIVER: array
+    DB_CONNECTION: mariadb
+    DB_HOST: db
+    DB_PORT: 3306
+    DB_URL: ""
+    DB_SOCKET: ""
+    DB_DATABASE: app
+    DB_USERNAME: user
+    DB_PASSWORD: password
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
 services:
   app:
-    image: "${CONTAINER_IMAGE:-pilos/pilos:latest}"
+    <<: *app-common
+    volumes:
+      - test-storage:/var/www/html/storage/app
     ports:
       - "9080:80"
     sysctls:
@@ -15,11 +37,19 @@ services:
       interval: 10s
       retries: 6
       timeout: 5s
-    depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+  # Only the reset service joins the runner network. The browser uses the published app port.
+  reset:
+    <<: *app-common
+    command: ["php", "-S", "0.0.0.0:8000", "/reset.php"]
+    networks: [default, playwright]
+    healthcheck:
+      test: curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ | grep -q '^405$'
+      interval: 3s
+      timeout: 2s
+      retries: 10
+    volumes:
+      - test-storage:/var/www/html/storage/app
+      - "./tests/Playwright/system-reset.php:/reset.php:ro"
   db:
     image: "mariadb:11"
     environment:
@@ -45,7 +75,12 @@ services:
       retries: 12
       timeout: 5s
 volumes:
+  test-storage:
   mariadb:
     driver: local
   redis:
     driver: local
+networks:
+  playwright:
+    name: pilos-playwright
+    external: true
